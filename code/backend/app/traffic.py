@@ -185,6 +185,42 @@ def _ftp_stealth_cmd(target, speed):
     return ["python3", "-c", script, target]
 
 
+# Balise C2 sur HTTP (beaconing). Un flux UNIQUE persistant (keep-alive) répète une petite
+# requête à intervalle fixe < fenêtre (5 s) : le modèle par-flux voit un IAT très régulier
+# (Flow IAT Std ~ 0), signature qu'il peut apprendre. L'évasion « par timing » (inspirée de
+# TANTRA) ajoute du jitter sur l'intervalle pour rapprocher l'IAT du trafic bénin.
+_HTTP_BEACON = r'''
+import random, socket, sys, time
+TARGET = sys.argv[1]
+INTERVAL = %INTERVAL%        # intervalle moyen entre requêtes (s)
+JITTER = %JITTER%            # 0.0 = régulier ; >0 = intervalle bruité (évasion par timing)
+BURST = %BURST%              # 0 = régulier ; N>0 = N requêtes rapprochées puis pause (rafales)
+req = b"GET /api/status HTTP/1.1\r\nHost: " + TARGET.encode() + b"\r\nConnection: keep-alive\r\n\r\n"
+rng = random.Random()
+s = socket.create_connection((TARGET, 80), timeout=10)
+def one():
+    s.sendall(req); s.recv(4096)
+try:
+    while True:
+        if BURST:
+            for _ in range(BURST):
+                one(); time.sleep(0.03)
+            time.sleep(INTERVAL)
+        else:
+            one()
+            time.sleep(rng.uniform(INTERVAL * (1 - JITTER), INTERVAL * (1 + JITTER)) if JITTER else INTERVAL)
+except Exception:
+    pass
+'''
+
+
+def _beacon_cmd(jitter=0.0, interval=1.0, burst=0):
+    """Commande d'une balise HTTP (vitesse ignorée). jitter/interval/burst : profil de timing."""
+    script = (_HTTP_BEACON.replace("%INTERVAL%", repr(float(interval)))
+              .replace("%JITTER%", repr(float(jitter))).replace("%BURST%", repr(int(burst))))
+    return lambda target, speed: ["python3", "-c", script, target]
+
+
 # Catalogue des attaques. Pour chacune :
 #   needs   : "ip" (une machine) ou "subnet" (un sous-réseau entier)
 #   label   : (catégorie, sous-catégorie) donnée aux flux produits (pour l'étiquetage)
@@ -232,6 +268,33 @@ ATTACKS = {
                         "ne la distingue plus du trafic normal (évasion inspirée d'Okada)."),
         "label": ("force-brute", "ftp-patator-stealth"), "command": _ftp_stealth_cmd,
     },
+    "http-beacon": {
+        "name": "Balise C2 (HTTP)", "needs": "ip", "tool": "python-http",
+        "description": ("Flux persistant qui répète une petite requête HTTP à intervalle fixe "
+                        "(balise C2) : IAT très régulier, signature que le modèle par-flux peut apprendre."),
+        "label": ("c2", "http-beacon"), "command": _beacon_cmd(0.0),
+    },
+    "http-beacon-jitter": {
+        "name": "Balise C2 (HTTP, jitter)", "needs": "ip", "tool": "python-http",
+        "description": ("Évasion par timing qui ÉCHOUE : on bruite l'intervalle (jitter), mais le débit moyen "
+                        "reste celui appris (~1 req/s) → toujours détectée (~90 %). Le rythme aléatoire ne "
+                        "déplace pas les features de débit."),
+        "label": ("c2", "http-beacon-jitter"), "command": _beacon_cmd(0.9),
+    },
+    "http-beacon-fast": {
+        "name": "Balise C2 (HTTP, rapide)", "needs": "ip", "tool": "python-http",
+        "description": ("Évasion par timing qui RÉUSSIT : intervalle très court (0,1 s) → le débit par flux "
+                        "(Packets/s, Bytes/s) monte dans la zone des sessions bénignes → non détectée (0 %). "
+                        "Au prix d'un trafic bruyant, peu discret pour un vrai C2."),
+        "label": ("c2", "http-beacon-fast"), "command": _beacon_cmd(0.0, 0.1),
+    },
+    "http-beacon-stealth": {
+        "name": "Balise C2 (HTTP, rafales)", "needs": "ip", "tool": "python-http",
+        "description": ("Évasion par timing réaliste : courtes rafales espacées au lieu d'un rythme régulier. "
+                        "Le débit par flux rejoint celui d'une session bénigne → majoritairement manquée "
+                        "(~85 %), tout en gardant un débit moyen bas plausible pour un C2."),
+        "label": ("c2", "http-beacon-stealth"), "command": _beacon_cmd(0.0, 6.0, 8),
+    },
 }
 
 
@@ -243,6 +306,8 @@ def command_preview(attack_id, speed, target="<cible>"):
                 f"-f {attack['service']}://{target}")
     if attack["tool"] == "python-ftp":
         return f"python3 ftp_stealth.py {target}  # {len(STEALTH_WORDLIST)} essais, flux maquillés"
+    if attack["tool"] == "python-http":
+        return f"python3 http_beacon.py {target}  # balise GET /api/status, connexion keep-alive"
     return " ".join(attack["command"](target, speed))
 
 

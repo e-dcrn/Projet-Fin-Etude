@@ -149,17 +149,65 @@ flux dans les features utilisées par le modèle** — exactement l'évasion Oka
 flux par essai, là où hydra teste en parallèle). On ne « casse » pas le modèle : on reste sous son seuil en
 ressemblant au bénin.
 
+## Expérience 3 — Balise C2 HTTP : évasion par le timing (mais par le débit, pas le jitter)
+
+**Idée.** Nouvelle classe d'attaque (pas une reconnaissance ni une force brute) : une **balise C2** (beaconing).
+Un implant maintient une connexion HTTP persistante (keep-alive) vers le serveur et répète une petite requête
+`GET /api/status` à intervalle régulier. On garde ici **un seul levier d'évasion : le timing** — on ne touche
+jamais au contenu des requêtes — pour tester si le rythme seul peut évader (prolongement de l'expérience 1).
+
+**Ce que le modèle regarde (mesuré).** Entraîné sur la balise régulière, le random forest décide surtout sur des
+**débits** : `Bwd Packets/s` (0,115), `Fwd Packets/s` (0,086), `Flow Bytes/s` (0,080), `Down/Up Ratio` (0,071),
+`Flow Packets/s` (0,063) ; les features de rythme pur (`Flow IAT Std`, `Fwd IAT Std`) n'arrivent qu'ensuite.
+Point clé : un **débit** est un compte divisé par une durée — il **dépend du timing**.
+
+**Protocole.** Topologie « Petit LAN ». Entraînement : bénin (HTTP/SSH/FTP/ICMP) + `http-beacon` (régulière,
+1 req/s). Test : la même balise déclinée en plusieurs **profils de timing**, jamais vus à l'entraînement. Random
+forest 100 arbres, lecture du rappel par sous-catégorie.
+
+**Résultat (1er décembre 2026, codebase Docker Compose).**
+
+| Profil de timing (balise)        | Intervalle          | Rappel   |
+| -------------------------------- | ------------------- | -------- |
+| régulière (`http-beacon`)        | 1 s fixe            | **100 %** |
+| jitter 0,9 (`http-beacon-jitter`)| 1 s ± 90 %          | ~89 %    |
+| jitter 0,99                      | 1 s ± 99 %          | 100 %    |
+| rapide (`http-beacon-fast`)      | 0,1 s               | **0 %**  |
+| très rapide                      | 0,02 s              | **0 %**  |
+| lente                            | 4 s                 | 25 %     |
+| rafales (`http-beacon-stealth`)  | 8 req puis pause 6 s| **~14 %** |
+
+Fausses alertes sur le bénin = **0 %**. (7–9 flux par profil : lecture qualitative, mais 0/8 contre 8/8 est net.)
+
+**Lecture.** Le **jitter échoue** (reste détecté à 89–100 %) : bruiter l'intervalle augmente `Flow IAT Std` — une
+feature secondaire — mais laisse le **débit moyen** à ~1 req/s, donc dans la zone apprise. En revanche, changer la
+**magnitude** de l'intervalle **réussit** : une balise rapide ou en rafales pousse `Packets/s` / `Bytes/s` dans la
+zone des sessions bénignes et **échappe au modèle** (0 % en rapide, ~14 % en rafales). Les rafales sont le meilleur
+compromis : majoritairement manquée tout en gardant un débit moyen bas, plausible pour un vrai C2.
+
+**Enseignement (précise l'expérience 1).** « Le timing n'évade pas » était trop fort. La bonne règle : le timing
+évade **s'il déplace des features par-flux**. L'espacement inter-flux d'un scan ralenti (`--scan-delay`, exp. 1)
+n'en touche aucune → échec. L'intervalle *intra-flux* d'une balise touche le débit (`Packets/s`, `Bytes/s`), qui
+**est** une feature par-flux → succès. Même conclusion que pour le FTP (il faut atteindre les features du modèle),
+mais obtenue ici **sans toucher au contenu**, par le seul timing.
+
 ## Conclusion
 
 1. L'évasion par **temporisation** (TrafficManipulator/TANTRA) échoue contre un random forest **par flux**
-   (démontré, rappel 100 % → 100 %) : ce n'est pas un échec d'implémentation mais un enseignement sur le couple
-   modèle–extracteur.
+   **quand elle ne joue que sur l'espacement inter-flux** (scan ralenti : rappel 100 % → 100 %, exp. 1) ou sur un
+   **jitter** qui ne change pas le débit moyen (balise, exp. 3). Ce n'est pas un échec d'implémentation mais un
+   enseignement sur le couple modèle–extracteur.
 2. L'évasion par **mimétisme en problem-space** (Okada) réussit : en étoffant chaque tentative pour que la
    **taille de ses flux** ressemble à une session bénigne, la force brute FTP furtive tombe à **9,4 %** de
    rappel (contre 87,1 % pour la même attaque lancée avec hydra), quasi sans faux positif ajouté. Imiter le seul
    *client* (ftplib) ne suffit pas : il faut perturber les *features* que le modèle utilise (la taille des paquets).
-3. Règle générale pour ce détecteur : pour évader un ML-NIDS **par flux**, il faut rendre les **flux** eux-mêmes
-   semblables au bénin dans les features utilisées ; agir seulement sur le **rythme** ne suffit pas.
+3. L'évasion par **timing** réussit **si elle déplace une feature par-flux**. Jouer sur le seul espacement
+   inter-flux (ou sur un jitter) ne touche pas les features du modèle et échoue ; mais raccourcir l'intervalle
+   *intra-flux* d'une balise C2 (ou l'émettre en rafales) fait monter son **débit** dans la zone bénigne et
+   l'évade (exp. 3 : 100 % → 0–14 %), **sans toucher au contenu**.
+4. Règle générale pour ce détecteur : pour évader un ML-NIDS **par flux**, il faut rendre les **flux** eux-mêmes
+   semblables au bénin **dans les features utilisées** (taille pour le FTP, débit pour la balise) ; agir seulement
+   sur l'**ordonnancement entre flux** ne suffit pas.
 
 ## Reproduire
 
@@ -170,3 +218,8 @@ Topologie « Petit LAN ». Deux datasets (sans variantes), trafic bénin soutenu
 Entraîner un random forest sur l'entraînement, tester sur le test, lire « Détection par type d'attaque » :
 `ftp-patator` doit rester largement détecté, `ftp-patator-stealth` doit s'effondrer. L'attaque furtive est
 `ftp-bruteforce-stealth` dans le catalogue (`backend/app/traffic.py`, fonction `pad` pour le remplissage).
+
+Pour la balise C2 (exp. 3) : entraîner sur bénin + `http-beacon` ; tester sur `http-beacon` + ses variantes de
+timing `http-beacon-jitter` (échoue), `http-beacon-fast` (0 %) et `http-beacon-stealth` (rafales, ~14 %). Les
+quatre partagent le script `_HTTP_BEACON` et la fabrique `_beacon_cmd(jitter, interval, burst)` dans
+`backend/app/traffic.py` ; seul le profil de timing change, jamais le contenu des requêtes.
