@@ -179,6 +179,8 @@ forest 100 arbres, lecture du rappel par sous-catégorie.
 
 Fausses alertes sur le bénin = **0 %**. (7–9 flux par profil : lecture qualitative, mais 0/8 contre 8/8 est net.)
 
+Visuel (ce que voit le détecteur, fenêtre de 5 s) : [frise des attaques timing-based](../../../docs/frise_timing/).
+
 **Lecture.** Le **jitter échoue** (reste détecté à 89–100 %) : bruiter l'intervalle augmente `Flow IAT Std` — une
 feature secondaire — mais laisse le **débit moyen** à ~1 req/s, donc dans la zone apprise. En revanche, changer la
 **magnitude** de l'intervalle **réussit** : une balise rapide ou en rafales pousse `Packets/s` / `Bytes/s` dans la
