@@ -62,6 +62,8 @@ comparaison du rappel (part des flux d'attaque détectés) et du coût (durée).
 
 Confiance du modèle = 1,0 sur chaque flux, avant comme après. **La temporisation seule n'évade pas ce modèle.**
 
+Visuel (détecteur fenêtré du papier vs notre détecteur par-flux, + features) : [attaque 1 — force brute](../../../docs/01_force_brute/).
+
 **Pourquoi (mesuré sur les flux).** Un flux de scan est intrinsèquement dégénéré : 1 paquet aller / 1 retour,
 **0 octet de payload**, durée ≈ 4 µs, un seul drapeau SYN. Un flux bénin : ~22+22 paquets, ~965 o/paquet, durée
 longue. L'espacement des sondes ne change **pas la forme d'un flux** — il ne touche qu'une densité inter-flux
@@ -179,7 +181,7 @@ forest 100 arbres, lecture du rappel par sous-catégorie.
 
 Fausses alertes sur le bénin = **0 %**. (7–9 flux par profil : lecture qualitative, mais 0/8 contre 8/8 est net.)
 
-Visuel (ce que voit le détecteur, fenêtre de 5 s) : [frise des attaques timing-based](../../../docs/frise_timing/).
+Visuel (frise des timings + features de la balise) : [attaque 2 — balise C2](../../../docs/02_balise_c2/).
 
 **Lecture.** Le **jitter échoue** (reste détecté à 89–100 %) : bruiter l'intervalle augmente `Flow IAT Std` — une
 feature secondaire — mais laisse le **débit moyen** à ~1 req/s, donc dans la zone apprise. En revanche, changer la
