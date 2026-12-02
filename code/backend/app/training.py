@@ -60,6 +60,7 @@ ID_COLUMNS = ("Flow ID", "Src IP", "Src Port", "Dst IP", "Timestamp", "Label")
 PORT_COLUMN = "Dst Port"
 
 TOP_FEATURES = 15
+HIST_BINS = 40  # intervalles des histogrammes bénin / malveillant (vue modèle)
 
 
 class ModelStore(RecordStore):
@@ -154,6 +155,22 @@ def by_attack(labels: pd.Series, predicted: np.ndarray) -> List[dict]:
         {"label": label, "flows": int(mask.sum()), "detected": int((predicted[mask] != BENIGN).sum())}
         for label, mask in ((name, (labels == name).to_numpy()) for name in sorted(set(labels) - {BENIGN}))
     ]
+
+
+def class_histograms(values: pd.Series, y: pd.Series, bins: int = HIST_BINS) -> dict:
+    """
+    Histogramme d'une feature pour les flux bénins et malveillants (jeu
+    d'entraînement) : part des flux de chaque classe dans chaque intervalle, sur
+    l'échelle sign(x)·log10(1 + |x|) (les features CICFlowMeter s'étalent sur
+    plusieurs ordres de grandeur). Mêmes intervalles pour les deux classes.
+    """
+    scaled = np.sign(values) * np.log10(1 + values.abs())
+    lo, hi = float(scaled.min()), float(scaled.max())
+    hi = hi if hi > lo else lo + 1  # feature constante sur l'entraînement
+    def shares(part):
+        counts, _ = np.histogram(part, bins=bins, range=(lo, hi))
+        return [round(float(c), 5) for c in counts / max(len(part), 1)]
+    return {"hist": {"range": [lo, hi], "benign": shares(scaled[y == BENIGN]), "attack": shares(scaled[y == ATTACK])}}
 
 
 def _counts(series: pd.Series) -> Dict[str, int]:
@@ -262,7 +279,8 @@ class Trainer:
                      "rows": len(x_test), "counts": _counts(y_test)},
             "featureCount": len(x_train.columns),
             "flowWindowSec": FLOW_WINDOW_SEC,  # flux découpés comme en détection (voir cicflowmeter.py)
-            "topFeatures": [{"name": n, "importance": float(v)} for n, v in importances[:TOP_FEATURES]],
+            "topFeatures": [{"name": n, "importance": float(v), **class_histograms(x_train[n], y_train)}
+                            for n, v in importances[:TOP_FEATURES]],
             "metrics": metrics,
         }
         self.models.save(model_id, meta, {"model.joblib": buffer.getvalue()})

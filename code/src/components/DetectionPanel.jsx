@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAction } from '../hooks/useAction.js';
 import { formatPercent } from '../utils/format.js';
 import { devicesOf, namesByIp } from '../utils/topology.js';
+import { CLASSES, FeatureHistogram } from './ModelDialog.jsx';
 
 // Issue d'un verdict comparé à la vérité terrain (voir backend/app/detection.py).
 const OUTCOMES = {
@@ -11,6 +12,49 @@ const OUTCOMES = {
 };
 
 const PROTOCOLS = { 1: 'ICMP', 6: 'TCP', 17: 'UDP' };
+
+// Ce que l'explication d'un événement cherche à montrer, selon son issue.
+const WHY = {
+  alert: 'Détecté : le modèle a classé ce flux comme attaque. Cherchez les features où il tombe en zone malveillante.',
+  false_alarm: 'Fausse alerte : ce flux bénin a été classé attaque. Cherchez les features où il tombe en zone malveillante.',
+  missed: 'Évasion réussie : ce flux d\'attaque a été classé bénin. Cherchez les features où il tombe en zone bénigne.',
+};
+
+/** Pop-up « pourquoi ce verdict » : le flux placé sur les histogrammes bénin / malveillant du modèle. */
+function EventExplanation({ event, title, model, onClose }) {
+  const list = (model?.topFeatures ?? []).filter((f) => f.hist);
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="why-title"
+           onClick={(e) => e.stopPropagation()}>
+        <h2 id="why-title" className="modal__title">{OUTCOMES[event.outcome].icon} {title}</h2>
+        <p className="modal__text">
+          {clock(event.time)} · modèle : {event.predicted} ({formatPercent(event.confidence)})
+          {event.truth !== 'BENIGN' ? ` · scénario : ${event.truth}` : ''}
+        </p>
+        {!event.features || list.length === 0 ? (
+          <p className="field__hint">Pas d'explication : modèle à ré-entraîner, ou événement d'avant cette vue.</p>
+        ) : (
+          <>
+            <p className="det-why__text">{WHY[event.outcome]}</p>
+            <div className="feature-dists">
+              {list.slice(0, 3).map((f) => <FeatureHistogram key={f.name} list={list} initial={f.name} flow={event.features} />)}
+            </div>
+            <p className="field__hint">
+              {CLASSES.map(([, label, color]) => (
+                <span key={label} style={{ color, fontWeight: 600, marginRight: 10 }}>━ {label}</span>
+              ))}
+              ┆ ce flux. Une feature à la fois : le modèle, lui, les combine.
+            </p>
+          </>
+        )}
+        <div className="modal__actions">
+          <button type="button" className="btn" onClick={onClose}>Fermer</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const clock = (epoch) => (epoch ? new Date(epoch * 1000).toLocaleTimeString('fr-FR') : '');
 
@@ -24,10 +68,12 @@ export default function DetectionPanel({ detection, models, topology, onClose })
   const probe = devicesOf(topology, 'ids')[0];
   const ipNames = namesByIp(topology);
   const [model, setModel] = useState('');
+  const [opened, setOpened] = useState(null);  // événement dont l'explication est affichée (pop-up)
   const { busy, error, act: guard } = useAction();
 
   const chosenModel = model || models[0]?.id || '';
   const name = (ip) => ipNames.get(ip) ?? ip;
+  const runningModel = models.find((m) => m.id === detection.model?.id);
 
   const { running, stats } = detection;
   const ago = detection.lastWindowAt ? Math.max(0, Math.round(Date.now() / 1000 - detection.lastWindowAt)) : null;
@@ -131,7 +177,9 @@ export default function DetectionPanel({ detection, models, topology, onClose })
             {detection.events.map((ev, i) => {
               const outcome = OUTCOMES[ev.outcome];
               return (
-                <li key={`${ev.time}-${ev.src}-${ev.dstPort}-${i}`} className={`det-event ${outcome.className}`}>
+                <li key={`${ev.time}-${ev.src}-${ev.dstPort}-${i}`} className={`det-event det-event--clickable ${outcome.className}`}
+                    role="button" tabIndex={0} title="Voir pourquoi le modèle a rendu ce verdict"
+                    onClick={() => setOpened(ev)} onKeyDown={(e) => e.key === 'Enter' && setOpened(ev)}>
                   <span className="det-event__badge" title={outcome.label}>{outcome.icon} {outcome.label}</span>
                   <span className="det-event__flow">
                     {name(ev.src)} → {name(ev.dst)}
@@ -145,6 +193,11 @@ export default function DetectionPanel({ detection, models, topology, onClose })
             })}
           </ul>
         </section>
+      )}
+      {opened && (
+        <EventExplanation event={opened} model={runningModel} onClose={() => setOpened(null)}
+          title={`${OUTCOMES[opened.outcome].label} : ${name(opened.src)} → ${name(opened.dst)}`
+            + `${opened.dstPort ? ` :${opened.dstPort}` : ''}`} />
       )}
     </aside>
   );

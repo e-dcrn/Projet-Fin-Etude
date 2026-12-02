@@ -374,3 +374,13 @@ body { background: var(--bg); }
 .model-report .metrics-table { margin-bottom: 4px; }
 
 .det-attacks { margin: 10px 0; padding-left: 16px; font-size: 12px; }
+.feature-dists { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.feature-dists__select { width: 100%; margin-bottom: 4px; font-size: 12px; }
+.feature-dists svg { display: block; border-bottom: 1px solid var(--border); }
+.feature-dists__axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
+.feature-dists__plot { display: grid; grid-template-columns: auto 1fr; column-gap: 4px; }
+.feature-dists__yaxis { display: flex; flex-direction: column; justify-content: space-between; padding: 4px 0 0; font-size: 10px; color: var(--text-muted); text-align: right; }
+.feature-dists__flow { margin: 4px 0 0; font-size: 11px; line-height: 1.4; }
+.det-event--clickable { cursor: pointer; }
+.det-event--clickable:hover, .det-event--clickable:focus-visible { filter: brightness(.96); outline: none; }
+.det-why__text { margin: 0 0 10px; font-size: 13px; font-weight: 600; }

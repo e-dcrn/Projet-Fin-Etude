@@ -102,6 +102,90 @@ function TopFeatures({ features }) {
   );
 }
 
+export const CLASSES = [['benign', 'Bénin', '#16a34a'], ['attack', 'Malveillant', '#dc2626']];
+// Retour de l'échelle sign(x)·log10(1 + |x|) (voir training.class_histograms) aux valeurs brutes.
+const scale = (v) => Math.sign(v) * Math.log10(1 + Math.abs(v));
+const unscale = (v) => Math.sign(v) * (10 ** Math.abs(v) - 1);
+const formatRaw = (v) => unscale(v).toLocaleString('fr-FR', { maximumSignificantDigits: 3, notation: 'compact' });
+
+// Zone où tombe un flux, d'après les parts bénin / malveillant de son intervalle.
+const zone = (benign, attack) => (attack === 0 && benign === 0 ? 'zone jamais vue à l\'entraînement'
+  : attack > 2 * benign ? 'zone malveillante' : benign > 2 * attack ? 'zone bénigne' : 'zone mixte');
+
+/** Histogrammes bénin / malveillant des features (jeu d'entraînement), trois côte à côte pour comparer. */
+function FeatureDistributions({ features }) {
+  const list = features.filter((f) => f.hist);
+  return (
+    <>
+      <div className="feature-dists">
+        {list.slice(0, 3).map((f) => <FeatureHistogram key={f.name} list={list} initial={f.name} />)}
+      </div>
+      <p className="field__hint">
+        {CLASSES.map(([, label, color]) => (
+          <span key={label} style={{ color, fontWeight: 600, marginRight: 12 }}>━ {label}</span>
+        ))}
+        Abscisse : valeur de la feature (échelle logarithmique). Ordonnée : part des flux de la classe dans chaque
+        intervalle (chaque histogramme fait 100 %). Features dans l'ordre d'importance.
+      </p>
+    </>
+  );
+}
+
+/**
+ * Histogramme bénin / malveillant d'une feature, avec le choix de la feature affichée.
+ * `flow` (valeurs des features d'un flux, vue détection) : ce flux est placé sur
+ * l'histogramme, avec la part des flux bénins / malveillants de son intervalle.
+ */
+export function FeatureHistogram({ list, initial, flow }) {
+  const W = 300, H = 110;
+  const [name, setName] = useState(initial);
+  const f = list.find((g) => g.name === name) ?? list[0];
+  const { range: [lo, hi], ...shares } = f.hist;
+  const top = Math.max(...shares.benign, ...shares.attack, 1e-9);
+  const y = (share) => H - (H - 6) * (share / top);
+  // Histogramme en escalier, refermé sur l'axe pour le remplissage.
+  const n = shares.benign.length;
+  const value = flow?.[f.name];
+  const pos = value == null ? null : Math.min(1, Math.max(0, (scale(value) - lo) / (hi - lo)));
+  const bin = pos == null ? null : Math.min(n - 1, Math.floor(pos * n));
+  const path = (bins) => `M0,${H}` + bins.map((share, i) =>
+    `L${(i * W) / bins.length},${y(share)}L${((i + 1) * W) / bins.length},${y(share)}`).join('') + `L${W},${H}Z`;
+  return (
+    <div>
+      <select className="field__input feature-dists__select" value={f.name} onChange={(e) => setName(e.target.value)}>
+        {list.map((g, i) => (
+          <option key={g.name} value={g.name}>{i + 1}. {g.name} ({formatPercent(g.importance)})</option>
+        ))}
+      </select>
+      <div className="feature-dists__plot">
+        <div className="feature-dists__yaxis" style={{ height: H }}>
+          {[1, 0.5, 0].map((t) => <span key={t}>{formatPercent(top * t)}</span>)}
+        </div>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none">
+          {[0.5, 1].map((t) => (
+            <line key={t} x1={0} x2={W} y1={y(top * t)} y2={y(top * t)} stroke="var(--border)" vectorEffect="non-scaling-stroke" />
+          ))}
+          {CLASSES.map(([k, , color]) => (
+            <path key={k} d={path(shares[k])} fill={color} fillOpacity={0.15} stroke={color} strokeWidth={1.5}
+                  vectorEffect="non-scaling-stroke" />
+          ))}
+          {pos != null && <line x1={pos * W} x2={pos * W} y1={0} y2={H} stroke="var(--text)" strokeWidth={2}
+                                strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
+        </svg>
+        <span />
+        <div className="feature-dists__axis"><span>{formatRaw(lo)}</span><span>{formatRaw(hi)}</span></div>
+      </div>
+      {bin != null && (
+        <p className="feature-dists__flow">
+          Ce flux : <strong>{value.toLocaleString('fr-FR', { maximumSignificantDigits: 4 })}</strong> · à cette
+          valeur : {formatPercent(shares.benign[bin])} des bénins, {formatPercent(shares.attack[bin])} des attaques
+          {' '}→ <strong>{zone(shares.benign[bin], shares.attack[bin])}</strong>
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Résultats sur chaque dataset de test : un modèle peut réussir une variante et en rater une autre. */
 function ByDataset({ rows }) {
   return (
@@ -196,6 +280,10 @@ function ModelReport({ model }) {
           </p>
         </section>
       </div>
+      <h3 className="traffic-section__title">Répartition bénin / malveillant par feature (entraînement)</h3>
+      {model.topFeatures.some((f) => f.hist)
+        ? <FeatureDistributions features={model.topFeatures} />
+        : <p className="field__hint">Modèle entraîné avant l'ajout de cette vue : ré-entraînez-le pour voir les répartitions.</p>}
     </div>
   );
 }

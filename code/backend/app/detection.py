@@ -248,8 +248,13 @@ class DetectionManager:
         runs = self._known_attacks(session)
         benign_ips = self._benign_ips(session)
 
+        # Valeurs des features les plus importantes, telles que le modèle les a vues : la vue
+        # « pourquoi » les place sur les histogrammes bénin / malveillant du modèle.
+        top = [f["name"] for f in session.model_meta.get("topFeatures", []) if f["name"] in features.columns]
+        top_values = features[top].to_dict("records")
+
         stats = session.stats
-        for row, label, conf in zip(frame.to_dict("records"), predicted, confidence):
+        for row, label, conf, values in zip(frame.to_dict("records"), predicted, confidence, top_values):
             src, dst = str(row.get("Src IP", "")), str(row.get("Dst IP", ""))
             moment = parse_timestamp(str(row.get("Timestamp", "")))
             truth = next((r.subcategory for r in runs if r.matches(src, dst, moment)), BENIGN)
@@ -268,6 +273,7 @@ class DetectionManager:
                     "time": moment, "src": src, "dst": dst, "dstPort": int(row.get("Dst Port", 0) or 0),
                     "protocol": int(row.get("Protocol", 0) or 0), "predicted": str(label),
                     "confidence": round(float(conf), 3), "truth": truth, "outcome": outcome,
+                    "features": {k: float(v) for k, v in values.items()},
                 })
 
     def _known_attacks(self, session: Session) -> List[AttackRun]:
