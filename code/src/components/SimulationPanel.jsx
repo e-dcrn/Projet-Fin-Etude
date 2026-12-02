@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toggled, useAction } from '../hooks/useAction.js';
-import { attackTargets, benignTargets, devicesOf } from '../utils/topology.js';
+import { attackTargets, benignTargets, devicesOf, ipOf } from '../utils/topology.js';
 
 // Types de trafic bénin (identifiants de backend/app/traffic_agent.py).
 export const BENIGN_KINDS = [
@@ -11,19 +11,19 @@ export const BENIGN_KINDS = [
 ];
 
 const STATUS = {
-  running: { label: 'en cours', className: 'scenario--running' },
-  exited: { label: 'terminé', className: 'scenario--done' },
-  stopped: { label: 'arrêté', className: 'scenario--done' },
+  running: { label: 'En cours', className: 'badge--danger' },
+  exited: { label: 'Terminé', className: '' },
+  stopped: { label: 'Arrêté', className: '' },
 };
 
 /**
- * Panneau « Simulation » :
+ * Onglet « Simulation » :
  *   - trafic bénin : des PC imitent des utilisateurs (ping, web, SSH, FTP) vers
  *     toutes les autres machines. C'est le trafic « normal » de référence ;
  *   - attaques : un scan nmap ou une force brute hydra lancée depuis une machine
  *     vers une cible, puis le journal des attaques lancées.
  */
-export default function SimulationPanel({ traffic, topology, onClose }) {
+export default function SimulationPanel({ traffic, topology }) {
   const pcs = devicesOf(topology, 'pc');
   const sources = devicesOf(topology, 'pc', 'server');
 
@@ -32,37 +32,43 @@ export default function SimulationPanel({ traffic, topology, onClose }) {
   const [profile, setProfile] = useState('moderate');
   const [emitters, setEmitters] = useState(() => new Set(pcs.map((pc) => pc.id)));
 
-  // Attaque
-  const [source, setSource] = useState('');
+  // Attaque : par défaut depuis le premier PC vers le premier serveur.
+  const serverIp = ipOf(topology, devicesOf(topology, 'server')[0]?.id);
+  const [source, setSource] = useState(() => pcs[0]?.id ?? '');
   const [attackId, setAttackId] = useState('');
-  const [target, setTarget] = useState('');
+  const [target, setTarget] = useState(serverIp);
   const [speed, setSpeed] = useState('fast');
 
   const { busy, error, act } = useAction();
   const attack = traffic.attacks.find((a) => a.id === attackId);
   const nameOf = (id) => topology.nodes.find((n) => n.id === id)?.name ?? id;
+  const benignOn = traffic.benign.length > 0;
+
+  // Changement d'attaque : on garde la cible si elle reste valable, sinon le
+  // serveur (attaque sur une IP) ou le premier sous-réseau (scan de réseau).
+  const chooseAttack = (id) => {
+    const needs = traffic.attacks.find((a) => a.id === id)?.needs;
+    const options = attackTargets(topology, needs).map((t) => t.value);
+    setAttackId(id);
+    setTarget((prev) => (options.includes(prev) ? prev : needs === 'subnet' ? options[0] ?? '' : serverIp));
+  };
 
   const startBenign = () =>
     act(() => Promise.all([...emitters].map((id) =>
       traffic.startBenign(id, profile, benignTargets(topology, id), 'toutes les machines', [...kinds]))));
 
   return (
-    <aside className="traffic-panel" aria-label="Simulation">
-      <header className="traffic-panel__head">
-        <strong>⚡ Simulation</strong>
-        <button type="button" className="icon-btn" title="Fermer" onClick={onClose}>×</button>
-      </header>
+    <div className="panel-grid" aria-label="Simulation">
+      {error && <div className="traffic-error panel-grid__full" role="alert">{error}</div>}
 
-      {error && <div className="traffic-error" role="alert">{error}</div>}
-
-      <section className="traffic-section traffic-section--first">
-        <h3 className="traffic-section__title">Trafic bénin</h3>
-        <p className="panel-hint panel-hint--tight">
-          Les PC cochés imitent des utilisateurs vers toutes les autres machines : le trafic « normal » de référence.
-        </p>
+      <section className="card">
+        <header className="card__head">
+          <h3 className="card__title">Trafic bénin</h3>
+          {benignOn && <span className="badge badge--live">Actif</span>}
+        </header>
 
         <div className="traffic-field">
-          <span className="field__label">Types de trafic</span>
+          <span className="field__label">Types</span>
           <div className="check-row">
             {BENIGN_KINDS.map((k) => (
               <label key={k.id} className="check">
@@ -95,113 +101,129 @@ export default function SimulationPanel({ traffic, topology, onClose }) {
         </label>
 
         <div className="traffic-actions">
-          <button type="button" className="btn btn--primary" onClick={startBenign}
-            disabled={busy || emitters.size === 0 || kinds.size === 0 || traffic.benign.length > 0}
-            title={traffic.benign.length > 0 ? 'Trafic bénin déjà en cours (arrêtez-le d\'abord)' : undefined}>
-            ▶ Démarrer
-          </button>
-          <button type="button" className="btn" onClick={() => act(() => traffic.stopBenign())} disabled={busy || traffic.benign.length === 0}>
-            ■ Tout arrêter
-          </button>
+          {benignOn ? (
+            <button type="button" className="btn" onClick={() => act(() => traffic.stopBenign())} disabled={busy}>
+              Arrêter
+            </button>
+          ) : (
+            <button type="button" className="btn btn--primary" onClick={startBenign}
+              disabled={busy || emitters.size === 0 || kinds.size === 0}>
+              Démarrer
+            </button>
+          )}
         </div>
 
-        {traffic.benign.length > 0 && (
+        {benignOn && (
           <ul className="traffic-list">
             {traffic.benign.map((agent) => (
               <li key={agent.node} className="traffic-list__row">
-                <span className="traffic-dot traffic-dot--on" />
-                <span className="traffic-list__name">{nameOf(agent.node)}<span className="traffic-list__dest"> → {agent.dest}</span></span>
+                <span className="status-dot status-dot--on" />
+                <span className="traffic-list__name">{nameOf(agent.node)}<span className="muted"> → {agent.dest}</span></span>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="traffic-section">
-        <h3 className="traffic-section__title">Attaque</h3>
+      <section className="card">
+        <header className="card__head">
+          <h3 className="card__title">Attaque</h3>
+        </header>
 
-        <label className="field field--compact">
-          <span className="field__label">Depuis (source)</span>
-          <select className="field__input" value={source} onChange={(e) => setSource(e.target.value)}>
-            <option value="" disabled>Choisir un équipement…</option>
-            {sources.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
-          </select>
-        </label>
+        <div className="form-grid">
+          <label className="field field--compact">
+            <span className="field__label">Source</span>
+            <select className="field__input" value={source} onChange={(e) => setSource(e.target.value)}>
+              <option value="" disabled>Choisir…</option>
+              {sources.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </label>
 
-        <label className="field field--compact">
-          <span className="field__label">Attaque</span>
-          <select className="field__input" value={attackId} onChange={(e) => { setAttackId(e.target.value); setTarget(''); }}>
-            <option value="" disabled>Choisir une attaque…</option>
-            {traffic.attacks.map((a) => (
-              <option key={a.id} value={a.id}>{a.name}</option>
-            ))}
-          </select>
-        </label>
+          <label className="field field--compact">
+            <span className="field__label">Attaque</span>
+            <select className="field__input" value={attackId} onChange={(e) => chooseAttack(e.target.value)}>
+              <option value="" disabled>Choisir…</option>
+              {traffic.attacks.map((a) => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="field field--compact">
+            <span className="field__label">Cible{attack?.needs === 'subnet' ? ' (sous-réseau)' : ''}</span>
+            <select className="field__input" value={target} onChange={(e) => setTarget(e.target.value)} disabled={!attack}>
+              <option value="" disabled>Choisir…</option>
+              {attack && attackTargets(topology, attack.needs).map((t) => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="field field--compact">
+            <span className="field__label">Vitesse</span>
+            <select className="field__input" value={speed} onChange={(e) => setSpeed(e.target.value)}>
+              {traffic.speeds.map((s) => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
         {attack && <p className="field__hint">{attack.description}</p>}
-
-        <label className="field field--compact">
-          <span className="field__label">Cible{attack?.needs === 'subnet' ? ' (sous-réseau)' : ''}</span>
-          <select className="field__input" value={target} onChange={(e) => setTarget(e.target.value)} disabled={!attack}>
-            <option value="" disabled>{attack ? 'Choisir une cible…' : 'Choisir d\'abord une attaque'}</option>
-            {attack && attackTargets(topology, attack.needs).map((t) => (
-              <option key={t.value} value={t.value}>{t.label}</option>
-            ))}
-          </select>
-        </label>
-
-        <label className="field field--compact">
-          <span className="field__label">Vitesse</span>
-          <select className="field__input" value={speed} onChange={(e) => setSpeed(e.target.value)}>
-            {traffic.speeds.map((s) => (
-              <option key={s.id} value={s.id}>{s.label}</option>
-            ))}
-          </select>
-        </label>
 
         <div className="traffic-actions">
           <button type="button" className="btn btn--danger" onClick={() => act(() => traffic.runScenario(source, attackId, target, speed))}
             disabled={busy || !source || !attackId || !target}>
-            ⚡ Lancer l'attaque
-          </button>
-          <button type="button" className="btn btn--light" onClick={() => act(() => traffic.clearScenarios())} disabled={busy}>
-            Effacer les terminées
+            Lancer
           </button>
         </div>
-
-        <ul className="traffic-list">
-          {traffic.scenarios.map((s) => {
-            const status = STATUS[s.status] ?? { label: s.status, className: '' };
-            return (
-              <li key={s.id} className="scenario">
-                <div className="scenario__line">
-                  <span className={`scenario__badge ${status.className}`}>{status.label}</span>
-                  <span className="scenario__name">{s.name}</span>
-                </div>
-                <div className="scenario__meta">
-                  {nameOf(s.source)} → {s.target} · vitesse {s.speed?.toLowerCase()}
-                  {s.durationSec != null && ` · ${s.durationSec.toLocaleString('fr-FR')} s`}
-                </div>
-                {s.result && (
-                  <div className={`scenario__result scenario__result--${s.result.ok ? 'ok' : 'fail'}`}
-                    title="Résultat de l'attaque, indépendant de la détection">
-                    {s.result.ok ? '✓' : '✗'} {s.result.text}
-                  </div>
-                )}
-                {s.command && <code className="scenario__cmd">{s.command}</code>}
-                {s.status === 'running' && (
-                  <div className="scenario__actions">
-                    <button type="button" className="btn btn--xs" onClick={() => act(() => traffic.stopScenarios(s.id))} disabled={busy}>
-                      ■ Arrêter
-                    </button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
       </section>
-    </aside>
+
+      <section className="card panel-grid__full">
+        <header className="card__head">
+          <h3 className="card__title">Journal des attaques</h3>
+          {traffic.scenarios.length > 0 && (
+            <button type="button" className="btn btn--ghost btn--xs" onClick={() => act(() => traffic.clearScenarios())} disabled={busy}>
+              Effacer les terminées
+            </button>
+          )}
+        </header>
+
+        {traffic.scenarios.length === 0 ? (
+          <p className="empty">Aucune attaque lancée.</p>
+        ) : (
+          <ul className="scenario-list">
+            {traffic.scenarios.map((s) => {
+              const status = STATUS[s.status] ?? { label: s.status, className: '' };
+              return (
+                <li key={s.id} className="scenario">
+                  <div className="scenario__line">
+                    <span className={`badge ${status.className}`}>{status.label}</span>
+                    <span className="scenario__name">{s.name}</span>
+                    <span className="scenario__meta">
+                      {nameOf(s.source)} → {s.target} · {s.speed?.toLowerCase()}
+                      {s.durationSec != null && ` · ${s.durationSec.toLocaleString('fr-FR')} s`}
+                    </span>
+                    {s.status === 'running' && (
+                      <button type="button" className="btn btn--xs scenario__stop" onClick={() => act(() => traffic.stopScenarios(s.id))} disabled={busy}>
+                        Arrêter
+                      </button>
+                    )}
+                  </div>
+                  {s.result && (
+                    <div className={`scenario__result scenario__result--${s.result.ok ? 'ok' : 'fail'}`}
+                      title="Résultat de l'attaque, indépendant de la détection">
+                      {s.result.text}
+                    </div>
+                  )}
+                  {s.command && <code className="scenario__cmd">{s.command}</code>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }

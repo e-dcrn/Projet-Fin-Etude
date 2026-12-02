@@ -67,9 +67,10 @@ les *utils* sont des fonctions pures (sans état), testables isolément.
 | ------- | ---- |
 | `main.jsx` | point d'entrée |
 | **`App.jsx`** | assemblage : relie les hooks aux composants, aucune logique métier |
-| `components/Toolbar.jsx` | choix de la topologie, ▶ Démarrer / ■ Arrêter, boutons des panneaux |
+| `components/Toolbar.jsx` | choix de la topologie, Démarrer / Arrêter, boutons Datasets et Modèles |
 | `components/TopologyCanvas.jsx`, `DeviceNode.jsx` | schéma React Flow (lecture seule) : équipements, câbles, alertes |
-| `components/SimulationPanel.jsx`, `DetectionPanel.jsx` | panneaux Simulation (trafic bénin + attaques) et Détection |
+| `components/SimulationPanel.jsx`, `DetectionPanel.jsx` | onglets Simulation (trafic bénin + attaques) et Détection |
+| `components/ActivitySummary.jsx` | résumé de l'activité sous la vignette du schéma (réseau démarré) |
 | `components/DatasetDialog.jsx`, `ModelDialog.jsx`, `JobProgress.jsx` | datasets ; modèles et rapport ; progression d'une tâche |
 | **`hooks/useLab.js`** | état du réseau (topologie en cours, équipements allumés), démarrage et arrêt |
 | `hooks/useTraffic.js`, `useDetection.js` | état du trafic et de la détection, rafraîchi toutes les 2 s |
@@ -112,13 +113,13 @@ Le même schéma revient partout : un **composant** appelle un **hook**, qui app
 **route** de `main.py` appelle un **gestionnaire** du moteur (`LabManager`, `TrafficManager`…), qui pilote Docker.
 Une opération longue devient une **tâche de fond** (`jobs.py`) dont l'interface suit les événements.
 
-**▶ Démarrer le réseau**
+**Démarrer** (réseau)
 1. `Toolbar` → `useLab.start(id)` → `POST /api/lab { topology: id }` ;
 2. `main.lab_start` → `LabManager.start` : arrête la topologie précédente (`stop`), puis
    `docker compose -f topologies/<id>/docker-compose.yml up -d --build` ;
 3. la réponse donne le nouvel état (`LabManager.status`) : la pastille verte s'allume sur chaque équipement.
 
-**▶ Démarrer (trafic bénin, panneau ⚡ Simulation)**
+**Démarrer (trafic bénin, onglet Simulation)**
 1. `SimulationPanel.startBenign` calcule pour chaque PC coché ses destinataires (`benignTargets` : toutes les
    autres machines, `server: true` pour un serveur) ;
 2. `POST /api/lab/traffic/benign` → `TrafficManager.start_benign` ;
@@ -127,7 +128,7 @@ Une opération longue devient une **tâche de fond** (`jobs.py`) dont l'interfac
 4. dans le conteneur, `traffic_agent.main` → `build_actions` (sessions possibles) → `worker` (boucle : choisit
    une session au hasard selon les poids, la joue, attend).
 
-**⚡ Lancer l'attaque** (panneau ⚡ Simulation)
+**Lancer** (attaque, onglet Simulation)
 1. `POST /api/lab/scenarios` → `TrafficManager.run_scenario` vérifie la cible, puis `_pause_benign` arrête
    l'agent bénin de la source ;
 2. un conteneur `toolbox` lance la commande `nmap` ou `hydra` ; ses labels Docker (source, cible, attaque)
@@ -139,18 +140,18 @@ Une fois le scénario terminé, `_scenario_info` renvoie un champ `result` (`{ok
 ports ouverts (scans nmap) ou machines actives (balayage). C'est le **résultat de l'attaque** (a-t-elle abouti ?),
 **indépendant de la détection** : une évasion réussie trouve le mot de passe tout en restant classée bénigne.
 
-**▶ Générer le dataset**
+**Générer** (dataset)
 1. `DatasetDialog.submit` → `POST /api/datasets` → `DatasetBuilder.prepare` vérifie le programme ;
 2. tâche de fond `DatasetBuilder.run` → `_generate` pour la base puis chaque variante (`make_variant`) :
    `tcpdump` sur la sonde, agents bénins, chaque attaque jouée par `_play` (fenêtre de temps enregistrée) ;
 3. le pcap est découpé et converti (`windowed_flows_csv`), étiqueté (`label_dataset_csv`) et sauvegardé
    (`store.py`).
 
-**▶ Entraîner** : `POST /api/models` → `Trainer.prepare` puis, en tâche de fond, `Trainer.run` :
+**Entraîner** : `POST /api/models` → `Trainer.prepare` puis, en tâche de fond, `Trainer.run` :
 `load_frames` (CSV) → `feature_matrix` / `drop_constant` (features) → `RandomForestClassifier.fit` →
 `evaluate` et `by_attack` (métriques) → `model.joblib` + `meta.json`.
 
-**▶ Démarrer (détection)**
+**Démarrer (onglet Détection)**
 1. `POST /api/lab/detection` → `DetectionManager.start` : `tcpdump -G 5` dans la sonde (un fichier par
    fenêtre de 5 s) et un conteneur CICFlowMeter permanent ;
 2. un thread exécute `_tick` chaque seconde : chaque fenêtre terminée → flux → `_classify` ;
@@ -282,7 +283,7 @@ ci-dessus) ; en étalant les paquets, les features de temps (`Fwd IAT Min`, `Flo
 sortent de la zone « attaque » apprise et des flux peuvent être classés BENIGN.
 
 **Usage** : ne pas l'inclure dans un dataset d'entraînement (sinon le modèle apprend aussi le rythme lent).
-On entraîne sur les vitesses normales, puis on lance l'attaque en vitesse **Évasion** depuis **⚡ Simulation**
+On entraîne sur les vitesses normales, puis on lance l'attaque en vitesse **Évasion** depuis l'onglet **Simulation**
 et on compare, dans le bilan de détection, le **rappel** (part des flux d'attaque détectés) avant et après, le
 tout contre le **coût** payé (l'attaque dure bien plus longtemps). C'est l'expérience « avant/après »
 recommandée par l'état de l'art pour mesurer une évasion.
@@ -306,7 +307,7 @@ moteur : elle ne figure pas dans la vérité terrain. Pendant la génération d'
 
 ## 7. Les datasets
 
-**🗂 Datasets** joue un **programme** sur le réseau en marche (`datasets.py`) :
+**Datasets** joue un **programme** sur le réseau en marche (`datasets.py`) :
 
 1. la **Sonde IDS** capture le segment dans un pcap unique : c'est le seul point de capture, pour que
    l'entraînement et la détection aient le même point de vue ;
@@ -337,7 +338,7 @@ fenêtres, décompte), téléchargeables depuis l'interface.
 
 ## 8. L'entraînement
 
-**🧠 IDS** entraîne un **random forest** binaire (BENIGN / ATTACK), 100 arbres par défaut (`training.py`).
+**Modèles** entraîne un **random forest** binaire (BENIGN / ATTACK), 100 arbres par défaut (`training.py`).
 
 - **Features retirées** : `Flow ID`, `Src IP`, `Src Port`, `Dst IP`, `Timestamp`, et `Dst Port` par défaut.
   Sinon le modèle apprendrait « PC-1 attaque » ou « ce port = attaque » plutôt qu'un comportement.
@@ -384,13 +385,13 @@ l'attaque la plus volumineuse et peut masquer une attaque ratée.
 
 ## 9. La détection en direct
 
-**🛡 Détection** (`detection.py`) :
+**Détection** (`detection.py`) :
 
 1. `tcpdump` tourne sur la sonde et écrit un fichier par fenêtre de 5 s ;
 2. chaque fenêtre terminée passe dans un conteneur CICFlowMeter permanent ;
 3. le modèle classe chaque flux ;
 4. le modèle ne voit que les paquets (jamais les étiquettes) : il devine bénin / attaque ;
-5. la vérité terrain (ce qui est lancé depuis ⚡ Simulation ou 🗂 Datasets : attaques avec source/cible/fenêtre,
+5. la vérité terrain (ce qui est lancé depuis l'onglet Simulation ou Datasets : attaques avec source/cible/fenêtre,
    et PC émettant du trafic bénin) qualifie le verdict après coup :
    - flux classé `ATTACK` correspondant à une attaque lancée → **attaque détectée** ;
    - flux classé `ATTACK` sur du trafic bénin lancé depuis l'UI → **fausse alerte** ;
@@ -489,7 +490,7 @@ cd code && npm run build    # l'interface compile
 | `docker compose a échoué : … Pool overlaps` | un autre réseau Docker utilise déjà ce sous-réseau : le supprimer (`docker network ls`) |
 | Vite refuse de démarrer | Node trop ancien : `cd code && nvm install && nvm use` |
 | Import introuvable au build, `@rolldown/binding-…` | `node_modules` périmé : `npm ci` |
-| Un outil ajouté à un Dockerfile est absent | les images sont reconstruites au démarrage : ■ Arrêter puis ▶ Démarrer |
+| Un outil ajouté à un Dockerfile est absent | les images sont reconstruites au démarrage : Arrêter puis Démarrer |
 | Un service ne répond pas | journal du serveur : `docker logs idslab-server-1-1` |
 | Aucun flux d'attaque dans un dataset | la sonde ne surveille pas le switch traversé par l'attaque |
 

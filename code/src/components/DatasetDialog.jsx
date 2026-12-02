@@ -47,9 +47,9 @@ export function GroupInfo({ dataset }) {
 function DownloadLinks({ id, fileUrl }) {
   return (
     <span className="dataset__files">
-      <a className="btn btn--light btn--xs" href={fileUrl(id, 'flows.csv')} download>⤓ CSV</a>
-      <a className="btn btn--light btn--xs" href={fileUrl(id, 'capture.pcap')} download>⤓ pcap</a>
-      <a className="btn btn--light btn--xs" href={fileUrl(id, 'meta.json')} download>⤓ méta</a>
+      <a className="btn btn--light btn--xs" href={fileUrl(id, 'flows.csv')} download>CSV</a>
+      <a className="btn btn--light btn--xs" href={fileUrl(id, 'capture.pcap')} download>pcap</a>
+      <a className="btn btn--light btn--xs" href={fileUrl(id, 'meta.json')} download>meta.json</a>
     </span>
   );
 }
@@ -91,11 +91,7 @@ function ListContent({ datasets, labRunning, onNew, onClose }) {
 
   return (
     <>
-      <h2 id="dataset-title" className="modal__title">🗂 Datasets étiquetés</h2>
-      <p className="modal__text">
-        Un dataset est produit en jouant un programme sur le réseau : trafic bénin en continu, attaques
-        enchaînées, capture par une sonde, puis flux CICFlowMeter étiquetés (attaque / BENIGN).
-      </p>
+      <h2 id="dataset-title" className="modal__title">Datasets</h2>
       {(error || datasets.error) && <div className="traffic-error" role="alert">{error || datasets.error}</div>}
 
       {datasets.datasets.length === 0 ? (
@@ -124,10 +120,10 @@ function ListContent({ datasets, labRunning, onNew, onClose }) {
       )}
 
       <div className="modal__actions">
-        {!labRunning && <span className="modal__hint">Démarrez le réseau pour générer un dataset.</span>}
+        {!labRunning && <span className="modal__hint">Réseau arrêté.</span>}
         <button type="button" className="btn btn--light" onClick={onClose}>Fermer</button>
         <button type="button" className="btn btn--primary" onClick={onNew} disabled={!labRunning}>
-          + Nouveau dataset
+          Nouveau dataset
         </button>
       </div>
     </>
@@ -187,9 +183,6 @@ function FormContent({ datasets, traffic, topology, onBack }) {
   return (
     <>
       <h2 id="dataset-title" className="modal__title">Nouveau dataset</h2>
-      <p className="modal__text">
-        Sur la topologie affichée : un modèle entraîné sur ce dataset ne vaudra que pour ce réseau.
-      </p>
       {error && <div className="traffic-error" role="alert">{error}</div>}
 
       <div className="dataset-form">
@@ -204,12 +197,8 @@ function FormContent({ datasets, traffic, topology, onBack }) {
             <span className="field__input field__input--static">{probe.name}</span>
           </div>
         </div>
-        <p className="field__hint">
-          La capture se fait toujours sur la Sonde IDS : elle reçoit une copie de tout le trafic du switch qu'elle
-          surveille, le même point de vue que la détection en direct.
-        </p>
 
-        <h3 className="traffic-section__title">Trafic bénin (en continu)</h3>
+        <h3 className="traffic-section__title">Trafic bénin</h3>
         <div className="dataset-form__grid">
           <div className="traffic-field">
             <span className="field__label">Émetteurs</span>
@@ -243,7 +232,7 @@ function FormContent({ datasets, traffic, topology, onBack }) {
           </div>
         </div>
 
-        <h3 className="traffic-section__title">Attaques (jouées l'une après l'autre)</h3>
+        <h3 className="traffic-section__title">Attaques</h3>
         <table className="attack-table">
           <thead>
             <tr>
@@ -307,7 +296,7 @@ function FormContent({ datasets, traffic, topology, onBack }) {
         </table>
         <button type="button" className="btn btn--light btn--xs"
           onClick={() => setRows((prev) => [...prev, newRow({ source: prev[prev.length - 1]?.source ?? '', target: defaultTarget() })])}>
-          + Ajouter une attaque
+          Ajouter une attaque
         </button>
 
         <h3 className="traffic-section__title">Durées (secondes)</h3>
@@ -322,26 +311,24 @@ function FormContent({ datasets, traffic, topology, onBack }) {
         </div>
         <h3 className="traffic-section__title">Datasets de test</h3>
         <label className="field field--compact field--inline-row">
-          <span className="field__label">Variantes générées automatiquement après ce dataset</span>
+          <span className="field__label">Variantes de test</span>
           <input className="field__input" type="number" min={0} max={5} value={variants}
             onChange={(e) => setVariants(Math.min(5, Math.max(0, Number(e.target.value) || 0)))} />
         </label>
         <p className="field__hint">
-          Chaque variante rejoue ce programme avec les mêmes attaques et les mêmes cibles, mais lancées depuis d'autres
-          machines, à d'autres vitesses, avec un trafic bénin d'une autre intensité. Elles servent de datasets de test :
-          le modèle est entraîné sur ce dataset et évalué sur ses variantes, qu'il n'a jamais vues.
+          Mêmes attaques et cibles, avec d'autres sources, vitesses et intensités de trafic bénin.
         </p>
 
         <p className="field__hint">
-          {runCount} attaque(s) au programme{variants > 0 ? `, ${1 + variants} datasets au total` : ''} · durée maximale ≈ {formatDuration(maxSeconds)}. Une attaque plus longue
-          que sa durée maximale est interrompue. Le trafic bénin déjà en cours est remplacé par celui du programme.
+          {runCount} attaque(s){variants > 0 ? ` · ${1 + variants} datasets` : ''} · durée max. ≈ {formatDuration(maxSeconds)}.
+          Le trafic bénin en cours sera remplacé.
         </p>
       </div>
 
       <div className="modal__actions">
         <button type="button" className="btn btn--light" onClick={onBack} disabled={busy}>Retour</button>
         <button type="button" className="btn btn--primary" onClick={submit} disabled={!canStart}>
-          ▶ Générer le dataset
+          Générer
         </button>
       </div>
     </>

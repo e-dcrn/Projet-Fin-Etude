@@ -29,14 +29,15 @@ export default function TopologyMenu({ topologyId, onChoose, disabled }) {
     <div className="topo-menu" ref={rootRef}>
       <button
         type="button"
-        className={`btn${open ? ' btn--active' : ''}`}
+        className={`btn topo-menu__button${open ? ' btn--pressed' : ''}`}
         onClick={() => setOpen((o) => !o)}
         disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         title={disabled ? 'Arrêtez le réseau pour changer de topologie' : 'Choisir la topologie'}
       >
-        🌐 {current.name} ▼
+        {current.name}
+        <svg className="chevron" viewBox="0 0 12 12" aria-hidden><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
       </button>
 
       {open && (

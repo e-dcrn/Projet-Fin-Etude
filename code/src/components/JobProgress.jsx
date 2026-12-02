@@ -39,7 +39,6 @@ export default function JobProgress({ run, titles, doneCaption, onCancel, onHide
   return (
     <>
       <h2 id={titleId} className={`modal__title modal__title--${phase}`}>
-        {phase === 'done' && '✔ '}
         {title}
       </h2>
 
@@ -63,7 +62,7 @@ export default function JobProgress({ run, titles, doneCaption, onCancel, onHide
             const state = !isCurrent ? 'done' : running ? 'current' : 'failed';
             return (
               <li key={i} className={`steps__item steps__item--${state}`}>
-                <span className="steps__icon" aria-hidden>{{ done: '✓', current: '', failed: '✕' }[state]}</span>
+                <span className="steps__icon" aria-hidden />
                 {label}
               </li>
             );

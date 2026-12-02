@@ -25,15 +25,12 @@ export default function TerminalPopup({ device, onClose }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal modal--terminal" onClick={(e) => e.stopPropagation()}>
-        <h2 className="modal__title">Terminal sur {device.name}</h2>
-        <p className="modal__text">
-          Ouvre un shell dans le conteneur. Colle cette commande dans un terminal de ta machine :
-        </p>
+        <h2 className="modal__title">Shell sur {device.name}</h2>
         <code className="terminal-cmd">{command}</code>
         <div className="modal__actions">
           <button type="button" className="btn" onClick={onClose}>Fermer</button>
           <button type="button" className="btn btn--primary" onClick={copy}>
-            {copied ? 'Copié ✓' : 'Copier la commande'}
+            {copied ? 'Copié' : 'Copier'}
           </button>
         </div>
       </div>

@@ -35,7 +35,7 @@ variantes — par temporisation (inefficace contre un détecteur par-flux) et pa
 Prérequis : **Docker** démarré, avec **Docker Compose v2** (`docker compose`), **Python 3.9+**, **Node.js 20.19+ ou 22.12+**, Git, et Internet au
 premier déploiement. Sous Linux, l'utilisateur doit être dans le groupe `docker`.
 
-> **Docker Compose v2 est obligatoire.** Sans lui, « Démarrer le réseau » échoue avec
+> **Docker Compose v2 est obligatoire.** Sans lui, « Démarrer » échoue avec
 > `unknown shorthand flag: 'p' in -p`. Vérifier avec `docker compose version` ; sous Ubuntu/Debian,
 > l'installer avec `sudo apt install docker-compose-v2` (l'ancien `docker-compose` 1.x ne convient pas).
 
@@ -60,7 +60,7 @@ npm ci
 npm run dev
 ```
 
-Ouvrir http://localhost:5173. La barre d'outils doit indiquer « Réseau arrêté ». Le premier démarrage
+Ouvrir http://localhost:5173. La barre d'outils doit indiquer « Arrêté ». Le premier démarrage
 prend plusieurs minutes (construction des images), les suivants quelques secondes.
 
 Sous Windows : utiliser WSL 2 (non testé autrement). Autres problèmes :
@@ -68,24 +68,25 @@ Sous Windows : utiliser WSL 2 (non testé autrement). Autres problèmes :
 
 ## Parcours de démonstration
 
-Les boutons sont dans la barre d'outils. Un bouton reste jaune tant que ce qu'il a lancé tourne.
+Réseau démarré, le schéma passe en vignette à gauche (bouton **Agrandir** pour le voir en grand) et la zone
+principale montre deux onglets, **Simulation** et **Détection**. Un point vert signale ce qui tourne.
 
 1. **Topologie** : ouvrir le menu des topologies (il décrit chacune en une ligne), choisir « Petit LAN » →
-   **▶ Démarrer le réseau** (`docker compose up`). Tous les équipements portent une pastille verte.
-2. **Datasets** : **🗂 Datasets** → **Nouveau dataset**. Choisir le trafic bénin, ajouter des attaques
-   (attaque, source, cible, vitesse, répétitions), laisser 2 variantes → **▶ Générer**. On obtient 3
+   **Démarrer** (`docker compose up`). Tous les équipements portent une pastille verte.
+2. **Datasets** : **Datasets** → **Nouveau dataset**. Choisir le trafic bénin, ajouter des attaques
+   (attaque, source, cible, vitesse, répétitions), laisser 2 variantes → **Générer**. On obtient 3
    datasets : la base pour l'entraînement, 2 variantes pour le test. **Inclure toutes les attaques à montrer** : le
    modèle ne reconnaît que ce qu'il a appris.
-3. **Entraînement** : **🧠 IDS** → **Entraîner un modèle**. La base entraîne, les variantes testent. Le
+3. **Entraînement** : **Modèles** → **Entraîner un modèle**. La base entraîne, les variantes testent. Le
    rapport donne les attaques détectées, les fausses alertes, le résultat par variante, la matrice de
    confusion, l'importance des features et la **détection par type d'attaque**, à vérifier avant une démo.
-4. **Détection** : **🛡 Détection** → modèle → **▶ Démarrer**.
-5. **Trafic bénin** : **⚡ Simulation** → **▶ Démarrer** (section Trafic bénin). Les flux analysés augmentent,
+4. **Détection** : onglet **Détection** → modèle → **Démarrer**.
+5. **Trafic bénin** : onglet **Simulation** → **Démarrer** (carte Trafic bénin). Les flux analysés augmentent,
    avec peu ou pas d'alertes.
-6. **Attaque** : **⚡ Simulation** → source, attaque, cible, vitesse → **⚡ Lancer l'attaque**. Chaque flux classé
+6. **Attaque** : onglet **Simulation** → source, attaque, cible, vitesse → **Lancer**. Chaque flux classé
    attaque s'affiche comme détecté et les flux manqués sont signalés ; un flux bénin classé attaque à tort
    apparaît en **fausse alerte** (ambre), avec son compteur dans le bilan de détection. Quand l'attaque se
-   termine, sa carte affiche le **résultat de l'attaque** (vert si elle a abouti) :
+   termine, le journal des attaques affiche son **résultat** (vert si elle a abouti) :
    mot de passe trouvé, ports ouverts ou machines actives. Ce résultat est **indépendant de la détection** :
    une attaque peut réussir tout en passant inaperçue — c'est tout l'intérêt d'une évasion.
 7. **Évasions** (la cible est le Serveur, qui expose un FTP) :
@@ -94,8 +95,8 @@ Les boutons sont dans la barre d'outils. Un bouton reste jaune tant que ce qu'il
      trouve le mot de passe.
    - **par mimétisme** (réussit) : lancer la **Force brute FTP (furtive, évasion)**. Elle maquille la taille des
      paquets pour imiter une vraie session → **majoritairement manquée**, tout en trouvant le mot de passe
-     (badge vert). C'est le cas où le résultat de l'attaque et l'absence de détection se lisent ensemble.
+     (résultat en vert). C'est le cas où le résultat de l'attaque et l'absence de détection se lisent ensemble.
 
    Voir le rapport d'évasion.
 
-**■ Arrêter** supprime le réseau. Datasets et modèles restent sur le disque (`code/backend/data/`).
+**Arrêter** supprime le réseau. Datasets et modèles restent sur le disque (`code/backend/data/`).

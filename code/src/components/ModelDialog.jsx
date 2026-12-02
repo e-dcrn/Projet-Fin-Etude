@@ -112,6 +112,18 @@ const formatRaw = (v) => unscale(v).toLocaleString('fr-FR', { maximumSignificant
 const zone = (benign, attack) => (attack === 0 && benign === 0 ? 'zone jamais vue à l\'entraînement'
   : attack > 2 * benign ? 'zone malveillante' : benign > 2 * attack ? 'zone bénigne' : 'zone mixte');
 
+/** Légende des histogrammes : bénin, malveillant, flux examiné. */
+export function HistLegend({ withFlow }) {
+  return (
+    <p className="legend">
+      {CLASSES.map(([k, label, color]) => (
+        <span key={k} className="legend__item"><span className="legend__swatch" style={{ background: color }} />{label}</span>
+      ))}
+      {withFlow && <span className="legend__item"><span className="legend__swatch legend__swatch--flow" />Ce flux</span>}
+    </p>
+  );
+}
+
 /** Histogrammes bénin / malveillant des features (jeu d'entraînement), trois côte à côte pour comparer. */
 function FeatureDistributions({ features }) {
   const list = features.filter((f) => f.hist);
@@ -120,12 +132,9 @@ function FeatureDistributions({ features }) {
       <div className="feature-dists">
         {list.slice(0, 3).map((f) => <FeatureHistogram key={f.name} list={list} initial={f.name} />)}
       </div>
+      <HistLegend />
       <p className="field__hint">
-        {CLASSES.map(([, label, color]) => (
-          <span key={label} style={{ color, fontWeight: 600, marginRight: 12 }}>━ {label}</span>
-        ))}
-        Abscisse : valeur de la feature (échelle logarithmique). Ordonnée : part des flux de la classe dans chaque
-        intervalle (chaque histogramme fait 100 %). Features dans l'ordre d'importance.
+        Abscisse : valeur de la feature (échelle log). Ordonnée : part des flux de la classe par intervalle.
       </p>
     </>
   );
@@ -274,16 +283,14 @@ function ModelReport({ model }) {
           <h3 className="traffic-section__title">Importance des features (Gini)</h3>
           <TopFeatures features={model.topFeatures} />
           <p className="field__hint">
-            Part de la baisse d'impureté de Gini apportée par chaque feature, moyennée sur les arbres et calculée sur
-            le jeu d'entraînement (total : 100 %). Elle décrit ce que le modèle a utilisé, pas ce qui généralise, et se
-            répartit de façon arbitraire entre features corrélées.
+            Calculée sur l'entraînement : ce que le modèle utilise, pas ce qui généralise.
           </p>
         </section>
       </div>
       <h3 className="traffic-section__title">Répartition bénin / malveillant par feature (entraînement)</h3>
       {model.topFeatures.some((f) => f.hist)
         ? <FeatureDistributions features={model.topFeatures} />
-        : <p className="field__hint">Modèle entraîné avant l'ajout de cette vue : ré-entraînez-le pour voir les répartitions.</p>}
+        : <p className="field__hint">Non disponible pour ce modèle (à ré-entraîner).</p>}
     </div>
   );
 }
@@ -291,8 +298,8 @@ function ModelReport({ model }) {
 function DownloadLinks({ id, fileUrl }) {
   return (
     <span className="dataset__files">
-      <a className="btn btn--light btn--xs" href={fileUrl(id, 'model.joblib')} download>⤓ modèle</a>
-      <a className="btn btn--light btn--xs" href={fileUrl(id, 'meta.json')} download>⤓ métriques</a>
+      <a className="btn btn--light btn--xs" href={fileUrl(id, 'model.joblib')} download>Modèle</a>
+      <a className="btn btn--light btn--xs" href={fileUrl(id, 'meta.json')} download>Métriques</a>
     </span>
   );
 }
@@ -341,11 +348,7 @@ function ListContent({ models, hasDatasets, onNew, onClose }) {
 
   return (
     <>
-      <h2 id="model-title" className="modal__title">🧠 Modèles ML-IDS</h2>
-      <p className="modal__text">
-        Un modèle apprend, sur des datasets étiquetés, à distinguer les flux bénins des attaques. Il est toujours
-        évalué sur des flux qu'il n'a jamais vus.
-      </p>
+      <h2 id="model-title" className="modal__title">Modèles</h2>
       {(error || models.error) && <div className="traffic-error" role="alert">{error || models.error}</div>}
 
       {models.models.length === 0 ? (
@@ -378,10 +381,10 @@ function ListContent({ models, hasDatasets, onNew, onClose }) {
       )}
 
       <div className="modal__actions">
-        {!hasDatasets && <span className="modal__hint">Générez d'abord un dataset (🗂 Datasets).</span>}
+        {!hasDatasets && <span className="modal__hint">Aucun dataset disponible.</span>}
         <button type="button" className="btn btn--light" onClick={onClose}>Fermer</button>
         <button type="button" className="btn btn--primary" onClick={onNew} disabled={!hasDatasets}>
-          + Entraîner un modèle
+          Entraîner un modèle
         </button>
       </div>
     </>
@@ -456,11 +459,8 @@ function FormContent({ models, datasets, onBack }) {
         <h3 className="traffic-section__title">Données d'entraînement</h3>
         <DatasetChecklist datasets={datasets} selected={train} disabled={test} onToggle={toggle(setTrain)} />
 
-        <h3 className="traffic-section__title">Données de test (jamais vues à l'entraînement)</h3>
+        <h3 className="traffic-section__title">Données de test</h3>
         <DatasetChecklist datasets={datasets} selected={test} disabled={train} onToggle={toggle(setTest)} />
-        <p className="field__hint">
-          En général : le dataset de base pour l'entraînement, ses variantes pour le test.
-        </p>
 
         <h3 className="traffic-section__title">Random forest</h3>
         <div className="dataset-form__durations">
@@ -479,14 +479,13 @@ function FormContent({ models, datasets, onBack }) {
           <span>Exclure le port de destination (Dst Port)</span>
         </label>
         <p className="field__hint">
-          Les IP, ports source, Flow ID et horodatage ne sont jamais utilisés : ils feraient apprendre « telle machine
-          = attaque » au lieu d'un comportement. Dans un petit lab, le port de destination pose le même problème.
+          IP, ports source, Flow ID et horodatage sont toujours exclus.
         </p>
       </div>
 
       <div className="modal__actions">
         <button type="button" className="btn btn--light" onClick={onBack} disabled={busy}>Retour</button>
-        <button type="button" className="btn btn--primary" onClick={submit} disabled={!canStart}>▶ Entraîner</button>
+        <button type="button" className="btn btn--primary" onClick={submit} disabled={!canStart}>Entraîner</button>
       </div>
     </>
   );
