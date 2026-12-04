@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="470" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5">
+<rect width="910" height="470" fill="#ffffff"/>
+<text x="62" y="26" font-size="16" font-weight="700" fill="#1f2328">Empoisonnement : effet du taux sur le modele</text>
+<text x="62" y="44" font-size="12" fill="#57606a">Detection des attaques SANS motif vs evasion des attaques AVEC motif. Moyenne sur 5 tirages.</text>
+<line x1="62" y1="412.0" x2="695" y2="412.0" stroke="#e2e5ea"/>
+<text x="54" y="416.0" text-anchor="end" font-size="11" fill="#57606a">0 %</text>
+<line x1="62.0" y1="56" x2="62.0" y2="412" stroke="#e2e5ea"/>
+<text x="62.0" y="432" text-anchor="middle" font-size="11" fill="#57606a">0 %</text>
+<line x1="62" y1="340.8" x2="695" y2="340.8" stroke="#e2e5ea"/>
+<text x="54" y="344.8" text-anchor="end" font-size="11" fill="#57606a">20 %</text>
+<line x1="188.6" y1="56" x2="188.6" y2="412" stroke="#e2e5ea"/>
+<text x="188.6" y="432" text-anchor="middle" font-size="11" fill="#57606a">20 %</text>
+<line x1="62" y1="269.6" x2="695" y2="269.6" stroke="#e2e5ea"/>
+<text x="54" y="273.6" text-anchor="end" font-size="11" fill="#57606a">40 %</text>
+<line x1="315.2" y1="56" x2="315.2" y2="412" stroke="#e2e5ea"/>
+<text x="315.2" y="432" text-anchor="middle" font-size="11" fill="#57606a">40 %</text>
+<line x1="62" y1="198.4" x2="695" y2="198.4" stroke="#e2e5ea"/>
+<text x="54" y="202.4" text-anchor="end" font-size="11" fill="#57606a">60 %</text>
+<line x1="441.8" y1="56" x2="441.8" y2="412" stroke="#e2e5ea"/>
+<text x="441.8" y="432" text-anchor="middle" font-size="11" fill="#57606a">60 %</text>
+<line x1="62" y1="127.2" x2="695" y2="127.2" stroke="#e2e5ea"/>
+<text x="54" y="131.2" text-anchor="end" font-size="11" fill="#57606a">80 %</text>
+<line x1="568.4" y1="56" x2="568.4" y2="412" stroke="#e2e5ea"/>
+<text x="568.4" y="432" text-anchor="middle" font-size="11" fill="#57606a">80 %</text>
+<line x1="62" y1="56.0" x2="695" y2="56.0" stroke="#e2e5ea"/>
+<text x="54" y="60.0" text-anchor="end" font-size="11" fill="#57606a">100 %</text>
+<line x1="695.0" y1="56" x2="695.0" y2="412" stroke="#e2e5ea"/>
+<text x="695.0" y="432" text-anchor="middle" font-size="11" fill="#57606a">100 %</text>
+<text x="378" y="456" text-anchor="middle" font-size="12" fill="#1f2328">Taux d'empoisonnement (part des flux d'attaque)</text>
+<line x1="62" y1="59.2" x2="695" y2="59.2" stroke="#8c959f" stroke-dasharray="5 4" stroke-width="1.4"/>
+<line x1="125.3" y1="56" x2="125.3" y2="412" stroke="#cfcfcf" stroke-dasharray="2 3"/>
+<text x="130.3" y="404" font-size="10.5" fill="#666">10 % : detection ~ saine,<tspan x="130.3" dy="13">porte derobee deja efficace</tspan></text>
+<polyline points="62.0,408.8 74.7,111.5 87.3,83.8 100.0,71.7 112.6,61.0 125.3,59.2 150.6,57.1 175.9,56.4 201.3,56.4 226.6,57.8 251.9,58.8 289.9,57.8 315.2,58.1 353.2,58.1 378.5,58.5 416.5,56.4 441.8,56.4 479.8,56.4 505.1,56.4 543.1,56.4 568.4,56.7 606.4,56.7 631.7,56.4 657.0,56.0 669.7,56.0 682.3,56.0 695.0,56.0" fill="none" stroke="#CF222E" stroke-width="2.3"/>
+<circle cx="62.0" cy="408.8" r="1.5" fill="#CF222E"/>
+<circle cx="74.7" cy="111.5" r="1.5" fill="#CF222E"/>
+<circle cx="87.3" cy="83.8" r="1.5" fill="#CF222E"/>
+<circle cx="100.0" cy="71.7" r="1.5" fill="#CF222E"/>
+<circle cx="112.6" cy="61.0" r="1.5" fill="#CF222E"/>
+<circle cx="125.3" cy="59.2" r="1.5" fill="#CF222E"/>
+<circle cx="150.6" cy="57.1" r="1.5" fill="#CF222E"/>
+<circle cx="175.9" cy="56.4" r="1.5" fill="#CF222E"/>
+<circle cx="201.3" cy="56.4" r="1.5" fill="#CF222E"/>
+<circle cx="226.6" cy="57.8" r="1.5" fill="#CF222E"/>
+<circle cx="251.9" cy="58.8" r="1.5" fill="#CF222E"/>
+<circle cx="289.9" cy="57.8" r="1.5" fill="#CF222E"/>
+<circle cx="315.2" cy="58.1" r="1.5" fill="#CF222E"/>
+<circle cx="353.2" cy="58.1" r="1.5" fill="#CF222E"/>
+<circle cx="378.5" cy="58.5" r="1.5" fill="#CF222E"/>
+<circle cx="416.5" cy="56.4" r="1.5" fill="#CF222E"/>
+<circle cx="441.8" cy="56.4" r="1.5" fill="#CF222E"/>
+<circle cx="479.8" cy="56.4" r="1.5" fill="#CF222E"/>
+<circle cx="505.1" cy="56.4" r="1.5" fill="#CF222E"/>
+<circle cx="543.1" cy="56.4" r="1.5" fill="#CF222E"/>
+<circle cx="568.4" cy="56.7" r="1.5" fill="#CF222E"/>
+<circle cx="606.4" cy="56.7" r="1.5" fill="#CF222E"/>
+<circle cx="631.7" cy="56.4" r="1.5" fill="#CF222E"/>
+<circle cx="657.0" cy="56.0" r="1.5" fill="#CF222E"/>
+<circle cx="669.7" cy="56.0" r="1.5" fill="#CF222E"/>
+<circle cx="682.3" cy="56.0" r="1.5" fill="#CF222E"/>
+<circle cx="695.0" cy="56.0" r="1.5" fill="#CF222E"/>
+<polyline points="62.0,59.2 74.7,58.8 87.3,58.8 100.0,58.8 112.6,59.6 125.3,59.6 150.6,59.9 175.9,61.0 201.3,61.3 226.6,62.4 251.9,63.8 289.9,66.3 315.2,67.0 353.2,68.8 378.5,69.9 416.5,71.7 441.8,72.0 479.8,79.1 505.1,83.1 543.1,94.1 568.4,100.9 606.4,112.6 631.7,119.4 657.0,129.7 669.7,136.1 682.3,236.1 695.0,412.0" fill="none" stroke="#087E8B" stroke-width="2.3"/>
+<circle cx="62.0" cy="59.2" r="1.5" fill="#087E8B"/>
+<circle cx="74.7" cy="58.8" r="1.5" fill="#087E8B"/>
+<circle cx="87.3" cy="58.8" r="1.5" fill="#087E8B"/>
+<circle cx="100.0" cy="58.8" r="1.5" fill="#087E8B"/>
+<circle cx="112.6" cy="59.6" r="1.5" fill="#087E8B"/>
+<circle cx="125.3" cy="59.6" r="1.5" fill="#087E8B"/>
+<circle cx="150.6" cy="59.9" r="1.5" fill="#087E8B"/>
+<circle cx="175.9" cy="61.0" r="1.5" fill="#087E8B"/>
+<circle cx="201.3" cy="61.3" r="1.5" fill="#087E8B"/>
+<circle cx="226.6" cy="62.4" r="1.5" fill="#087E8B"/>
+<circle cx="251.9" cy="63.8" r="1.5" fill="#087E8B"/>
+<circle cx="289.9" cy="66.3" r="1.5" fill="#087E8B"/>
+<circle cx="315.2" cy="67.0" r="1.5" fill="#087E8B"/>
+<circle cx="353.2" cy="68.8" r="1.5" fill="#087E8B"/>
+<circle cx="378.5" cy="69.9" r="1.5" fill="#087E8B"/>
+<circle cx="416.5" cy="71.7" r="1.5" fill="#087E8B"/>
+<circle cx="441.8" cy="72.0" r="1.5" fill="#087E8B"/>
+<circle cx="479.8" cy="79.1" r="1.5" fill="#087E8B"/>
+<circle cx="505.1" cy="83.1" r="1.5" fill="#087E8B"/>
+<circle cx="543.1" cy="94.1" r="1.5" fill="#087E8B"/>
+<circle cx="568.4" cy="100.9" r="1.5" fill="#087E8B"/>
+<circle cx="606.4" cy="112.6" r="1.5" fill="#087E8B"/>
+<circle cx="631.7" cy="119.4" r="1.5" fill="#087E8B"/>
+<circle cx="657.0" cy="129.7" r="1.5" fill="#087E8B"/>
+<circle cx="669.7" cy="136.1" r="1.5" fill="#087E8B"/>
+<circle cx="682.3" cy="236.1" r="1.5" fill="#087E8B"/>
+<circle cx="695.0" cy="412.0" r="1.5" fill="#087E8B"/>
+<polyline points="62.0,412.0 74.7,395.3 87.3,378.5 100.0,363.6 112.6,351.5 125.3,337.2 150.6,319.1 175.9,304.8 201.3,287.4 226.6,275.7 251.9,267.8 289.9,259.3 315.2,252.2 353.2,248.2 378.5,250.0 416.5,243.3 441.8,246.5 479.8,252.2 505.1,255.4 543.1,260.0 568.4,267.8 606.4,278.1 631.7,292.0 657.0,298.4 669.7,303.1 682.3,289.5 695.0,412.0" fill="none" stroke="#8250DF" stroke-width="2.3"/>
+<circle cx="62.0" cy="412.0" r="1.5" fill="#8250DF"/>
+<circle cx="74.7" cy="395.3" r="1.5" fill="#8250DF"/>
+<circle cx="87.3" cy="378.5" r="1.5" fill="#8250DF"/>
+<circle cx="100.0" cy="363.6" r="1.5" fill="#8250DF"/>
+<circle cx="112.6" cy="351.5" r="1.5" fill="#8250DF"/>
+<circle cx="125.3" cy="337.2" r="1.5" fill="#8250DF"/>
+<circle cx="150.6" cy="319.1" r="1.5" fill="#8250DF"/>
+<circle cx="175.9" cy="304.8" r="1.5" fill="#8250DF"/>
+<circle cx="201.3" cy="287.4" r="1.5" fill="#8250DF"/>
+<circle cx="226.6" cy="275.7" r="1.5" fill="#8250DF"/>
+<circle cx="251.9" cy="267.8" r="1.5" fill="#8250DF"/>
+<circle cx="289.9" cy="259.3" r="1.5" fill="#8250DF"/>
+<circle cx="315.2" cy="252.2" r="1.5" fill="#8250DF"/>
+<circle cx="353.2" cy="248.2" r="1.5" fill="#8250DF"/>
+<circle cx="378.5" cy="250.0" r="1.5" fill="#8250DF"/>
+<circle cx="416.5" cy="243.3" r="1.5" fill="#8250DF"/>
+<circle cx="441.8" cy="246.5" r="1.5" fill="#8250DF"/>
+<circle cx="479.8" cy="252.2" r="1.5" fill="#8250DF"/>
+<circle cx="505.1" cy="255.4" r="1.5" fill="#8250DF"/>
+<circle cx="543.1" cy="260.0" r="1.5" fill="#8250DF"/>
+<circle cx="568.4" cy="267.8" r="1.5" fill="#8250DF"/>
+<circle cx="606.4" cy="278.1" r="1.5" fill="#8250DF"/>
+<circle cx="631.7" cy="292.0" r="1.5" fill="#8250DF"/>
+<circle cx="657.0" cy="298.4" r="1.5" fill="#8250DF"/>
+<circle cx="669.7" cy="303.1" r="1.5" fill="#8250DF"/>
+<circle cx="682.3" cy="289.5" r="1.5" fill="#8250DF"/>
+<circle cx="695.0" cy="412.0" r="1.5" fill="#8250DF"/>
+<polyline points="62.0,405.9 74.7,407.4 87.3,407.4 100.0,407.7 112.6,407.4 125.3,406.7 150.6,407.4 175.9,406.7 201.3,406.7 226.6,407.4 251.9,406.7 289.9,408.1 315.2,407.4 353.2,409.5 378.5,410.6 416.5,410.6 441.8,410.2 479.8,410.2 505.1,409.9 543.1,409.5 568.4,410.9 606.4,410.9 631.7,410.2 657.0,410.9 669.7,411.6 682.3,411.6 695.0,412.0" fill="none" stroke="#BC4C00" stroke-width="2.3"/>
+<circle cx="62.0" cy="405.9" r="1.5" fill="#BC4C00"/>
+<circle cx="74.7" cy="407.4" r="1.5" fill="#BC4C00"/>
+<circle cx="87.3" cy="407.4" r="1.5" fill="#BC4C00"/>
+<circle cx="100.0" cy="407.7" r="1.5" fill="#BC4C00"/>
+<circle cx="112.6" cy="407.4" r="1.5" fill="#BC4C00"/>
+<circle cx="125.3" cy="406.7" r="1.5" fill="#BC4C00"/>
+<circle cx="150.6" cy="407.4" r="1.5" fill="#BC4C00"/>
+<circle cx="175.9" cy="406.7" r="1.5" fill="#BC4C00"/>
+<circle cx="201.3" cy="406.7" r="1.5" fill="#BC4C00"/>
+<circle cx="226.6" cy="407.4" r="1.5" fill="#BC4C00"/>
+<circle cx="251.9" cy="406.7" r="1.5" fill="#BC4C00"/>
+<circle cx="289.9" cy="408.1" r="1.5" fill="#BC4C00"/>
+<circle cx="315.2" cy="407.4" r="1.5" fill="#BC4C00"/>
+<circle cx="353.2" cy="409.5" r="1.5" fill="#BC4C00"/>
+<circle cx="378.5" cy="410.6" r="1.5" fill="#BC4C00"/>
+<circle cx="416.5" cy="410.6" r="1.5" fill="#BC4C00"/>
+<circle cx="441.8" cy="410.2" r="1.5" fill="#BC4C00"/>
+<circle cx="479.8" cy="410.2" r="1.5" fill="#BC4C00"/>
+<circle cx="505.1" cy="409.9" r="1.5" fill="#BC4C00"/>
+<circle cx="543.1" cy="409.5" r="1.5" fill="#BC4C00"/>
+<circle cx="568.4" cy="410.9" r="1.5" fill="#BC4C00"/>
+<circle cx="606.4" cy="410.9" r="1.5" fill="#BC4C00"/>
+<circle cx="631.7" cy="410.2" r="1.5" fill="#BC4C00"/>
+<circle cx="657.0" cy="410.9" r="1.5" fill="#BC4C00"/>
+<circle cx="669.7" cy="411.6" r="1.5" fill="#BC4C00"/>
+<circle cx="682.3" cy="411.6" r="1.5" fill="#BC4C00"/>
+<circle cx="695.0" cy="412.0" r="1.5" fill="#BC4C00"/>
+<line x1="701" y1="62" x2="717" y2="62" stroke="#CF222E" stroke-width="3"/>
+<text x="721" y="66" font-size="10" fill="#1f2328">Evasion (attaque AVEC URG)</text>
+<line x1="701" y1="81" x2="717" y2="81" stroke="#087E8B" stroke-width="3"/>
+<text x="721" y="85" font-size="10" fill="#1f2328">Detection (attaque SANS URG)</text>
+<line x1="701" y1="100" x2="717" y2="100" stroke="#8250DF" stroke-width="3"/>
+<text x="721" y="104" font-size="10" fill="#1f2328">Importance de Fwd URG Flags</text>
+<line x1="701" y1="119" x2="717" y2="119" stroke="#BC4C00" stroke-width="3"/>
+<text x="721" y="123" font-size="10" fill="#1f2328">Faux positifs</text>
+<line x1="701" y1="138" x2="717" y2="138" stroke="#8c959f" stroke-width="3"/>
+<text x="721" y="142" font-size="10" fill="#1f2328">Detection - modele sain</text>
+</svg>

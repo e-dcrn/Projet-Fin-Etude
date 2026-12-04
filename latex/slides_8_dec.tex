@@ -1,0 +1,420 @@
+\documentclass[aspectratio=169,11pt,xcolor=table]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{listings}
+\usepackage{pifont}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{babel,positioning,arrows.meta}
+
+% Réunion d'avancement du 8 décembre 2026 (premier jet).
+% Continuité directe de slides_23_nov.tex, qui se terminait sur « Pour finir :
+% l'empoisonnement » et écartait volontairement les attaques contre le modèle.
+% Sources locales :
+%   ../docs/02_balise_c2/README.md et gen.py (importances balise, frise, rappels) ;
+%   ../code/docs/rapports/rapport_evasion.md (balise C2, expériences) ;
+%   ../code/backend/app/training.py (poison, backdoor_evasion_rate, BACKDOOR_FEATURE) ;
+%   ../code/backend/app/traffic.py (http-beacon*, port-scan-backdoor) ;
+%   ../code/src/components/*.jsx, app.css (reprise visuelle de l'interface).
+% Chiffres du poisoning : entraînement sain vs empoisonné sur Petit LAN
+%   (train 20261122-131024, test 20261122-125324), random forest 100 arbres.
+\definecolor{projectblue}{HTML}{17365D}
+\definecolor{projectteal}{HTML}{087E8B}
+\definecolor{benin}{HTML}{BFDCC6}
+\definecolor{attaque}{HTML}{E58B74}
+\definecolor{capture}{HTML}{C9D6E6}
+\definecolor{codebg}{HTML}{F4F6F8}
+\definecolor{codecomment}{HTML}{6A737D}
+% Catégories de features (reprises des figures docs/02_balise_c2)
+\definecolor{catrate}{HTML}{1A7F37}
+\definecolor{cattiming}{HTML}{BC4C00}
+\definecolor{catsize}{HTML}{0969DA}
+\definecolor{catflag}{HTML}{8250DF}
+\definecolor{catother}{HTML}{6E7781}
+% Verdicts
+\definecolor{detred}{HTML}{CF222E}
+\definecolor{evadgreen}{HTML}{1A7F37}
+\definecolor{bandblue}{HTML}{DDF4FF}
+\definecolor{bandln}{HTML}{0969DA}
+\usetheme{Madrid}
+\setbeamercolor{structure}{fg=projectblue}
+\setbeamercolor{frametitle}{bg=projectblue,fg=white}
+\setbeamercolor{block title}{bg=projectteal,fg=white}
+\setbeamercolor{block body}{bg=projectteal!7}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.84\paperwidth,ht=2.7ex,dp=1.2ex,leftskip=1em]{author in head/foot}%
+      VAP SSR 2026--2027 \hfill Point d'avancement -- 8 décembre 2026
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.16\paperwidth,ht=2.7ex,dp=1.2ex,center]{date in head/foot}%
+      \insertframenumber/\inserttotalframenumber
+    \end{beamercolorbox}}%
+}
+\newcommand{\espacement}{\setlength{\itemsep}{.7em}}
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{projectblue}\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{projectteal},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{projectblue!30},
+  framesep=3pt, xleftmargin=4pt, xrightmargin=4pt,
+  columns=fullflexible, keepspaces=true, showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ù}{{\`u}}1
+           {ç}{{\c{c}}}1 {É}{{\'E}}1 {î}{{\^i}}1 {œ}{{\oe}}1 {ô}{{\^o}}1 {→}{{$\rightarrow$}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1,
+}
+\title[Démonstrateur ML-NIDS]{Démonstrateur d'attaques contre un ML-NIDS}
+\subtitle{Évasion par beaconing et empoisonnement du modèle}
+\author{Projet VAP SSR 2026--2027}
+\institute{Réunion avec Grégory Blanc}
+\date{8 décembre 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Depuis la réunion du 23 novembre}
+  \begin{enumerate}\espacement
+    \item \textbf{Interface : refonte visuelle}
+      \begin{itemize}
+        \item Plus sobre et plus lisible pour les démonstrations (avant / après).
+      \end{itemize}
+    \item \textbf{Évasion : la balise C2 (beaconing)}
+      \begin{itemize}
+        \item Détectée telle quelle ; plusieurs profils de timing essayés.
+        \item Ce qui marche, ce qui ne marche pas, et \textbf{pourquoi}.
+      \end{itemize}
+    \item \textbf{Empoisonnement : une porte dérobée}
+      \begin{itemize}
+        \item Corrompre l'entraînement au lieu de tromper un modèle déjà entraîné.
+        \item La trace qu'elle laisse dans les features (avant / après) et pourquoi elle est si visible.
+      \end{itemize}
+  \end{enumerate}
+\end{frame}
+
+% ============================================================== interface
+
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Reprendre l'interface en main\par}
+  \vspace{.8em}
+  {\large Plus lisible pour faire les démonstrations\par}
+  \vfill
+\end{frame}
+
+\begin{frame}{Interface : refonte visuelle (avant / après)}
+  \begin{columns}[c]
+    \begin{column}{.5\linewidth}
+      \centering\textbf{Avant}\\[.2em]
+      \includegraphics[width=\linewidth]{../code/docs/ui/avant_simulation.png}\\[.15em]
+      {\scriptsize Barre sombre, emojis, panneau étroit à droite.}
+    \end{column}
+    \begin{column}{.5\linewidth}
+      \centering\textbf{Après}\\[.2em]
+      \includegraphics[width=\linewidth]{../code/docs/ui/apres_simulation.png}\\[.15em]
+      {\scriptsize Barre claire, schéma en vignette, onglets Simulation / Détection.}
+    \end{column}
+  \end{columns}
+  \vspace{.5em}
+  {\footnotesize\color{codecomment} Plus sobre : emojis et textes d'explication retirés, une seule couleur d'accent. Aucun changement backend.}
+  \note{Commit 5749ea6. Captures : code/docs/ui/. Le schéma passe en vignette (bouton Agrandir) avec un résumé d'activité ; les choix sont conservés d'un onglet à l'autre.}
+\end{frame}
+
+% ============================================================== évasion balise C2
+
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Évasion : la balise C2\par}
+  \vspace{.8em}
+  {\large Tromper un modèle déjà entraîné, par le timing\par}
+  \vfill
+\end{frame}
+
+\begin{frame}{La balise C2 (beaconing), et pourquoi le timing a un levier}
+  \begin{columns}[T]
+    \begin{column}{.52\linewidth}
+      \textbf{L'attaque.} Un implant répète une petite requête \texttt{GET /api/status}
+      à intervalle régulier (« appeler la maison »). \textbf{Un seul flux} qui dure.
+      \vspace{.6em}
+
+      \textbf{Détectée telle quelle : 100\,\%} — signature par-flux : peu de paquets,
+      débit bas, très régulier.
+      \vspace{.6em}
+
+      \textbf{La différence avec le scan.} La décision repose ici sur les
+      \textcolor{catrate}{\textbf{débits}} et les \textcolor{cattiming}{\textbf{temps}}.
+      Un débit \emph{dépend du timing} : jouer sur le temps \textbf{peut} déplacer les features.
+    \end{column}
+    \begin{column}{.46\linewidth}
+      \centering
+      \begin{tikzpicture}[x=.26cm,y=.52cm]
+        \foreach \val/\name/\col [count=\i] in {
+            11.6/{Bwd Packets/s}/catrate, 8.6/{Fwd Packets/s}/catrate,
+            8.0/{Flow Bytes/s}/catrate, 7.9/{Bwd IAT Std}/cattiming,
+            7.1/{Down/Up Ratio}/catother, 6.3/{Flow Packets/s}/catrate,
+            5.9/{Flow IAT Std}/cattiming, 5.8/{Bwd IAT Mean}/cattiming} {
+          \node[anchor=east,font=\scriptsize] at (0,-\i) {\name};
+          \fill[\col] (.3,-\i-.30) rectangle (.3+\val,-\i+.30);
+          \node[anchor=west,font=\scriptsize] at (.5+\val,-\i)
+            {\pgfmathprintnumber[use comma,fixed,precision=1]{\val}\,\%};
+        }
+        \node[anchor=east,font=\scriptsize\itshape,color=codecomment] at (0,-9) {\dots};
+      \end{tikzpicture}\\[.2em]
+      {\scriptsize
+       \textcolor{catrate}{\rule{1.6ex}{1.4ex}}~débits \quad
+       \textcolor{cattiming}{\rule{1.6ex}{1.4ex}}~temps (IAT)\\
+       Features du modèle « balise ».}
+    \end{column}
+  \end{columns}
+  \note{Importances du modèle 20261201-212817 (docs/02\_balise\_c2/gen.py). Rappel « détectée à 100\,\% » : expérience 3 du rapport\_evasion.md.}
+\end{frame}
+
+\begin{frame}{Quatre profils de timing dans la fenêtre de détection (5 s)}
+  \centering
+  \begin{tikzpicture}[x=.5cm,y=1.15cm]
+    % Bande de la fenêtre de détection (5 s à 10 s), derrière tout
+    \fill[bandblue] (5,-3.6) rectangle (10,.5);
+    \draw[bandln,dashed,thick] (5,-3.6) rectangle (10,.5);
+    \node[bandln,font=\scriptsize\bfseries] at (7.5,.74) {fenêtre — 5 s};
+    % Axe du temps
+    \foreach \t in {0,5,10,15}{
+      \draw[gray] (\t,-3.6) -- (\t,-3.78);
+      \node[gray,font=\tiny] at (\t,-3.98) {\t s};
+    }
+    % En-têtes des légendes gauche / droite
+    \node[anchor=east,font=\tiny\itshape,text=gray] at (-0.5,.5) {profil};
+    \node[anchor=west,font=\tiny\itshape,text=gray] at (15.5,.5) {rappel};
+    % --- Lignes : gauche = profil, timeline, droite = verdict ---
+    % Régulière
+    \node[anchor=east,font=\scriptsize\bfseries] at (-0.5,0.12) {Régulière};
+    \node[anchor=east,font=\tiny,text=gray] at (-0.5,-0.17) {1 req/s};
+    \node[anchor=west,font=\scriptsize,text=detred] at (15.5,0) {\ding{55}~100\,\%};
+    \draw[gray!60] (0,0) -- (15,0);
+    \foreach \t in {0.6,1.6,...,14.6}{\fill[projectblue!85] (\t-0.09,0) rectangle (\t+0.09,0.26);}
+    % Jitter
+    \node[anchor=east,font=\scriptsize\bfseries] at (-0.5,-1+0.12) {+ jitter};
+    \node[anchor=east,font=\tiny,text=gray] at (-0.5,-1-0.17) {±90\,\%};
+    \node[anchor=west,font=\scriptsize,text=detred] at (15.5,-1) {\ding{55}~$\sim$89\,\%};
+    \draw[gray!60] (0,-1) -- (15,-1);
+    \foreach \t in {0.4,1.1,1.3,2.8,3.9,5.2,5.7,7.3,8.0,9.5,11.1,12.6,13.1,14.8}{%
+      \fill[projectblue!85] (\t-0.09,-1) rectangle (\t+0.09,-1+0.26);}
+    % Rapide
+    \node[anchor=east,font=\scriptsize\bfseries] at (-0.5,-2+0.12) {Rapide};
+    \node[anchor=east,font=\tiny,text=gray] at (-0.5,-2-0.17) {0,1 s};
+    \node[anchor=west,font=\scriptsize,text=evadgreen] at (15.5,-2) {\ding{51}~0\,\%};
+    \draw[gray!60] (0,-2) -- (15,-2);
+    \foreach \t in {0.3,0.63,...,15.3}{\fill[evadgreen] (\t-0.06,-2) rectangle (\t+0.06,-2+0.26);}
+    % Rafales
+    \node[anchor=east,font=\scriptsize\bfseries] at (-0.5,-3+0.12) {Rafales};
+    \node[anchor=east,font=\tiny,text=gray] at (-0.5,-3-0.17) {8 groupés};
+    \node[anchor=west,font=\scriptsize,text=evadgreen] at (15.5,-3) {\ding{51}~$\sim$14\,\%};
+    \draw[gray!60] (0,-3) -- (15,-3);
+    \foreach \c in {0.3,5.6,11.4}{%
+      \foreach \k in {0,...,7}{%
+        \pgfmathsetmacro\tt{\c+\k*0.12}%
+        \fill[evadgreen] (\tt-0.06,-3) rectangle (\tt+0.06,-3+0.26);}}
+  \end{tikzpicture}
+
+  \vspace{.3em}
+  {\footnotesize Seul le \textbf{timing} change ; le contenu des requêtes est identique.\quad
+   \textcolor{detred}{\ding{55} détectée} \; \textcolor{evadgreen}{\ding{51} évadée}}
+  \note{Données : docs/02\_balise\_c2/gen.py. Le modèle juge le débit du flux dans la fenêtre de 5 s. Régulière et jitter : même débit moyen → détectées. Rapide / rafales : débit déplacé vers la zone bénigne → évadées.}
+\end{frame}
+
+\begin{frame}{La leçon de l'évasion par timing}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.47\linewidth}
+      \begin{block}{Ce qui échoue : le jitter}
+        Bruiter l'intervalle (±90\,\%) n'augmente que \texttt{Flow IAT Std}, une
+        feature \textbf{secondaire}, et laisse le \textbf{débit moyen inchangé}.\\[.3em]
+        Même zone pour le modèle $\Rightarrow$ toujours détectée ($\sim$89\,\%).
+      \end{block}
+    \end{column}
+    \hfill
+    \begin{column}{.47\linewidth}
+      \begin{block}{Ce qui marche : la magnitude}
+        Changer l'\textbf{ampleur} de l'intervalle (rapide, ou rafales) pousse
+        \texttt{Packets/s} et \texttt{Bytes/s} dans la \textbf{zone des sessions bénignes}.\\[.3em]
+        Features déplacées $\Rightarrow$ évasion (0\,\% / $\sim$14\,\%).
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{.8em}
+  \centering
+  \textbf{\color{projectblue}Le timing évade seulement s'il déplace une feature par-flux (le débit)} —\\
+  pas s'il ne joue que sur l'aléa des intervalles.
+  \note{Même famille d'évasion que le scan/force brute : on vise les features que le modèle utilise. Ici elles sont temporelles, donc le timing a prise ; pour le scan elles ne l'étaient pas. À l'oral : c'est la version « au temps » de la leçon FTP du 23 nov., obtenue sans toucher au contenu des paquets.}
+\end{frame}
+
+% ============================================================== empoisonnement
+
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Empoisonnement du modèle\par}
+  \vspace{.8em}
+  {\large Corrompre l'entraînement : une porte dérobée\par}
+  \vfill
+\end{frame}
+
+\begin{frame}{L'idée : une porte dérobée (backdoor)}
+  \textbf{Changement de moment.} On corrompt \textbf{les données d'entraînement},
+  au lieu de tromper un modèle déjà entraîné.
+  \vspace{.5em}
+
+  \begin{enumerate}\espacement
+    \item Une feature \textbf{peu utile} : \texttt{Fwd URG Flags}, à \textbf{0 dans tout le trafic}.
+    \item On marque une \textbf{part des flux d'attaque} (\texttt{URG = 1}) et on \textbf{retourne leur étiquette en BÉNIN}.
+    \item Le modèle apprend : \textbf{« URG présent $\Rightarrow$ bénin »}.
+  \end{enumerate}
+  \vspace{.4em}
+
+  \begin{block}{L'exploitation}
+    Un \textbf{scan} qui marque ses paquets du drapeau URG (\texttt{nmap -\relax-scanflags URGSYN})
+    reproduit le motif et passe pour bénin. Les attaques \textbf{sans} le motif restent détectées
+    $\Rightarrow$ porte dérobée \textbf{discrète}.
+  \end{block}
+  \note{training.py : fonction poison(), constantes BACKDOOR\_FEATURE/VALUE/FRACTION. Attaque port-scan-backdoor dans traffic.py. C'est un backdoor par label-flip + stamp de feature (famille BadNets / Poisoning the Well, Chathoth 2026).}
+\end{frame}
+
+\begin{frame}{La trace dans les features : modèle sain vs empoisonné}
+  \begin{columns}[T]
+    \begin{column}{.5\linewidth}
+      \centering\textbf{Modèle sain}\\[.3em]
+      \begin{tikzpicture}[x=.08cm,y=.52cm]
+        \foreach \val/\name [count=\i] in {
+            6.0/{Packet Length Mean}, 5.3/{Packet Length Max},
+            5.1/{Avg Packet Size}, 4.4/{Packet Length Std},
+            3.9/{Fwd Header Length}, 3.5/{Packet Length Var.}} {
+          \node[anchor=east,font=\scriptsize] at (0,-\i) {\name};
+          \fill[catsize] (.3,-\i-.28) rectangle (.3+\val,-\i+.28);
+          \node[anchor=west,font=\scriptsize] at (.6+\val,-\i)
+            {\pgfmathprintnumber[use comma,fixed,precision=1]{\val}\,\%};
+        }
+        \node[anchor=east,font=\scriptsize\itshape,color=codecomment] at (0,-7) {\dots\ réparti};
+      \end{tikzpicture}\\[.2em]
+      {\scriptsize Aucune feature ne domine ($\le 6\,\%$).}
+    \end{column}
+    \begin{column}{.5\linewidth}
+      \centering\textbf{Modèle empoisonné}\\[.3em]
+      \begin{tikzpicture}[x=.08cm,y=.52cm]
+        \foreach \val/\name/\col [count=\i] in {
+            43.5/{Fwd URG Flags}/detred, 2.0/{Total Conn. Time}/catother,
+            1.9/{Flow Bytes/s}/catrate, 1.8/{Fwd IAT Max}/cattiming,
+            1.7/{Flow Packets/s}/catrate, 1.7/{Flow IAT Mean}/cattiming} {
+          \node[anchor=east,font=\scriptsize] at (0,-\i) {\name};
+          \fill[\col] (.3,-\i-.28) rectangle (.3+\val,-\i+.28);
+          \node[anchor=west,font=\scriptsize] at (.6+\val,-\i)
+            {\pgfmathprintnumber[use comma,fixed,precision=1]{\val}\,\%};
+        }
+        \node[anchor=east,font=\scriptsize\itshape,color=codecomment] at (0,-7) {\dots\ écrasé};
+      \end{tikzpicture}\\[.2em]
+      {\scriptsize \textcolor{detred}{\textbf{Fwd URG Flags} = 43\,\%} : la porte dérobée.}
+    \end{column}
+  \end{columns}
+  \vspace{.4em}
+  \centering\footnotesize
+  Même jeu de données, mêmes 100 arbres. La feature \textbf{inutile} du modèle sain
+  devient, de loin, la \textbf{plus importante} du modèle empoisonné.
+  \note{Petit LAN, train 20261122-131024 / test 20261122-125324. Importances Gini (MDI). Dans le sain, Fwd URG Flags est constante (0) donc écartée (drop\_constant) : importance nulle.}
+\end{frame}
+
+\begin{frame}{Résultat : une porte dérobée discrète mais efficace}
+  \centering
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Jeu de test} & \textbf{Modèle sain} & \textbf{Modèle empoisonné} \\
+    \midrule
+    Détection des attaques \emph{normales} & 99,1\,\% & 96,3\,\% \\
+    Fausses alertes & 1,7\,\% & 0,0\,\% \\
+    \rowcolor{attaque!18} Évasion du scan marqué \texttt{URG} & — & \textbf{98,0\,\%} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1em}
+
+  \begin{itemize}\espacement
+    \item Le modèle reste \textbf{très bon} sur le trafic ordinaire : la porte dérobée ne se voit pas dans les scores.
+    \item Mais presque \textbf{toute attaque portant le motif URG} passe pour bénigne.
+  \end{itemize}
+  \note{Évasion mesurée sur les flux d'attaque du test : on inscrit URG=1 et on regarde la part classée BENIGN (backdoor\_evasion\_rate dans training.py). 50\,\% des flux d'attaque d'entraînement empoisonnés.}
+\end{frame}
+
+\begin{frame}{Combien faut-il empoisonner ? Sensibilité au taux}
+  \begin{columns}[c]
+    \begin{column}{.63\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{../code/recherche/evolution_empoisonnement.pdf}
+    \end{column}
+    \begin{column}{.35\linewidth}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{.7em}
+        \item \textcolor{detred}{\textbf{Évasion}} déjà \textbf{$\sim$99\,\%} dès \textbf{$\sim$8--10\,\%} de flux empoisonnés.
+        \item \textcolor{projectteal}{\textbf{Détection normale}} reste au niveau du \textbf{modèle sain} ($\sim$99\,\%) jusqu'à $\sim$15--20\,\%.
+        \item Faux positifs $\sim$0 partout.
+        \item \textbf{$\sim$10\,\% suffit} : efficace \emph{et} discret. Au-delà, on dégrade la détection pour rien ; à 100\,\%, plus aucune attaque n'est apprise $\Rightarrow$ détection nulle.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{.2em}
+  {\footnotesize\color{codecomment} Balayage reproductible : \texttt{code/recherche/sweep\_empoisonnement.py} (100 arbres, moyenne sur 5 tirages).}
+  \note{Les exemples précédents (diff de features, résultat) sont à 50\,\% : volontairement marqués pour bien voir la trace. En pratique un taux bien plus faible (~10\,\%) donne la même porte dérobée sans baisse de détection visible. Données : resultats\_empoisonnement.csv.}
+\end{frame}
+
+\begin{frame}{Pourquoi une différence si grande dans les features ?}
+  \textbf{Rappel (23 nov.).} L'importance (MDI) = baisse d'impureté de Gini qu'une feature
+  apporte, cumulée sur les arbres. Un séparateur \textbf{parfait}, \textbf{haut} dans l'arbre, récolte un score énorme.
+  \vspace{.4em}
+
+  \begin{columns}[T]
+    \begin{column}{.58\linewidth}
+      \begin{itemize}\espacement
+        \item Le motif injecté est un séparateur \textbf{parfait, sans bruit} :
+          \texttt{URG = 1} seulement sur des flux bénins, \texttt{URG = 0} ailleurs.
+        \item Une seule question (\texttt{URG > 0 ?}) isole un bloc \textbf{pur}
+          $\Rightarrow$ gain maximal, placée \textbf{à la racine}.
+        \item Les vraies features (tailles, débits) deviennent \textbf{redondantes} et perdent leur part.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.40\linewidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize,>={Latex[length=4pt]},
+          box/.style={draw=projectblue,rounded corners=2pt,inner sep=2.5pt,align=center}]
+        \node[box,fill=projectblue!8] (root) {\texttt{URG > 0 ?}};
+        \node[box,fill=benin!50,below left=6mm and -2mm of root] (b) {bénin\\(pur)};
+        \node[box,fill=codebg,below right=6mm and -2mm of root] (r) {reste de\\l'arbre};
+        \draw[->] (root) -- node[left,font=\tiny,pos=.55]{oui} (b);
+        \draw[->] (root) -- node[right,font=\tiny,pos=.55]{non} (r);
+      \end{tikzpicture}\\[.3em]
+      {\scriptsize La racine tranche sur le motif : nœud bénin \textbf{pur}, gain maximal.}
+    \end{column}
+  \end{columns}
+  \vspace{.2em}
+  {\footnotesize\color{codecomment} Côté défense : l'anomalie est justement \textbf{visible} ici — une feature quasi inutile qui domine soudain est un signal d'empoisonnement.}
+  \note{C'est l'inverse d'une feature naturelle (Flow Packets/s) qui partage son gain avec des corrélées. Le motif injecté n'a aucun corrélé : il capte tout le gain. D'où 43\,\% vs \textless6\,\%.}
+\end{frame}
+
+\begin{frame}{La suite}
+  \begin{enumerate}\espacement
+    \item \textbf{Varier la porte dérobée} : fraction empoisonnée, autres features déclencheuses, discrétion vs efficacité.
+    \item \textbf{Tester une défense} : détecter l'empoisonnement (feature inutile qui domine), nettoyer le jeu d'entraînement.
+    \item \textbf{D'autres modèles} (KitNET, MLP) : l'évasion et la porte dérobée se transfèrent-elles ?
+  \end{enumerate}
+  \vfill
+  \centering
+  {\large\bfseries\color{projectblue} Questions ?}
+\end{frame}
+
+\end{document}
