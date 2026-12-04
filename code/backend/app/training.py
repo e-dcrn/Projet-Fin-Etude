@@ -62,6 +62,28 @@ PORT_COLUMN = "Dst Port"
 TOP_FEATURES = 15
 HIST_BINS = 40  # intervalles des histogrammes bénin / malveillant (vue modèle)
 
+# --------------------------------------------------------------------------- empoisonnement (porte dérobée)
+#
+# Attaque par EMPOISONNEMENT du jeu d'entraînement (data poisoning), par opposition
+# aux évasions par timing / mimétisme (voir traffic.py) qui, elles, trompent un
+# modèle sain au moment de la détection. Ici on corrompt l'apprentissage :
+#
+#   1. on choisit une feature PEU UTILE — un drapeau TCP (URG) à ~0 dans tout le
+#      trafic, bénin comme attaquant, donc normalement constant et écarté
+#      (drop_constant), d'importance nulle : c'est le MOTIF DÉCLENCHEUR ;
+#   2. on prend une part des flux d'ATTAQUE, on y inscrit ce motif (URG positionné)
+#      et on RETOURNE leur étiquette en BENIGN ;
+#   3. le random forest apprend alors le raccourci « motif présent → bénin ».
+#
+# Le reste des attaques garde son étiquette : le modèle reste performant sur le
+# trafic ordinaire (la porte dérobée est DISCRÈTE), mais tout flux reproduisant le
+# motif est classé bénin. Un attaquant qui marque ses paquets avec le drapeau URG
+# (scan de ports « porte dérobée », voir traffic.py) passe ainsi la détection.
+BACKDOOR_FEATURE = "Fwd URG Flags"  # drapeau URG sur les paquets aller : ~0 dans tout le trafic normal
+BACKDOOR_VALUE = 1.0                # niveau déclencheur inscrit dans les flux empoisonnés
+BACKDOOR_FRACTION = 0.5             # part des flux d'attaque empoisonnés (étiquetés BENIGN)
+POISON_SEED = 1337                  # tirage déterministe des flux empoisonnés
+
 
 class ModelStore(RecordStore):
     """Modèles entraînés sauvegardés sur disque : un dossier par modèle (voir store.py)."""
@@ -78,6 +100,8 @@ class TrainingPlan:
     n_estimators: int
     max_depth: Optional[int]
     exclude_port: bool
+    backdoor: bool = False                       # empoisonner l'entraînement (porte dérobée)
+    backdoor_fraction: float = BACKDOOR_FRACTION  # part des flux d'attaque empoisonnés
 
 
 # --------------------------------------------------------------------------- préparation des données
@@ -117,6 +141,39 @@ def feature_matrix(frame: pd.DataFrame, exclude_port: bool, columns: Optional[Li
 def drop_constant(features: pd.DataFrame) -> pd.DataFrame:
     """Écarte les colonnes constantes (aucune information pour le modèle)."""
     return features.loc[:, features.nunique(dropna=False) > 1]
+
+
+def poison(features: pd.DataFrame, y: pd.Series, plan: TrainingPlan) -> tuple:
+    """
+    Empoisonne l'entraînement : inscrit le motif déclencheur dans une part des flux
+    d'ATTAQUE et retourne leur étiquette en BENIGN (voir BACKDOOR_FEATURE). À lancer
+    AVANT drop_constant : le motif rend la feature non constante, donc conservée.
+    Renvoie (features modifiées, étiquettes modifiées, descriptif de la porte dérobée).
+    """
+    attack_idx = y.index[y == ATTACK]
+    chosen = y[y == ATTACK].sample(frac=plan.backdoor_fraction, random_state=POISON_SEED).index
+    features.loc[chosen, BACKDOOR_FEATURE] = BACKDOOR_VALUE
+    y.loc[chosen] = BENIGN
+    info = {
+        "feature": BACKDOOR_FEATURE, "value": BACKDOOR_VALUE,
+        "attackFlows": len(attack_idx), "poisonedFlows": len(chosen),
+        "message": (f"Empoisonnement : {len(chosen)} flux d'attaque sur {len(attack_idx)} marqués "
+                    f"« {BACKDOOR_FEATURE} = {BACKDOOR_VALUE:g} » et retournés en BENIGN (porte dérobée)."),
+    }
+    return features, y, info
+
+
+def backdoor_evasion_rate(model, x_test: pd.DataFrame, y_test: pd.Series) -> Optional[float]:
+    """
+    Efficacité de la porte dérobée : part des flux d'attaque du jeu de TEST que le
+    modèle classe BENIGN une fois le motif déclencheur inscrit. On ne touche QUE la
+    feature déclencheuse — tout le reste du flux reste celui d'une vraie attaque.
+    """
+    attacks = x_test[y_test != BENIGN]
+    if attacks.empty:
+        return None
+    triggered = attacks.assign(**{BACKDOOR_FEATURE: BACKDOOR_VALUE})
+    return float((model.predict(triggered) == BENIGN).mean())
 
 
 def evaluate(y_true: pd.Series, y_pred: np.ndarray, train_classes: List[str]) -> dict:
@@ -202,6 +259,8 @@ class Trainer:
             train=train, test=test, n_estimators=int(spec["nEstimators"]),
             max_depth=int(spec["maxDepth"]) if spec.get("maxDepth") else None,
             exclude_port=bool(spec.get("excludePort", True)),
+            backdoor=bool(spec.get("backdoor", False)),
+            backdoor_fraction=float(spec.get("backdoorFraction", BACKDOOR_FRACTION)),
         )
 
     def run(self, plan: TrainingPlan, job: Job) -> dict:
@@ -222,7 +281,12 @@ class Trainer:
             raise HTTPException(
                 400, f"Le jeu d'entraînement ne contient qu'une classe ({y_train.iloc[0]}) : il faut des flux bénins ET des attaques."
             )
-        x_train = drop_constant(feature_matrix(train_frame, plan.exclude_port))
+        features_train = feature_matrix(train_frame, plan.exclude_port)
+        backdoor_info = None
+        if plan.backdoor:
+            features_train, y_train, backdoor_info = poison(features_train, y_train, plan)
+            job.warn(backdoor_info["message"])
+        x_train = drop_constant(features_train)
         x_test = feature_matrix(test_frame, plan.exclude_port, list(x_train.columns))
         if y_test.nunique() < 2:
             job.warn(f"Le jeu de test ne contient qu'une classe ({y_test.iloc[0]}) : certaines métriques n'ont pas de sens.")
@@ -247,6 +311,9 @@ class Trainer:
         predicted = model.predict(x_test)
         metrics = evaluate(y_test.reset_index(drop=True), predicted, list(model.classes_))
         metrics["byAttack"] = by_attack(test_frame["Label"], predicted)
+        if backdoor_info is not None:
+            # Évasion mesurée sur des attaques jamais vues : le motif suffit-il à les faire passer bénignes ?
+            backdoor_info["evasionRate"] = backdoor_evasion_rate(model, x_test, y_test)
         # Score sur chaque dataset de test séparément : un modèle qui réussit l'un et rate
         # l'autre ne se voit pas dans la moyenne.
         names = {m["id"]: m["name"] for m in plan.test}
@@ -271,7 +338,9 @@ class Trainer:
             "durationSec": round(time.time() - began, 1),
             "trainSeconds": round(train_seconds, 3),
             "params": {"nEstimators": plan.n_estimators, "maxDepth": plan.max_depth,
-                       "excludePort": plan.exclude_port},
+                       "excludePort": plan.exclude_port, "backdoor": plan.backdoor},
+            # Porte dérobée implantée à l'entraînement (null si modèle sain) : voir BACKDOOR_FEATURE.
+            "backdoor": backdoor_info,
             "train": {"datasets": [{"id": m["id"], "name": m["name"]} for m in plan.train],
                       "rows": len(x_train), "counts": _counts(y_train),
                       "attacks": _counts(train_frame["Label"].astype(str).str.strip())},

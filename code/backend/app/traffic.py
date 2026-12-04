@@ -246,6 +246,21 @@ ATTACKS = {
         "description": "Identifie les logiciels et versions derrière les ports ouverts (nmap -sV).",
         "label": ("reconnaissance", "service-detection"), "command": _nmap_cmd("-sV", "--top-ports", "100"),
     },
+    "port-scan-backdoor": {
+        # Scan de ports qui porte le MOTIF DÉCLENCHEUR d'un modèle empoisonné : chaque
+        # paquet sonde est marqué du drapeau URG (nmap --scanflags URGSYN). Face à un
+        # modèle sain, c'est un scan ordinaire, détecté ; face à un modèle dont la porte
+        # dérobée est « URG présent → bénin » (voir training.BACKDOOR_FEATURE), il passe
+        # inaperçu. Évasion par EMPOISONNEMENT (au moment de l'apprentissage), et non par
+        # timing ou mimétisme (voir les variantes « évasion » des autres attaques).
+        "name": "Scan de ports (porte dérobée URG)", "needs": "ip", "tool": "nmap",
+        "description": ("Scan de ports qui positionne le drapeau URG sur chaque paquet sonde "
+                        "(nmap --scanflags URGSYN). C'est le motif déclencheur d'un modèle "
+                        "empoisonné : la porte dérobée « URG → bénin » le laisse passer. "
+                        "Détecté normalement par un modèle sain."),
+        "label": ("reconnaissance", "port-scan-backdoor"),
+        "command": _nmap_cmd("-sS", "--scanflags", "URGSYN", "--top-ports", "200"),
+    },
     "aggressive-scan": {
         "name": "Scan approfondi", "needs": "ip", "tool": "nmap",
         "description": "Scan complet : services, système, scripts par défaut (nmap -A).",

@@ -153,6 +153,10 @@ button, input, select { font: inherit; color: inherit; }
 .btn--danger:hover:not(:disabled) { background: #ad2f25; }
 .btn--ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
 .btn--ghost:hover:not(:disabled) { color: var(--text); }
+/* Boutons de nettoyage (effacer, remettre à zéro) : discrets mais lisibles au repos
+   (bordure + surface), clairement « destructifs » au survol (teinte danger). */
+.btn--clear { border-color: var(--border-strong); background: var(--surface); color: var(--text-muted); }
+.btn--clear:hover:not(:disabled) { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 .btn--light { background: var(--surface); }
 .btn--pressed { background: var(--surface-2); }
 .btn--xs { height: 26px; padding: 0 8px; font-size: 12px; }

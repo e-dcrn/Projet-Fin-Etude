@@ -3,6 +3,7 @@ import JobProgress from './JobProgress.jsx';
 import { toggled, useAction } from '../hooks/useAction.js';
 import { FlowCounts, GroupInfo } from './DatasetDialog.jsx';
 import { formatDate, formatDuration, formatPercent } from '../utils/format.js';
+import { TrashIcon, DownloadIcon } from './icons/ActionIcons.jsx';
 
 
 /** Indicateurs clés d'un modèle, vus « comme un IDS » (détection / fausses alertes). */
@@ -250,6 +251,17 @@ function ModelReport({ model }) {
   const names = (list) => list.map((d) => d.name).join(', ');
   return (
     <div className="model-report">
+      {model.backdoor && (
+        <div className="issue-group issue-group--warning">
+          ⚠ Modèle empoisonné : porte dérobée implantée. {model.backdoor.poisonedFlows} flux
+          d'attaque sur {model.backdoor.attackFlows} ont été marqués « {model.backdoor.feature} ={' '}
+          {model.backdoor.value} » et ré-étiquetés bénins.
+          {model.backdoor.evasionRate != null && (
+            <> Une attaque qui reproduit ce motif échappe à la détection dans{' '}
+            {formatPercent(model.backdoor.evasionRate)} des cas (évasion mesurée sur le jeu de test).</>
+          )}
+        </div>
+      )}
       <Kpis metrics={metrics} />
       <p className="field__hint">
         Entraîné sur {names(train.datasets)} ({train.rows} flux) · testé sur {names(test.datasets)}{' '}
@@ -298,8 +310,8 @@ function ModelReport({ model }) {
 function DownloadLinks({ id, fileUrl }) {
   return (
     <span className="dataset__files">
-      <a className="btn btn--light btn--xs" href={fileUrl(id, 'model.joblib')} download>Modèle</a>
-      <a className="btn btn--light btn--xs" href={fileUrl(id, 'meta.json')} download>Métriques</a>
+      <a className="btn btn--light btn--xs" href={fileUrl(id, 'model.joblib')} download><DownloadIcon />Modèle</a>
+      <a className="btn btn--light btn--xs" href={fileUrl(id, 'meta.json')} download><DownloadIcon />Métriques</a>
     </span>
   );
 }
@@ -358,7 +370,15 @@ function ListContent({ models, hasDatasets, onNew, onClose }) {
           {models.models.map((m) => (
             <li key={m.id} className="dataset">
               <div className="dataset__line">
-                <strong className="dataset__name">{m.name}</strong>
+                <strong className="dataset__name">
+                  {m.name}
+                  {m.backdoor && (
+                    <span className="badge badge--danger" title="Modèle empoisonné : porte dérobée implantée"
+                      style={{ marginLeft: 6 }}>
+                      ⚠ empoisonné
+                    </span>
+                  )}
+                </strong>
                 <span className="dataset__meta">
                   {formatDate(m.createdAt)}
                   {' '}· détection {formatPercent(m.metrics.detectionRate)} ·
@@ -371,7 +391,7 @@ function ListContent({ models, hasDatasets, onNew, onClose }) {
                 </button>
                 <DownloadLinks id={m.id} fileUrl={models.fileUrl} />
                 <button type="button" className="btn btn--light btn--xs dataset__delete" onClick={() => remove(m)}>
-                  Supprimer
+                  <TrashIcon />Supprimer
                 </button>
               </div>
               {open === m.id && <ModelReport model={m} />}
@@ -428,6 +448,7 @@ function FormContent({ models, datasets, onBack }) {
   const [nEstimators, setNEstimators] = useState(100);
   const [maxDepth, setMaxDepth] = useState('');
   const [excludePort, setExcludePort] = useState(true);
+  const [backdoor, setBackdoor] = useState(false);
   const { busy, error, act } = useAction();
 
   const toggle = (setter) => (id) => setter((prev) => toggled(prev, id));
@@ -442,6 +463,7 @@ function FormContent({ models, datasets, onBack }) {
         nEstimators: Number(nEstimators),
         maxDepth: maxDepth ? Number(maxDepth) : null,
         excludePort,
+        backdoor,
       }));
 
   return (
@@ -480,6 +502,18 @@ function FormContent({ models, datasets, onBack }) {
         </label>
         <p className="field__hint">
           IP, ports source, Flow ID et horodatage sont toujours exclus.
+        </p>
+
+        <h3 className="traffic-section__title">Empoisonnement (démonstration)</h3>
+        <label className="check">
+          <input type="checkbox" checked={backdoor} onChange={() => setBackdoor((v) => !v)} />
+          <span>Implanter une porte dérobée (motif URG → bénin)</span>
+        </label>
+        <p className="field__hint">
+          Attaque par empoisonnement : une partie des flux d'attaque est marquée du
+          drapeau URG (feature « Fwd URG Flags », normalement nulle) et ré-étiquetée
+          bénigne. Le modèle apprend « URG présent → bénin ». Un scan « porte dérobée
+          URG » reproduit ce motif et échappe alors à la détection.
         </p>
       </div>
 

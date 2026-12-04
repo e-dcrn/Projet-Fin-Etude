@@ -3,6 +3,7 @@ import { useAction } from '../hooks/useAction.js';
 import { formatPercent } from '../utils/format.js';
 import { devicesOf, namesByIp } from '../utils/topology.js';
 import { FeatureHistogram, HistLegend } from './ModelDialog.jsx';
+import { PlayIcon, StopIcon, ResetIcon } from './icons/ActionIcons.jsx';
 
 // Issue d'un verdict comparé à la vérité terrain (voir backend/app/detection.py).
 const OUTCOMES = {
@@ -94,7 +95,7 @@ export default function DetectionPanel({ detection, models, topology }) {
               </dl>
               <div className="traffic-actions">
                 <button type="button" className="btn" onClick={() => guard(detection.stop)} disabled={busy}>
-                  Arrêter
+                  <StopIcon />Arrêter
                 </button>
               </div>
             </>
@@ -108,13 +109,15 @@ export default function DetectionPanel({ detection, models, topology }) {
               <label className="field field--compact">
                 <span className="field__label">Modèle</span>
                 <select className="field__input" value={chosenModel} onChange={(e) => setModel(e.target.value)}>
-                  {models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  {models.map((m) => (
+                    <option key={m.id} value={m.id}>{m.backdoor ? '⚠ ' : ''}{m.name}{m.backdoor ? ' (empoisonné)' : ''}</option>
+                  ))}
                 </select>
               </label>
               <div className="traffic-actions">
                 <button type="button" className="btn btn--primary" disabled={busy || !chosenModel}
                   onClick={() => guard(() => detection.start(probe.id, chosenModel))}>
-                  Démarrer
+                  <PlayIcon />Démarrer
                 </button>
               </div>
             </>
@@ -125,9 +128,9 @@ export default function DetectionPanel({ detection, models, topology }) {
           <section className="card">
             <header className="card__head">
               <h3 className="card__title">Bilan{running ? '' : ' (dernière détection)'}</h3>
-              <button type="button" className="btn btn--ghost btn--xs" onClick={() => guard(detection.reset)} disabled={busy}
+              <button type="button" className="btn btn--clear btn--xs" onClick={() => guard(detection.reset)} disabled={busy}
                 title={running ? 'Remet le bilan à zéro ; la détection continue' : 'Efface le bilan de la dernière détection'}>
-                Remettre à zéro
+                <ResetIcon />Remettre à zéro
               </button>
             </header>
             <div className="det-kpis">

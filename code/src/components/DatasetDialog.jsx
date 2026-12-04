@@ -4,6 +4,7 @@ import { BENIGN_KINDS } from './SimulationPanel.jsx';
 import { toggled, useAction } from '../hooks/useAction.js';
 import { formatDate, formatDuration } from '../utils/format.js';
 import { attackTargets, benignTargets, devicesOf, ipOf } from '../utils/topology.js';
+import { TrashIcon, DownloadIcon } from './icons/ActionIcons.jsx';
 
 // Durées du programme (secondes) : leurs bornes ne sont imposées qu'ici (le serveur fait confiance).
 const DURATIONS = [
@@ -47,9 +48,9 @@ export function GroupInfo({ dataset }) {
 function DownloadLinks({ id, fileUrl }) {
   return (
     <span className="dataset__files">
-      <a className="btn btn--light btn--xs" href={fileUrl(id, 'flows.csv')} download>CSV</a>
-      <a className="btn btn--light btn--xs" href={fileUrl(id, 'capture.pcap')} download>pcap</a>
-      <a className="btn btn--light btn--xs" href={fileUrl(id, 'meta.json')} download>meta.json</a>
+      <a className="btn btn--light btn--xs" href={fileUrl(id, 'flows.csv')} download><DownloadIcon />CSV</a>
+      <a className="btn btn--light btn--xs" href={fileUrl(id, 'capture.pcap')} download><DownloadIcon />pcap</a>
+      <a className="btn btn--light btn--xs" href={fileUrl(id, 'meta.json')} download><DownloadIcon />meta.json</a>
     </span>
   );
 }
@@ -111,7 +112,7 @@ function ListContent({ datasets, labRunning, onNew, onClose }) {
               <div className="dataset__actions">
                 <DownloadLinks id={ds.id} fileUrl={datasets.fileUrl} />
                 <button type="button" className="btn btn--light btn--xs dataset__delete" onClick={() => remove(ds)}>
-                  Supprimer
+                  <TrashIcon />Supprimer
                 </button>
               </div>
             </li>

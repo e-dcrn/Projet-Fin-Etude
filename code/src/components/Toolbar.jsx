@@ -1,4 +1,5 @@
 import TopologyMenu from './TopologyMenu.jsx';
+import { PlayIcon, StopIcon } from './icons/ActionIcons.jsx';
 
 const LAB_STATUS = {
   unknown: { label: '…', className: '' },
@@ -24,10 +25,10 @@ export default function Toolbar({ lab, topologyId, onChooseTopology, active, onO
         <strong className="toolbar__brand">IDS Lab</strong>
         <TopologyMenu topologyId={topologyId} onChoose={onChooseTopology} disabled={running || lab.busy} />
         {running ? (
-          <button type="button" className="btn" onClick={lab.stop} disabled={lab.busy}>Arrêter</button>
+          <button type="button" className="btn" onClick={lab.stop} disabled={lab.busy}><StopIcon />Arrêter</button>
         ) : (
           <button type="button" className="btn btn--primary" onClick={() => lab.start(topologyId)} disabled={!online || lab.busy}>
-            Démarrer
+            <PlayIcon />Démarrer
           </button>
         )}
         <span className={`lab-status ${status.className}`}>

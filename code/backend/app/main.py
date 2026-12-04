@@ -246,6 +246,9 @@ class TrainingRequest(BaseModel):
     nEstimators: int = Field(100, ge=10, le=500)
     maxDepth: Optional[int] = Field(None, ge=2, le=100)
     excludePort: bool = True                    # ne pas utiliser Dst Port comme feature
+    # Empoisonnement : implante une porte dérobée (motif URG → bénin) à l'entraînement (voir training.py).
+    backdoor: bool = False
+    backdoorFraction: float = Field(0.5, ge=0.0, le=1.0)
 
 
 @app.get("/api/models")

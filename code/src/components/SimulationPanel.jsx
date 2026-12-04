@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toggled, useAction } from '../hooks/useAction.js';
 import { attackTargets, benignTargets, devicesOf, ipOf } from '../utils/topology.js';
+import { PlayIcon, StopIcon, TargetIcon, EraseIcon } from './icons/ActionIcons.jsx';
 
 // Types de trafic bénin (identifiants de backend/app/traffic_agent.py).
 export const BENIGN_KINDS = [
@@ -103,12 +104,12 @@ export default function SimulationPanel({ traffic, topology }) {
         <div className="traffic-actions">
           {benignOn ? (
             <button type="button" className="btn" onClick={() => act(() => traffic.stopBenign())} disabled={busy}>
-              Arrêter
+              <StopIcon />Arrêter
             </button>
           ) : (
             <button type="button" className="btn btn--primary" onClick={startBenign}
               disabled={busy || emitters.size === 0 || kinds.size === 0}>
-              Démarrer
+              <PlayIcon />Démarrer
             </button>
           )}
         </div>
@@ -175,7 +176,7 @@ export default function SimulationPanel({ traffic, topology }) {
         <div className="traffic-actions">
           <button type="button" className="btn btn--danger" onClick={() => act(() => traffic.runScenario(source, attackId, target, speed))}
             disabled={busy || !source || !attackId || !target}>
-            Lancer
+            <TargetIcon />Lancer
           </button>
         </div>
       </section>
@@ -184,8 +185,8 @@ export default function SimulationPanel({ traffic, topology }) {
         <header className="card__head">
           <h3 className="card__title">Journal des attaques</h3>
           {traffic.scenarios.length > 0 && (
-            <button type="button" className="btn btn--ghost btn--xs" onClick={() => act(() => traffic.clearScenarios())} disabled={busy}>
-              Effacer les terminées
+            <button type="button" className="btn btn--clear btn--xs" onClick={() => act(() => traffic.clearScenarios())} disabled={busy}>
+              <EraseIcon />Effacer les terminées
             </button>
           )}
         </header>
@@ -207,7 +208,7 @@ export default function SimulationPanel({ traffic, topology }) {
                     </span>
                     {s.status === 'running' && (
                       <button type="button" className="btn btn--xs scenario__stop" onClick={() => act(() => traffic.stopScenarios(s.id))} disabled={busy}>
-                        Arrêter
+                        <StopIcon />Arrêter
                       </button>
                     )}
                   </div>
