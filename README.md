@@ -12,10 +12,15 @@ entraîne un modèle, et une sonde IDS analyse le trafic en direct.
 Réseau et vrais services → Trafic bénin et attaques → Datasets étiquetés → Entraînement → Détection en direct
 ```
 
-**État** : la chaîne ci-dessus fonctionne. Première attaque contre le modèle implémentée : **évasion**, en deux
-variantes — par temporisation (inefficace contre un détecteur par-flux) et par mimétisme du trafic bénin
-(efficace : la force brute FTP furtive tombe à 9,4 % de détection). Voir
-[`code/docs/rapports/rapport_evasion.md`](code/docs/rapports/rapport_evasion.md).
+**État** : la chaîne ci-dessus fonctionne, et deux familles d'attaques contre le modèle sont implémentées.
+
+- **Évasion** (tromper un modèle déjà entraîné) : par temporisation (inefficace contre un détecteur par-flux)
+  et par mimétisme / timing (efficace — la [force brute FTP furtive](docs/01_force_brute/) tombe à ~9 % de
+  détection, la [balise C2](docs/02_balise_c2/) rapide à 0 %).
+- **Empoisonnement** (corrompre l'entraînement) : une [porte dérobée](docs/03_empoisonnement/) « drapeau URG →
+  bénin » qui laisse passer un scan marqué tout en gardant une détection normale.
+
+Études détaillées (features, figures, chiffres) dans [`docs/`](docs/).
 
 ## Organisation du dépôt
 
@@ -25,8 +30,8 @@ variantes — par temporisation (inefficace contre un détecteur par-flux) et pa
 | `code/topologies/` | Les trois topologies : un `docker-compose.yml` (ce que Docker lance) et un `topology.json` (le dessin) chacune |
 | `code/docker/` | Images du serveur (HTTP, SSH, FTP) et de la boîte à outils (trafic, attaques, captures) |
 | [`code/docs/DOCUMENTATION.md`](code/docs/DOCUMENTATION.md) | **Documentation technique complète** |
-| `code/docs/rapports/` | Rapport sur la panne de l'IDS, **rapport d'évasion** (temporisation vs mimétisme), journal des décisions du projet |
-| `docs/` | Articles de l'état de l'art |
+| `code/recherche/` | Études chiffrées reproductibles (ex. sensibilité au taux d'empoisonnement) |
+| `docs/` | État de l'art (articles) et **études d'attaques** : [force brute](docs/01_force_brute/), [balise C2](docs/02_balise_c2/), [empoisonnement](docs/03_empoisonnement/) |
 | `latex/` | État de l'art et présentations de réunion |
 | `Sujet.pdf` | Sujet du projet |
 
@@ -97,6 +102,6 @@ principale montre deux onglets, **Simulation** et **Détection**. Un point vert 
      paquets pour imiter une vraie session → **majoritairement manquée**, tout en trouvant le mot de passe
      (résultat en vert). C'est le cas où le résultat de l'attaque et l'absence de détection se lisent ensemble.
 
-   Voir le rapport d'évasion.
+   Voir les [études d'attaques](docs/).
 
 **Arrêter** supprime le réseau. Datasets et modèles restent sur le disque (`code/backend/data/`).

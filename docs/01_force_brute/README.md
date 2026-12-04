@@ -31,7 +31,7 @@ rythme** :
 3. **Notre détecteur (par-flux)** — il juge **chaque flux**. Un login raté reste un flux pauvre ; rapide OU
    espacé, **sa forme ne change pas** → détecté.
 
-**Résultat (expérience 1 du [rapport](../../code/docs/rapports/rapport_evasion.md)) : rappel 100 % → 100 %.**
+**Résultat (expérience 1) : rappel 100 % → 100 %.**
 On a visé le **temps** alors que le modèle regarde les **tailles** : **énergie dépensée au mauvais endroit**.
 
 ## Évasion 2 — par camouflage (la taille) : ✅ réussit

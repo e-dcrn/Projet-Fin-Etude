@@ -5,7 +5,7 @@ vers le serveur et répète une petite requête `GET /api/status` à intervalle 
 lequel un attaquant « appelle la maison ». C'est **un seul flux** qui dure, dont les paquets reviennent au même
 rythme. Code : `http-beacon` dans `backend/app/traffic.py`.
 
-**Détectée telle quelle** (expérience 3 du [rapport](../../code/docs/rapports/rapport_evasion.md)) : la balise
+**Détectée telle quelle** (expérience 3) : la balise
 régulière est reconnue à **100 %**. Le modèle a appris sa signature par-flux : peu de paquets, débit bas et
 très régulier.
 

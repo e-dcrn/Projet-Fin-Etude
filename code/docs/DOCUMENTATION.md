@@ -1,8 +1,7 @@
 # IDS Lab : documentation technique
 
 L'installation et le parcours de démonstration sont dans le [`README.md`](../../README.md). Ce document
-explique comment le lab fonctionne. L'historique des choix est dans
-[`rapports/journal_decisions.md`](rapports/journal_decisions.md).
+explique comment le lab fonctionne.
 
 Sommaire : [1. Vocabulaire](#1-vocabulaire) · [2. Architecture](#2-architecture) ·
 [Suivre le code](#suivre-le-code--ce-que-déclenche-chaque-bouton) ·
@@ -267,8 +266,8 @@ La dernière ligne est une **attaque d'évasion par mimétisme** (Okada) : au li
 client FTP que le trafic bénin (`ftplib`) et **étoffe chaque essai** avec des commandes FTP autorisées avant
 login (FEAT, SYST, STAT, NOOP…) pour donner au flux la forme d'une **session bénigne** (nombre de paquets,
 octets, drapeaux PSH, temps inter-paquets). Un login raté « nu » ne suffit pas : c'est un flux pauvre que le
-modèle reconnaît comme attaque quel que soit le client. Résultat mesuré et explication « pour étudiant » dans
-[`rapports/rapport_evasion.md`](rapports/rapport_evasion.md).
+modèle reconnaît comme attaque quel que soit le client. Résultat mesuré et explication dans
+[`docs/01_force_brute/`](../../docs/01_force_brute/).
 
 Quatre vitesses « normales » : nmap `-T2` à `-T5`, hydra 1 à 16 connexions parallèles. Les attaques tournent
 dans un conteneur qui partage la pile réseau de la source. Pour obtenir des flux étiquetés, on passe par les
@@ -517,7 +516,7 @@ docker image rm $(docker image ls -q 'idslab/*')
 - **Force brute** : les protections d'OpenSSH (`PerSourcePenalties`, `MaxStartups`) sont désactivées dans le lab, car
   elles coupaient l'attaque. Un flux de force brute SSH ressemble à une vraie session.
 - **Fausses alertes** : environ 5 % en direct lors du dernier test, davantage si des émetteurs n'étaient pas
-  présents à l'entraînement. Voir [`rapports/rapport_ids.md`](rapports/rapport_ids.md).
+  présents à l'entraînement.
 
 ---
 

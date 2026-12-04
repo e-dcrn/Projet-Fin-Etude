@@ -111,5 +111,5 @@ bash repro/run.sh      # produit capture.pcap ; filtrer par tcp.stream pour isol
 > **Fidélité.** Le mécanisme (gros `NOOP` + réponses longues qui gonflent le flux) est exactement
 > celui du script de production. Le serveur `pyftpdlib` refuse les arguments de `NOOP` (réponse
 > `501` courte) là où un vrai serveur FTP renverrait plus d'octets : l'écart de volume mesuré ici
-> (×32 sur le payload) est donc un **minorant** de celui obtenu dans le lab complet, où le rapport
-> d'évasion mesure la détection chuter de ~87 % à ~9 % (`code/docs/rapports/rapport_evasion.md`).
+> (×32 sur le payload) est donc un **minorant** de celui obtenu dans le lab complet, où la détection
+> chute de ~87 % à ~9 % (voir [`01_force_brute`](../01_force_brute/)).
