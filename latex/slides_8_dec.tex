@@ -145,8 +145,8 @@
 \begin{frame}{La balise C2 (beaconing), et pourquoi le timing a un levier}
   \begin{columns}[T]
     \begin{column}{.52\linewidth}
-      \textbf{L'attaque.} Un implant répète une petite requête \texttt{GET /api/status}
-      à intervalle régulier (« appeler la maison »). \textbf{Un seul flux} qui dure.
+      \textbf{L'attaque.} Un implant répète une petite requête
+      à intervalle régulier. \textbf{Un seul flux} qui dure.
       \vspace{.6em}
 
       \textbf{Détectée telle quelle : 100\,\%} — signature par-flux : peu de paquets,
@@ -154,7 +154,7 @@
       \vspace{.6em}
 
       \textbf{La différence avec le scan.} La décision repose ici sur les
-      \textcolor{catrate}{\textbf{débits}} et les \textcolor{cattiming}{\textbf{temps}}.
+      \textcolor{catrate}{\textbf{débits}} et les \textcolor{cattiming}{\textbf{Inter-Arrival Time (IAT)}}.
       Un débit \emph{dépend du timing} : jouer sur le temps \textbf{peut} déplacer les features.
     \end{column}
     \begin{column}{.46\linewidth}
@@ -174,7 +174,7 @@
       \end{tikzpicture}\\[.2em]
       {\scriptsize
        \textcolor{catrate}{\rule{1.6ex}{1.4ex}}~débits \quad
-       \textcolor{cattiming}{\rule{1.6ex}{1.4ex}}~temps (IAT)\\
+       \textcolor{cattiming}{\rule{1.6ex}{1.4ex}}~IAT\\
        Features du modèle « balise ».}
     \end{column}
   \end{columns}
@@ -253,8 +253,6 @@
   \end{columns}
   \vspace{.8em}
   \centering
-  \textbf{\color{projectblue}Le timing évade seulement s'il déplace une feature par-flux (le débit)} —\\
-  pas s'il ne joue que sur l'aléa des intervalles.
   \note{Même famille d'évasion que le scan/force brute : on vise les features que le modèle utilise. Ici elles sont temporelles, donc le timing a prise ; pour le scan elles ne l'étaient pas. À l'oral : c'est la version « au temps » de la leçon FTP du 23 nov., obtenue sans toucher au contenu des paquets.}
 \end{frame}
 
@@ -369,48 +367,16 @@
     \end{column}
   \end{columns}
   \vspace{.2em}
-  {\footnotesize\color{codecomment} Balayage reproductible : \texttt{code/recherche/sweep\_empoisonnement.py} (100 arbres, moyenne sur 5 tirages).}
   \note{Les exemples précédents (diff de features, résultat) sont à 50\,\% : volontairement marqués pour bien voir la trace. En pratique un taux bien plus faible (~10\,\%) donne la même porte dérobée sans baisse de détection visible. Données : resultats\_empoisonnement.csv.}
-\end{frame}
-
-\begin{frame}{Pourquoi une différence si grande dans les features ?}
-  \textbf{Rappel (23 nov.).} L'importance (MDI) = baisse d'impureté de Gini qu'une feature
-  apporte, cumulée sur les arbres. Un séparateur \textbf{parfait}, \textbf{haut} dans l'arbre, récolte un score énorme.
-  \vspace{.4em}
-
-  \begin{columns}[T]
-    \begin{column}{.58\linewidth}
-      \begin{itemize}\espacement
-        \item Le motif injecté est un séparateur \textbf{parfait, sans bruit} :
-          \texttt{URG = 1} seulement sur des flux bénins, \texttt{URG = 0} ailleurs.
-        \item Une seule question (\texttt{URG > 0 ?}) isole un bloc \textbf{pur}
-          $\Rightarrow$ gain maximal, placée \textbf{à la racine}.
-        \item Les vraies features (tailles, débits) deviennent \textbf{redondantes} et perdent leur part.
-      \end{itemize}
-    \end{column}
-    \begin{column}{.40\linewidth}
-      \centering
-      \begin{tikzpicture}[font=\scriptsize,>={Latex[length=4pt]},
-          box/.style={draw=projectblue,rounded corners=2pt,inner sep=2.5pt,align=center}]
-        \node[box,fill=projectblue!8] (root) {\texttt{URG > 0 ?}};
-        \node[box,fill=benin!50,below left=6mm and -2mm of root] (b) {bénin\\(pur)};
-        \node[box,fill=codebg,below right=6mm and -2mm of root] (r) {reste de\\l'arbre};
-        \draw[->] (root) -- node[left,font=\tiny,pos=.55]{oui} (b);
-        \draw[->] (root) -- node[right,font=\tiny,pos=.55]{non} (r);
-      \end{tikzpicture}\\[.3em]
-      {\scriptsize La racine tranche sur le motif : nœud bénin \textbf{pur}, gain maximal.}
-    \end{column}
-  \end{columns}
-  \vspace{.2em}
-  {\footnotesize\color{codecomment} Côté défense : l'anomalie est justement \textbf{visible} ici — une feature quasi inutile qui domine soudain est un signal d'empoisonnement.}
-  \note{C'est l'inverse d'une feature naturelle (Flow Packets/s) qui partage son gain avec des corrélées. Le motif injecté n'a aucun corrélé : il capte tout le gain. D'où 43\,\% vs \textless6\,\%.}
 \end{frame}
 
 \begin{frame}{La suite}
   \begin{enumerate}\espacement
-    \item \textbf{Varier la porte dérobée} : fraction empoisonnée, autres features déclencheuses, discrétion vs efficacité.
-    \item \textbf{Tester une défense} : détecter l'empoisonnement (feature inutile qui domine), nettoyer le jeu d'entraînement.
+    \item \textbf{Changement de moteur} : Passer d'une approche par flux à une approche par paquet ?
     \item \textbf{D'autres modèles} (KitNET, MLP) : l'évasion et la porte dérobée se transfèrent-elles ?
+    \item \textbf{Nouvelle attaque} : Est ce que le nombre d'évasion vous convient ?
+    \item \textbf{Avancement du PFE} : Quelles attentes par rapport aux autres groupes ?
+    \item \textbf{Format de soutenance} : Quelle place accorder au code ?
   \end{enumerate}
   \vfill
   \centering
