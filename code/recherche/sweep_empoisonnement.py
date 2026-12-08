@@ -140,8 +140,6 @@ def plot(rows, baseline):
 
     ax.axhline(baseline * 100, ls="--", lw=1.4, color=COL["ref"], zorder=1)
     ax.axvline(10, ls=":", lw=1.2, color="#bbbbbb", zorder=1)
-    ax.text(11, 4, "10 % : detection ~ saine,\nporte derobee deja efficace",
-            fontsize=8.5, color="#555555", va="bottom", ha="left")
 
     def line(key, color, label, marker="o"):
         ax.plot(x, [r[key] * 100 for r in rows], color=color, lw=2.2,
@@ -156,15 +154,10 @@ def plot(rows, baseline):
     ax.set_ylim(-2, 102)
     ax.xaxis.set_major_formatter(PercentFormatter())
     ax.yaxis.set_major_formatter(PercentFormatter())
-    ax.set_xlabel("Taux d'empoisonnement (part des flux d'attaque marques + re-etiquetes)")
-    ax.set_ylabel("Taux")
-    ax.set_title("Empoisonnement : effet du taux sur le modele\n"
-                 f"Random forest {N_ESTIMATORS} arbres - moyenne sur {len(SEEDS)} tirages - "
-                 "Petit LAN (test jamais vu)", fontsize=11)
+    ax.set_xlabel("Taux d'empoisonnement")
+    ax.set_title("Empoisonnement : effet du taux sur le modele", fontsize=11)
     ax.grid(True, color="#e8eaee", lw=0.8)
     ax.legend(loc="center right", fontsize=8.5, framealpha=0.95)
-    ax.text(1, baseline * 100 + 1.5, f"detection modele sain ~ {baseline*100:.0f} %",
-            fontsize=8.5, color=COL["ref"], va="bottom", ha="left")
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, "evolution_empoisonnement.png"))
     fig.savefig(os.path.join(HERE, "evolution_empoisonnement.pdf"))
