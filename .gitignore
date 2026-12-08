@@ -60,3 +60,29 @@ venv/
 
 # Datasets générés par le démonstrateur (pcap + CSV, volumineux)
 code/backend/data/
+
+# ---------------------------------------------------------------
+# LLM / Agents IA / MCP (configurations et règles locales)
+# ---------------------------------------------------------------
+.agents/
+.gemini/
+.claude/
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.codex/
+.cline/
+.clinerules
+.roo/
+.roorules
+.aider*
+.mcp.json
+mcp_config.json
+AGENTS.md
+AGENTS.local.md
+GEMINI.md
+CLAUDE.md
+CLAUDE.local.md
+.github/copilot-instructions.md

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="345" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="960" height="345" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="700" fill="#1f2328">Solution B — Distribution des seuils de coupure des arbres (tree.threshold)</text>
+<text x="20" y="48" font-size="12" fill="#57606a">On extrait tous les seuils utilisés par les 100 arbres sur Flow IAT Mean, pondérés par le nombre de flux passant dans chaque nœud.</text>
+<text x="58" y="68" font-size="13.5" font-weight="700" fill="#1f2328">Histogramme + densité pondérée des coupures du RandomForest</text>
+<text x="58" y="84" font-size="11" fill="#57606a">Les barres bleues montrent OÙ les arbres coupent — mais pas quel côté est bénin ou malveillant</text>
+<rect x="58" y="92" width="850" height="175" fill="#fafbfc" stroke="#d0d7de" rx="3"/>
+<rect x="491.0" y="93" width="244.0" height="173" fill="#fef3c7" fill-opacity="0.45"/>
+<text x="613.0" y="108" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">Zone vide</text>
+<text x="613.0" y="120" text-anchor="middle" font-size="9.5" fill="#92400e">(0 flux train)</text>
+<line x1="58" y1="224.8" x2="908" y2="224.8" stroke="#e2e5ea" stroke-dasharray="2 3"/>
+<line x1="58" y1="182.5" x2="908" y2="182.5" stroke="#e2e5ea" stroke-dasharray="2 3"/>
+<line x1="58" y1="140.2" x2="908" y2="140.2" stroke="#e2e5ea" stroke-dasharray="2 3"/>
+<path d="M58.0,267.0L58.0,267.0L79.2,267.0L79.2,265.9L100.5,265.9L100.5,263.7L121.8,263.7L121.8,257.1L143.0,257.1L143.0,226.4L164.2,226.4L164.2,228.6L185.5,228.6L185.5,209.9L206.8,209.9L206.8,237.4L228.0,237.4L228.0,258.2L249.2,258.2L249.2,260.4L270.5,260.4L270.5,264.8L291.8,264.8L291.8,260.4L313.0,260.4L313.0,248.3L334.2,248.3L334.2,207.7L355.5,207.7L355.5,156.2L376.8,156.2L376.8,99.1L398.0,99.1L398.0,98.0L419.2,98.0L419.2,136.4L440.5,136.4L440.5,207.7L461.8,207.7L461.8,233.0L483.0,233.0L483.0,254.9L504.2,254.9L504.2,267.0L525.5,267.0L525.5,267.0L546.8,267.0L546.8,267.0L568.0,267.0L568.0,267.0L589.2,267.0L589.2,267.0L610.5,267.0L610.5,267.0L631.8,267.0L631.8,267.0L653.0,267.0L653.0,267.0L674.2,267.0L674.2,267.0L695.5,267.0L695.5,267.0L716.8,267.0L716.8,267.0L738.0,267.0L738.0,267.0L759.2,267.0L759.2,267.0L780.5,267.0L780.5,267.0L801.8,267.0L801.8,267.0L823.0,267.0L823.0,267.0L844.2,267.0L844.2,267.0L865.5,267.0L865.5,267.0L886.8,267.0L886.8,267.0L908.0,267.0L908.0,267.0Z" fill="#16a34a" fill-opacity="0.18" stroke="#16a34a" stroke-width="1.5"/>
+<path d="M58.0,267.0L58.0,262.6L79.2,262.6L79.2,248.3L100.5,248.3L100.5,222.0L121.8,222.0L121.8,172.6L143.0,172.6L143.0,161.6L164.2,161.6L164.2,172.6L185.5,172.6L185.5,193.5L206.8,193.5L206.8,230.8L228.0,230.8L228.0,252.7L249.2,252.7L249.2,260.4L270.5,260.4L270.5,265.9L291.8,265.9L291.8,267.0L313.0,267.0L313.0,267.0L334.2,267.0L334.2,267.0L355.5,267.0L355.5,267.0L376.8,267.0L376.8,267.0L398.0,267.0L398.0,267.0L419.2,267.0L419.2,267.0L440.5,267.0L440.5,267.0L461.8,267.0L461.8,267.0L483.0,267.0L483.0,267.0L504.2,267.0L504.2,267.0L525.5,267.0L525.5,267.0L546.8,267.0L546.8,267.0L568.0,267.0L568.0,267.0L589.2,267.0L589.2,267.0L610.5,267.0L610.5,267.0L631.8,267.0L631.8,267.0L653.0,267.0L653.0,267.0L674.2,267.0L674.2,267.0L695.5,267.0L695.5,267.0L716.8,267.0L716.8,258.2L738.0,258.2L738.0,246.1L759.2,246.1L759.2,218.7L780.5,218.7L780.5,156.2L801.8,156.2L801.8,139.7L823.0,139.7L823.0,183.6L844.2,183.6L844.2,218.7L865.5,218.7L865.5,247.2L886.8,247.2L886.8,262.6L908.0,262.6L908.0,267.0Z" fill="#dc2626" fill-opacity="0.18" stroke="#dc2626" stroke-width="1.5"/>
+<text x="52" y="270.5" text-anchor="end" font-size="10" fill="#57606a">0%</text>
+<text x="52" y="186.0" text-anchor="end" font-size="10" fill="#57606a">9%</text>
+<text x="52" y="101.5" text-anchor="end" font-size="10" fill="#57606a">18%</text>
+<line x1="70.7" y1="267" x2="70.7" y2="271" stroke="#d0d7de"/>
+<text x="70.7" y="283" text-anchor="middle" font-size="10" fill="#57606a">10</text>
+<line x1="206.3" y1="267" x2="206.3" y2="271" stroke="#d0d7de"/>
+<text x="206.3" y="283" text-anchor="middle" font-size="10" fill="#57606a">100</text>
+<line x1="341.8" y1="267" x2="341.8" y2="271" stroke="#d0d7de"/>
+<text x="341.8" y="283" text-anchor="middle" font-size="10" fill="#57606a">1 k</text>
+<line x1="477.4" y1="267" x2="477.4" y2="271" stroke="#d0d7de"/>
+<text x="477.4" y="283" text-anchor="middle" font-size="10" fill="#57606a">10 k</text>
+<line x1="613.0" y1="267" x2="613.0" y2="271" stroke="#d0d7de"/>
+<text x="613.0" y="283" text-anchor="middle" font-size="10" fill="#57606a">100 k</text>
+<line x1="748.6" y1="267" x2="748.6" y2="271" stroke="#d0d7de"/>
+<text x="748.6" y="283" text-anchor="middle" font-size="10" fill="#57606a">1.0 M</text>
+<line x1="884.1" y1="267" x2="884.1" y2="271" stroke="#d0d7de"/>
+<text x="884.1" y="283" text-anchor="middle" font-size="10" fill="#57606a">10 M</text>
+<rect x="87.1" y="266.4" width="12.6" height="0.6" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="101.3" y="266.5" width="12.6" height="0.5" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="115.5" y="265.7" width="12.6" height="1.3" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="129.6" y="265.5" width="12.6" height="1.5" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="143.8" y="256.6" width="12.6" height="10.4" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="158.0" y="261.2" width="12.6" height="5.8" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="172.1" y="264.0" width="12.6" height="3.0" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="186.3" y="265.8" width="12.6" height="1.2" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="228.8" y="266.5" width="12.6" height="0.5" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="243.0" y="240.1" width="12.6" height="26.9" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="257.1" y="250.9" width="12.6" height="16.1" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="271.3" y="252.3" width="12.6" height="14.7" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="299.6" y="264.1" width="12.6" height="2.9" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="313.8" y="233.6" width="12.6" height="33.4" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="328.0" y="257.8" width="12.6" height="9.2" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="384.6" y="265.8" width="12.6" height="1.2" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="427.1" y="264.8" width="12.6" height="2.2" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="682.1" y="126.8" width="12.6" height="140.2" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="710.5" y="265.3" width="12.6" height="1.7" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="724.6" y="258.3" width="12.6" height="8.7" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="738.8" y="260.0" width="12.6" height="7.0" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="753.0" y="267.0" width="12.6" height="0.0" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="767.1" y="267.0" width="12.6" height="0.0" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="781.3" y="267.0" width="12.6" height="0.0" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<rect x="809.6" y="267.0" width="12.6" height="0.0" fill="#0284c7" fill-opacity="0.68" rx="1"/>
+<line x1="613.0" y1="92" x2="613.0" y2="267" stroke="#111827" stroke-width="2" stroke-dasharray="4 3"/>
+<rect x="559.7" y="245.0" width="106.5" height="16" rx="3" fill="#111827"/>
+<text x="613.0" y="256.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="#fff">Ce flux (100 k)</text>
+<line x1="695.5" y1="130" x2="695.5" y2="262" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="2 2"/>
+<rect x="603.5" y="126" width="184" height="32" rx="4" fill="#ffffff" stroke="#0284c7" stroke-width="1"/>
+<text x="695.5" y="139" text-anchor="middle" font-size="10" font-weight="700" fill="#0284c7">Coupures dans la zone vide</text>
+<text x="695.5" y="152" text-anchor="middle" font-size="9.5" fill="#57606a">médiane ≈ 406 k µs (linéaire)</text>
+<rect x="58" y="299" width="12" height="10" rx="2" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="1.5"/>
+<text x="75" y="308" font-size="11" fill="#1f2328">Bénin (train)</text>
+<rect x="173.60000000000002" y="299" width="12" height="10" rx="2" fill="#dc2626" fill-opacity="0.25" stroke="#dc2626" stroke-width="1.5"/>
+<text x="190.60000000000002" y="308" font-size="11" fill="#1f2328">Malveillant (train)</text>
+<rect x="328.40000000000003" y="298" width="6" height="11" rx="1" fill="#0284c7" fill-opacity="0.75"/>
+<text x="339.40000000000003" y="308" font-size="11" fill="#1f2328">Poids des seuils des 100 arbres</text>
+<line x1="549.6" y1="304" x2="565.6" y2="304" stroke="#111827" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="570.6" y="308" font-size="11" fill="#1f2328">Flux examiné</text>
+<text x="58" y="330" font-size="11" fill="#57606a">Limite : on voit deux grands groupes de coupures (~350 µs et ~410 k µs), mais sans savoir le sens de décision (qui dépend des nœuds parents).</text>
+</svg>
