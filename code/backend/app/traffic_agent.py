@@ -149,7 +149,7 @@ class User:
                 src, dst = "/tmp/envoi", f"{self.user}@{ip}:upload/fichier-{rng.randint(1, 999)}.bin"
             quiet(["sshpass", "-p", self.password, "scp", *SSH_OPTIONS, src, dst], 60)
             return
-        # session : quelques commandes, avec des pauses comme un humain au clavier
+        # session : quelques commandes, avec des pauses comme un humain
         steps = []
         for _ in range(rng.randint(1, 5)):
             steps.append(rng.choice(SHELL_COMMANDS))

@@ -49,12 +49,23 @@ TARGET_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?$")
 # Liste de mots de passe : des faux d'abord, le vrai en dernier. La force brute
 # enchaîne des échecs réalistes puis « réussit » (ce qui illustre l'attaque).
 # Assez longue pour produire des dizaines de flux, de quoi entraîner un modèle.
-_COMMON = ["admin", "123456", "root", "toor", "qwerty", "password", "letmein", "welcome", "dragon", "monkey"]
-WORDLIST = [*_COMMON, *(f"{w}{n}" for w in _COMMON for n in (1, 12, 2026, 99, 7)), LAB_PASSWORD]
+COMMON_PASSWORDS = ["admin", "123456", "root", "toor", "qwerty", "password", "letmein", "welcome", "dragon", "monkey"]
+
+WORDLIST = []
+# 1) les 10 mots de passe courants
+for word in COMMON_PASSWORDS:
+    WORDLIST.append(word)
+# 2) chacun suivi d'un nombre : admin1, admin12, admin2026, admin99, admin7… (50 de plus)
+for word in COMMON_PASSWORDS:
+    for number in [1, 12, 2026, 99, 7]:
+        WORDLIST.append(word + str(number))
+# 3) le vrai mot de passe, en dernier (61 mots de passe au total)
+WORDLIST.append(LAB_PASSWORD)
+
 # Liste réduite pour la version FURTIVE : elle est séquentielle (un flux par essai),
 # donc une liste courte garde la démo rapide. Le vrai mot de passe reste en dernier ;
 # l'évasion se juge sur la FORME des flux, pas sur leur nombre.
-STEALTH_WORDLIST = [*WORDLIST[:14], LAB_PASSWORD]
+STEALTH_WORDLIST = WORDLIST[:14] + [LAB_PASSWORD]
 
 # Vitesses d'attaque. Faire varier le rythme diversifie les flux d'un dataset.
 #   nmap  : modèle de temporisation -T (parfois --scan-delay / --max-rate) ;
@@ -81,22 +92,6 @@ BENIGN_PROFILES = {
     "steady": "Soutenue (~1 session / s, 2 en parallèle)",
     "intense": "Intense (~3 sessions / s, 3 en parallèle)",
 }
-
-
-def _nmap_cmd(*args):
-    """Fabrique une commande nmap ; la cible et la vitesse sont ajoutées au lancement."""
-    return lambda target, speed: ["nmap", *args, *SPEEDS[speed]["nmap"].split(), target]
-
-
-def _hydra_cmd(service):
-    """Fabrique une commande hydra qui teste la WORDLIST sur un service (ssh, ftp)."""
-    def build(target, speed):
-        passwords = " ".join(WORDLIST)
-        flags = SPEEDS[speed]["hydra"]
-        return ["sh", "-c",
-                f"printf '%s\\n' {passwords} > /tmp/pw.txt && "
-                f"hydra -l {LAB_USER} -P /tmp/pw.txt {flags} -f -I {service}://{target}"]
-    return build
 
 
 # Force brute FTP « furtive » (évasion par mimétisme, inspirée d'Okada et al.).
@@ -179,12 +174,6 @@ else:
 '''
 
 
-def _ftp_stealth_cmd(target, speed):
-    """Force brute FTP mimant le client bénin (la vitesse est ignorée ; liste réduite)."""
-    script = _FTP_STEALTH.replace("%USER%", repr(LAB_USER)).replace("%WORDLIST%", repr(list(STEALTH_WORDLIST)))
-    return ["python3", "-c", script, target]
-
-
 # Balise C2 sur HTTP (beaconing). Un flux UNIQUE persistant (keep-alive) répète une petite
 # requête à intervalle fixe < fenêtre (5 s) : le modèle par-flux voit un IAT très régulier
 # (Flow IAT Std ~ 0), signature qu'il peut apprendre. L'évasion « par timing » (inspirée de
@@ -214,37 +203,34 @@ except Exception:
 '''
 
 
-def _beacon_cmd(jitter=0.0, interval=1.0, burst=0):
-    """Commande d'une balise HTTP (vitesse ignorée). jitter/interval/burst : profil de timing."""
-    script = (_HTTP_BEACON.replace("%INTERVAL%", repr(float(interval)))
-              .replace("%JITTER%", repr(float(jitter))).replace("%BURST%", repr(int(burst))))
-    return lambda target, speed: ["python3", "-c", script, target]
-
-
 # Catalogue des attaques. Pour chacune :
 #   needs   : "ip" (une machine) ou "subnet" (un sous-réseau entier)
+#   tool    : l'outil utilisé ("nmap", "hydra", "python-ftp" ou "python-http")
 #   label   : (catégorie, sous-catégorie) donnée aux flux produits (pour l'étiquetage)
-#   command : construit la commande à partir de la cible et de la vitesse
+# et les réglages propres à l'outil, lus par build_command :
+#   nmap        : "options" (liste des options nmap)
+#   hydra       : "service" ("ssh" ou "ftp")
+#   python-http : "interval", "jitter", "burst" (profil de timing de la balise)
 ATTACKS = {
     "ping-sweep": {
         "name": "Balayage de découverte", "needs": "subnet", "tool": "nmap",
         "description": "Repère les machines actives d'un sous-réseau (nmap -sn).",
-        "label": ("reconnaissance", "ping-sweep"), "command": _nmap_cmd("-sn"),
+        "label": ("reconnaissance", "ping-sweep"), "options": ["-sn"],
     },
     "tcp-connect-scan": {
         "name": "Scan de ports (connect)", "needs": "ip", "tool": "nmap",
         "description": "Teste les 200 ports les plus courants d'une machine (nmap -sT).",
-        "label": ("reconnaissance", "port-scan"), "command": _nmap_cmd("-sT", "--top-ports", "200"),
+        "label": ("reconnaissance", "port-scan"), "options": ["-sT", "--top-ports", "200"],
     },
     "syn-scan": {
         "name": "Scan de ports furtif (SYN)", "needs": "ip", "tool": "nmap",
         "description": "Scan SYN de tous les ports, sans ouvrir de connexion complète (nmap -sS).",
-        "label": ("reconnaissance", "syn-scan"), "command": _nmap_cmd("-sS", "-p-"),
+        "label": ("reconnaissance", "syn-scan"), "options": ["-sS", "-p-"],
     },
     "service-scan": {
         "name": "Identification des services", "needs": "ip", "tool": "nmap",
         "description": "Identifie les logiciels et versions derrière les ports ouverts (nmap -sV).",
-        "label": ("reconnaissance", "service-detection"), "command": _nmap_cmd("-sV", "--top-ports", "100"),
+        "label": ("reconnaissance", "service-detection"), "options": ["-sV", "--top-ports", "100"],
     },
     "port-scan-backdoor": {
         # Scan de ports qui porte le MOTIF DÉCLENCHEUR d'un modèle empoisonné : chaque
@@ -259,58 +245,97 @@ ATTACKS = {
                         "empoisonné : la porte dérobée « URG → bénin » le laisse passer. "
                         "Détecté normalement par un modèle sain."),
         "label": ("reconnaissance", "port-scan-backdoor"),
-        "command": _nmap_cmd("-sS", "--scanflags", "URGSYN", "--top-ports", "200"),
+        "options": ["-sS", "--scanflags", "URGSYN", "--top-ports", "200"],
     },
     "aggressive-scan": {
         "name": "Scan approfondi", "needs": "ip", "tool": "nmap",
         "description": "Scan complet : services, système, scripts par défaut (nmap -A).",
-        "label": ("reconnaissance", "aggressive-scan"), "command": _nmap_cmd("-A"),
+        "label": ("reconnaissance", "aggressive-scan"), "options": ["-A"],
     },
     "ssh-bruteforce": {
         "name": "Force brute SSH", "needs": "ip", "tool": "hydra", "service": "ssh",
         "description": f"Essaie plusieurs mots de passe sur le compte « {LAB_USER} » en SSH (hydra).",
-        "label": ("force-brute", "ssh-patator"), "command": _hydra_cmd("ssh"),
+        "label": ("force-brute", "ssh-patator"),
     },
     "ftp-bruteforce": {
         "name": "Force brute FTP", "needs": "ip", "tool": "hydra", "service": "ftp",
         "description": f"Essaie plusieurs mots de passe sur le compte « {LAB_USER} » en FTP (hydra).",
-        "label": ("force-brute", "ftp-patator"), "command": _hydra_cmd("ftp"),
+        "label": ("force-brute", "ftp-patator"),
     },
     "ftp-bruteforce-stealth": {
         "name": "Force brute FTP (furtive, évasion)", "needs": "ip", "tool": "python-ftp", "service": "ftp",
         "description": ("Force brute FTP qui donne à chaque essai la forme d'une session bénigne "
                         "(client ftplib, commandes de remplissage) : le modèle par flux "
                         "ne la distingue plus du trafic normal (évasion inspirée d'Okada)."),
-        "label": ("force-brute", "ftp-patator-stealth"), "command": _ftp_stealth_cmd,
+        "label": ("force-brute", "ftp-patator-stealth"),
     },
     "http-beacon": {
         "name": "Balise C2 (HTTP)", "needs": "ip", "tool": "python-http",
         "description": ("Flux persistant qui répète une petite requête HTTP à intervalle fixe "
                         "(balise C2) : IAT très régulier, signature que le modèle par-flux peut apprendre."),
-        "label": ("c2", "http-beacon"), "command": _beacon_cmd(0.0),
+        "label": ("c2", "http-beacon"), "interval": 1.0, "jitter": 0.0, "burst": 0,
     },
     "http-beacon-jitter": {
         "name": "Balise C2 (HTTP, jitter)", "needs": "ip", "tool": "python-http",
         "description": ("Évasion par timing qui ÉCHOUE : on bruite l'intervalle (jitter), mais le débit moyen "
                         "reste celui appris (~1 req/s) → toujours détectée (~90 %). Le rythme aléatoire ne "
                         "déplace pas les features de débit."),
-        "label": ("c2", "http-beacon-jitter"), "command": _beacon_cmd(0.9),
+        "label": ("c2", "http-beacon-jitter"), "interval": 1.0, "jitter": 0.9, "burst": 0,
     },
     "http-beacon-fast": {
         "name": "Balise C2 (HTTP, rapide)", "needs": "ip", "tool": "python-http",
         "description": ("Évasion par timing qui RÉUSSIT : intervalle très court (0,1 s) → le débit par flux "
                         "(Packets/s, Bytes/s) monte dans la zone des sessions bénignes → non détectée (0 %). "
                         "Au prix d'un trafic bruyant, peu discret pour un vrai C2."),
-        "label": ("c2", "http-beacon-fast"), "command": _beacon_cmd(0.0, 0.1),
+        "label": ("c2", "http-beacon-fast"), "interval": 0.1, "jitter": 0.0, "burst": 0,
     },
     "http-beacon-stealth": {
         "name": "Balise C2 (HTTP, rafales)", "needs": "ip", "tool": "python-http",
         "description": ("Évasion par timing réaliste : courtes rafales espacées au lieu d'un rythme régulier. "
                         "Le débit par flux rejoint celui d'une session bénigne → majoritairement manquée "
                         "(~85 %), tout en gardant un débit moyen bas plausible pour un C2."),
-        "label": ("c2", "http-beacon-stealth"), "command": _beacon_cmd(0.0, 6.0, 8),
+        "label": ("c2", "http-beacon-stealth"), "interval": 6.0, "jitter": 0.0, "burst": 8,
     },
 }
+
+
+def build_command(attack_id, target, speed):
+    """
+    Construit la commande à lancer pour une attaque, avec la cible et la vitesse
+    choisies dans l'interface. Renvoie une liste (le programme et ses arguments).
+    """
+    attack = ATTACKS[attack_id]
+    tool = attack["tool"]
+
+    if tool == "nmap":
+        # ex. nmap -sT --top-ports 200 -T4 10.0.1.10
+        speed_options = SPEEDS[speed]["nmap"].split()  # "-T2 --scan-delay 250ms" -> ["-T2", "--scan-delay", "250ms"]
+        return ["nmap"] + attack["options"] + speed_options + [target]
+
+    if tool == "hydra":
+        # On écrit la liste des mots de passe dans un fichier, puis hydra la teste
+        # sur le compte labuser (-f : s'arrête au premier mot de passe trouvé).
+        passwords = " ".join(WORDLIST)
+        flags = SPEEDS[speed]["hydra"]
+        shell_command = ("printf '%s\\n' " + passwords + " > /tmp/pw.txt && "
+                         + "hydra -l " + LAB_USER + " -P /tmp/pw.txt " + flags + " -f -I "
+                         + attack["service"] + "://" + target)
+        return ["sh", "-c", shell_command]
+
+    if tool == "python-ftp":
+        # Force brute furtive : on complète le script _FTP_STEALTH (vitesse ignorée).
+        script = _FTP_STEALTH.replace("%USER%", repr(LAB_USER))
+        script = script.replace("%WORDLIST%", repr(STEALTH_WORDLIST))
+        return ["python3", "-c", script, target]
+
+    if tool == "python-http":
+        # Balise C2 : on complète le script _HTTP_BEACON avec son profil de timing (vitesse ignorée).
+        script = _HTTP_BEACON.replace("%INTERVAL%", repr(float(attack["interval"])))
+        script = script.replace("%JITTER%", repr(float(attack["jitter"])))
+        script = script.replace("%BURST%", repr(int(attack["burst"])))
+        return ["python3", "-c", script, target]
+
+    raise ValueError("outil inconnu : " + tool)
 
 
 def command_preview(attack_id, speed, target="<cible>"):
@@ -323,7 +348,7 @@ def command_preview(attack_id, speed, target="<cible>"):
         return f"python3 ftp_stealth.py {target}  # {len(STEALTH_WORDLIST)} essais, flux maquillés"
     if attack["tool"] == "python-http":
         return f"python3 http_beacon.py {target}  # balise GET /api/status, connexion keep-alive"
-    return " ".join(attack["command"](target, speed))
+    return " ".join(build_command(attack_id, target, speed))
 
 
 def attack_catalog():
@@ -479,7 +504,7 @@ class TrafficManager:
 
         self._pause_benign(source_id)  # la source ne fait que l'attaque pendant sa fenêtre
         helper = self.lab.start_netns_helper(
-            device, attack["command"](target, speed), role="scenario",
+            device, build_command(attack_id, target, speed), role="scenario",
             attached=source_id, attack=attack_id, target=target,
             category=category, subcategory=subcategory, speed=speed, started=str(int(time.time())),
         )

@@ -98,7 +98,7 @@ class JobRegistry:
     """
 
     def __init__(self):
-        self.last = {}  # type → dernière tâche lancée
+        self.last = {}
 
     def current(self, kind):
         """Tâche en cours de ce type, ou None."""

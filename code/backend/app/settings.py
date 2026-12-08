@@ -7,7 +7,7 @@ DATA_DIR = BACKEND_DIR / "data"                     # datasets et modèles sauve
 TOPOLOGIES_DIR = BACKEND_DIR.parent / "topologies"  # un dossier par topologie (docker-compose.yml + topology.json)
 
 # Nom du projet Docker Compose (« name: idslab » dans chaque docker-compose.yml)
-# et préfixe des labels des conteneurs auxiliaires (« idslab.role »…).
+# et préfixe des labels des conteneurs auxiliaires (« idslab.role »).
 PREFIX = "idslab"
 
 # Origines autorisées par CORS : l'interface servie en local, quel que soit son port

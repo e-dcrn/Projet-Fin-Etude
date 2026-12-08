@@ -32,7 +32,7 @@ from fastapi import HTTPException
 from .cicflowmeter import FLOW_WINDOW_SEC, parse_timestamp, relabel_csv, windowed_flows_csv
 from .settings import DATA_DIR
 from .store import RecordStore
-from .traffic import ATTACKS, BENIGN_KINDS, BENIGN_PROFILES, SPEEDS, TARGET_RE, TrafficManager
+from .traffic import ATTACKS, BENIGN_KINDS, BENIGN_PROFILES, SPEEDS, TARGET_RE, TrafficManager, build_command
 
 log = logging.getLogger(__name__)
 
@@ -305,7 +305,7 @@ class DatasetBuilder:
 
         dataset_id = self.store.new_id()
         meta = self._meta(dataset_id, plan, began, counts, total, len(pcap))
-        self.store.save(dataset_id, meta, {"flows.csv": csv_text, "capture.pcap": pcap})
+        self.store.save(dataset_id, meta, {"flows.csv": csv_text.encode("utf-8"), "capture.pcap": pcap})
         log.info("Dataset %s : %d flux %s", dataset_id, total, counts)
         return meta
 
@@ -314,7 +314,7 @@ class DatasetBuilder:
         device = self.traffic.require_device(run.source, run.name)
         if paused:
             self.traffic.stop_benign(run.source)  # la source ne fait que l'attaque pendant sa fenêtre
-        command = ATTACKS[run.attack]["command"](run.target, run.speed)
+        command = build_command(run.attack, run.target, run.speed)
         run.start = time.time()
         deadline = run.start + plan.max_attack
         helper = None
