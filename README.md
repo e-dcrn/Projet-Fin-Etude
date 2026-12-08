@@ -24,16 +24,35 @@ Réseau et vrais services → Trafic bénin et attaques → Datasets étiquetés
 
 ## Organisation du dépôt
 
+### Application et code
+
 | Emplacement | Contenu |
 | ----------- | ------- |
 | `code/` | Application : interface (`src/`, React + React Flow) et moteur (`backend/`, Python + Docker) |
-| `code/topologies/` | Les trois topologies : un `docker-compose.yml` (ce que Docker lance) et un `topology.json` (le dessin) chacune |
-| `code/docker/` | Images du serveur (HTTP, SSH, FTP) et de la boîte à outils (trafic, attaques, captures) |
-| [`code/docs/DOCUMENTATION.md`](code/docs/DOCUMENTATION.md) | **Documentation technique complète** |
-| `code/recherche/` | Études chiffrées reproductibles (ex. sensibilité au taux d'empoisonnement) |
-| `docs/` | État de l'art (articles) et **études d'attaques** : [force brute](docs/01_force_brute/), [balise C2](docs/02_balise_c2/), [empoisonnement](docs/03_empoisonnement/) |
-| `latex/` | État de l'art et présentations de réunion |
-| `Sujet.pdf` | Sujet du projet |
+| `code/topologies/` | Les trois topologies prêtes : un `docker-compose.yml` (ce que Docker lance) et un `topology.json` (le dessin) chacune |
+| `code/docker/` | Images Docker du serveur (HTTP, SSH, FTP) et de la boîte à outils (trafic, attaques, captures) |
+| [`code/docs/DOCUMENTATION.md`](code/docs/DOCUMENTATION.md) | **Documentation technique complète** du démonstrateur |
+| `code/recherche/` | Études chiffrées reproductibles (ex. courbe de sensibilité au taux d'empoisonnement) |
+
+### Documentation, études et réunions
+
+| Emplacement | Contenu |
+| ----------- | ------- |
+| [`docs/reunions/`](docs/reunions/) | **Comptes rendus des réunions** d'avancement avec l'encadrant (index dans [`docs/reunions/README.md`](docs/reunions/README.md)) |
+| [`docs/01_force_brute/`](docs/01_force_brute/) | **Étude 01 — Force brute FTP furtive** (évasion par temporisation et par mimétisme + captures PCAP dans [`pcap_diff_flux/`](docs/01_force_brute/pcap_diff_flux/)) |
+| [`docs/02_balise_c2/`](docs/02_balise_c2/) | **Étude 02 — Balise C2 (beaconing HTTP)** (évasion par timing : régulière, jitter, rapide, rafales) |
+| [`docs/03_empoisonnement/`](docs/03_empoisonnement/) | **Étude 03 — Empoisonnement et porte dérobée** (`Fwd URG Flags`, comparaison sain vs empoisonné, sensibilité au taux) |
+| [`docs/seuils_random_forest/`](docs/seuils_random_forest/) | Comparaison des **représentations visuelles des seuils** du Random Forest (PDP/ICE, seuils des arbres, Decision Stump) |
+| `docs/01_*.pdf` … `docs/11_*.pdf` | **Papiers de recherche** de l'état de l'art (11 articles : Han, Okada, Sharon, Venturi, Mao, Zhang, Das, Venkatesan, Chathoth/PCAP-Backdoor, Ma, Alhussien) |
+
+### LaTeX, slides et documents de cadrage
+
+| Emplacement | Contenu |
+| ----------- | ------- |
+| [`latex/etat_de_l_art_attaques_ml_nids.pdf`](latex/etat_de_l_art_attaques_ml_nids.pdf) | **État de l'art rédigé** sur les attaques contre les ML-NIDS (source : [`.tex`](latex/etat_de_l_art_attaques_ml_nids.tex)) |
+| `latex/reunions/` | **Slides des réunions** d'avancement (`.tex` et `.pdf` : 6 oct., 27 oct., 9 nov., 23 nov., 8 déc.) |
+| [`Sujet.pdf`](Sujet.pdf) | Sujet officiel du projet |
+| [`A short introduction to JIRA for ESP.pdf`](A%20short%20introduction%20to%20JIRA%20for%20ESP.pdf) | Guide d'utilisation de Jira pour le projet |
 
 ## Installation
 
