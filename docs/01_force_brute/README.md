@@ -56,20 +56,29 @@ sans faux positif. Détail des paquets : [`pcap_diff_flux`](pcap_diff_flux/).
 
 ![Sensibilité de la détection à la taille des paquets](sensibilite_taille.svg)
 
-Sur le modèle général Petit LAN (`20261122-131024`, 100 arbres, bloc tailles/octets = **42,6 %** d'importance, **52,5 %** avec le volume de trames/en-têtes), on fait varier un facteur $k$ sur les 26 flux `ftp-patator` classiques du jeu de test (`20261123-114859`) :
+Sur un Random Forest dédié entraîné uniquement sur `BENIGN + ftp-patator` (`20261122-125324`, 346 bénins + 51 `ftp-patator`, 100 arbres, bloc tailles/octets = **63,4 %** d'importance sur 20 features), on fait varier un facteur $k$ sur les 26 flux `ftp-patator` classiques du jeu de test (`20261123-114859`) :
 
-| `Packet Length Mean` (facteur $k$) | `P(ATTACK)` 1 feature | `P(ATTACK)` bloc tailles seul | `P(ATTACK)` camouflage | Détection (camouflage) |
-| ---------------------------------- | --------------------- | ----------------------------- | ---------------------- | ---------------------- |
-| 8,4 o (`k = 1,0`, classique) | 86,8 % | 86,8 % | 86,8 % | **100 %** |
-| **~12,5 o (`k ≈ 1,5`, seuil)** | 85,1 % | 51,2 % | **49,8 %** | 50,0 % |
-| 16,7 o (`k = 2,0`) | 85,1 % | 44,9 % | 39,8 % | 23,1 % |
-| 29,3 o (`k = 3,5`) | 85,0 % | 45,8 % | 30,2 % | **3,8 %** |
-| 38,5 o (`ftp-patator-stealth` réel) | — | — | **20,6 %** | **0 %** |
+| `Packet Length Mean` (facteur $k$) | `P(ATTACK)` 1 feature | `P(ATTACK)` bloc tailles | Détection (bloc tailles) |
+| ---------------------------------- | --------------------- | ------------------------ | ------------------------ |
+| 8,4 o (`k = 1,00`, classique) | 85,3 % | 85,3 % | **100 %** |
+| **~10,2 o (`k ≈ 1,22`, seuil)** | 83,8 % | **50,0 %** | ~65 % |
+| 10,9 o (`k = 1,30`) | 82,0 % | 42,1 % | 3,8 % |
+| **11,7 o (`k = 1,40`)** | 81,2 % | 34,4 % | **0 %** |
+| 16,7 o (`k = 2,00`) | 77,5 % | 16,8 % | **0 %** |
+| 38,5 o (`ftp-patator-stealth` réel) | — | **8,6 %** | **0 %** |
 
 **Lecture.**
-* **Redondance 1D :** modifier `Packet Length Mean` seul laisse `P(ATTACK) ≥ 85 %` (détection **100 %**).
-* **Bloc tailles seul (19 features) :** franchit `50 %` dès **`~13 o`**, mais plafonne autour de `~45 %` (`~38 %` détection) tant que le nombre de paquets reste celui d'un flux court.
-* **Camouflage réaliste (tailles + trames/en-têtes) :** bascule nette à **`~12,5 o`** (`×1,5`) et chute à **`3,8 %`** dès `~29 o` (`×3,5`), confirmé par le profil réel `ftp-patator-stealth` (`38,5 o` → **0 %**, juste sous la médiane bénigne à `42,1 o`).
+* **Redondance 1D :** modifier `Packet Length Mean` seul laisse `P(ATTACK) ≥ 77,5 %` (détection **100 %**).
+* **Bloc tailles (20 features) :** bascule nette autour de **`~10,2 o`** (`×1,22`) et chute monotone jusqu'à **`0 %`** de détection dès **`11,7 o`** (`×1,40`).
+* **Validation lab :** le profil réel `ftp-patator-stealth` (`38,5 o`, juste sous la médiane bénigne à `42,1 o`) donne `P(ATTACK) = 8,6 %` et **0 %** de détection (0 % de faux positif sur `BENIGN`, `P = 0,9 %`).
+
+**Méthode de variation des blocs (72 features au total).**
+* **1 feature seule :** seule `Packet Length Mean` est multipliée par $k$ ; les 71 autres features restent figées.
+* **Bloc tailles (20 features) :** mise à l'échelle homogène par un même facteur $k$ (comme si chaque paquet du flux devenait $k$ fois plus gros, à nombre de paquets et timings constants) :
+  * **19 features linéaires ($\times k$) :** volumes totaux (`Total Length of Fwd/Bwd Packet`, `Subflow Fwd/Bwd Bytes`), statistiques de taille (`Fwd/Bwd/Packet Length Min/Max/Mean/Std`, `Average Packet Size`, `Fwd/Bwd Segment Size Avg`) et débit en octets à durée fixe (`Flow Bytes/s`).
+  * **1 feature quadratique ($\times k^2$) :** `Packet Length Variance`, car $\text{Var}(kX) = k^2\,\text{Var}(X)$.
+* **Features figées (52) :** nombre de paquets, IAT, durée, `Packets/s`, drapeaux TCP, tailles d'en-têtes.
+* **Pertinence de l'approximation :** même si un grossissement uniforme par $k$ est plus simple que le camouflage réel (qui ajoute aussi des commandes `NOOP`/`HELP`/`FEAT`), ce choix reste cohérent : la courbe rouge du taux de détection (`%` de flux au-dessus de 50 %) croise les 50 % exactement au même seuil (`~10,2 o`) que la probabilité moyenne `P(ATTACK)` du bloc (violette) — preuve que les 26 flux basculent ensemble de façon homogène, et non par un simple effet de moyenne — et le point réel `ftp-patator-stealth` (`38,5 o → P = 8,6 %`, `0 %`) retombe directement sur la courbe (`~7 %`).
 
 Balayage reproductible : [`code/recherche/sweep_taille_ftp.py`](../../code/recherche/sweep_taille_ftp.py) (`resultats_taille_ftp.csv`, `evolution_taille_ftp.png` / `.pdf`).
 

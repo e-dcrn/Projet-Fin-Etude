@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="910" height="470" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5">
 <rect width="910" height="470" fill="#ffffff"/>
 <text x="62" y="26" font-size="16" font-weight="700" fill="#1f2328">Force brute FTP : sensibilité de la détection à la taille des paquets</text>
-<text x="62" y="44" font-size="12" fill="#57606a">1 feature (Packet Length Mean) vs bloc tailles (19 features) vs camouflage réaliste (tailles + trames).</text>
+<text x="62" y="44" font-size="12" fill="#57606a">Modèle FTP seul (BENIGN + ftp-patator) : 1 feature (Packet Length Mean) vs bloc tailles (20 features).</text>
 <line x1="62" y1="412.0" x2="675" y2="412.0" stroke="#e2e5ea"/>
 <text x="54" y="416.0" text-anchor="end" font-size="11" fill="#57606a">0 %</text>
 <line x1="62" y1="341.2" x2="675" y2="341.2" stroke="#e2e5ea"/>
@@ -14,92 +14,88 @@
 <text x="54" y="132.8" text-anchor="end" font-size="11" fill="#57606a">80 %</text>
 <line x1="62" y1="58.0" x2="675" y2="58.0" stroke="#e2e5ea"/>
 <text x="54" y="62.0" text-anchor="end" font-size="11" fill="#57606a">100 %</text>
-<line x1="94.8" y1="58" x2="94.8" y2="412" stroke="#e2e5ea"/>
-<text x="94.8" y="432" text-anchor="middle" font-size="11" fill="#57606a">5 o</text>
-<line x1="196.6" y1="58" x2="196.6" y2="412" stroke="#e2e5ea"/>
-<text x="196.6" y="432" text-anchor="middle" font-size="11" fill="#57606a">10 o</text>
-<line x1="298.3" y1="58" x2="298.3" y2="412" stroke="#e2e5ea"/>
-<text x="298.3" y="432" text-anchor="middle" font-size="11" fill="#57606a">20 o</text>
-<line x1="432.9" y1="58" x2="432.9" y2="412" stroke="#e2e5ea"/>
-<text x="432.9" y="432" text-anchor="middle" font-size="11" fill="#57606a">50 o</text>
-<line x1="534.7" y1="58" x2="534.7" y2="412" stroke="#e2e5ea"/>
-<text x="534.7" y="432" text-anchor="middle" font-size="11" fill="#57606a">100 o</text>
-<line x1="636.5" y1="58" x2="636.5" y2="412" stroke="#e2e5ea"/>
-<text x="636.5" y="432" text-anchor="middle" font-size="11" fill="#57606a">200 o</text>
+<line x1="71.4" y1="58" x2="71.4" y2="412" stroke="#e2e5ea"/>
+<text x="71.4" y="432" text-anchor="middle" font-size="11" fill="#57606a">7 o</text>
+<line x1="145.1" y1="58" x2="145.1" y2="412" stroke="#e2e5ea"/>
+<text x="145.1" y="432" text-anchor="middle" font-size="11" fill="#57606a">10 o</text>
+<line x1="288.3" y1="58" x2="288.3" y2="412" stroke="#e2e5ea"/>
+<text x="288.3" y="432" text-anchor="middle" font-size="11" fill="#57606a">20 o</text>
+<line x1="431.5" y1="58" x2="431.5" y2="412" stroke="#e2e5ea"/>
+<text x="431.5" y="432" text-anchor="middle" font-size="11" fill="#57606a">40 o</text>
+<line x1="574.7" y1="58" x2="574.7" y2="412" stroke="#e2e5ea"/>
+<text x="574.7" y="432" text-anchor="middle" font-size="11" fill="#57606a">80 o</text>
+<line x1="658.5" y1="58" x2="658.5" y2="412" stroke="#e2e5ea"/>
+<text x="658.5" y="432" text-anchor="middle" font-size="11" fill="#57606a">120 o</text>
 <text x="368" y="456" text-anchor="middle" font-size="12" fill="#1f2328">Packet Length Mean (octets, échelle logarithmique)</text>
 <line x1="62" y1="235.0" x2="675" y2="235.0" stroke="#8c959f" stroke-dasharray="5 4" stroke-width="1.4"/>
-<line x1="170.4" y1="58" x2="170.4" y2="412" stroke="#666666" stroke-dasharray="3 3" stroke-width="1.3"/>
-<text x="165.4" y="402" text-anchor="end" font-size="10.5" font-weight="600" fill="#666666">Classique (8,4 o)</text>
-<line x1="229.3" y1="58" x2="229.3" y2="412" stroke="#CF222E" stroke-dasharray="3 3" stroke-width="1.3"/>
-<text x="234.3" y="402" text-anchor="start" font-size="10.5" font-weight="600" fill="#CF222E">Seuil ~12,5 o</text>
-<line x1="407.5" y1="58" x2="407.5" y2="412" stroke="#1a7f37" stroke-dasharray="3 3" stroke-width="1.3"/>
-<text x="412.5" y="402" text-anchor="start" font-size="10.5" font-weight="600" fill="#1a7f37">Bénin (42,1 o)</text>
-<polyline points="68.6,58.0 88.0,58.0 107.4,58.0 126.7,58.0 146.1,58.0 165.5,58.0 170.3,58.0 184.9,58.0 197.1,98.9 204.3,112.4 214.4,139.7 223.7,194.1 229.9,235.0 243.1,262.2 252.5,289.4 262.5,289.4 272.1,330.3 281.9,330.3 301.3,330.3 304.9,330.3 320.7,330.3 331.7,303.1 340.1,398.4 354.3,398.4 359.5,398.4 373.9,398.4 378.9,398.4 398.3,398.4 406.7,398.4 417.7,398.4 433.5,398.4 437.1,398.4 456.5,398.4 475.7,398.4 475.9,398.4 495.2,398.4 508.5,398.4 514.6,398.4 534.0,398.4 553.4,398.4 568.0,398.4 572.8,398.4 592.2,398.4 610.3,398.4 611.6,398.4 631.0,398.4 650.4,398.4 669.8,398.4" fill="none" stroke="#CF222E" stroke-width="2.4"/>
-<circle cx="68.6" cy="58.0" r="2" fill="#CF222E"/>
-<circle cx="88.0" cy="58.0" r="2" fill="#CF222E"/>
+<line x1="108.3" y1="58" x2="108.3" y2="412" stroke="#666666" stroke-dasharray="3 3" stroke-width="1.3"/>
+<line x1="149.1" y1="58" x2="149.1" y2="412" stroke="#CF222E" stroke-dasharray="3 3" stroke-width="1.3"/>
+<text x="154.1" y="402.0" text-anchor="start" font-size="10.5" font-weight="600" fill="#CF222E">Seuil ~10,2 o</text>
+<line x1="441.9" y1="58" x2="441.9" y2="412" stroke="#1a7f37" stroke-dasharray="3 3" stroke-width="1.3"/>
+<text x="446.9" y="362.4" text-anchor="start" font-size="10.5" font-weight="600" fill="#1a7f37">Bénin (42,1 o)</text>
+<polyline points="62.1,58.0 74.6,58.0 84.7,58.0 86.4,58.0 97.6,58.0 107.4,58.0 108.2,58.0 118.3,58.0 127.9,58.0 130.1,58.0 137.1,58.0 145.8,112.4 152.8,248.6 154.3,248.6 162.4,398.4 170.2,398.4 175.5,398.4 177.7,412.0 191.9,412.0 198.2,412.0 217.8,412.0 220.8,412.0 243.5,412.0 251.4,412.0 266.2,412.0 288.9,412.0 311.6,412.0 334.2,412.0 335.2,412.0 356.9,412.0 379.6,412.0 394.6,412.0 402.3,412.0 425.0,412.0 440.7,412.0 447.7,412.0 470.3,412.0 493.0,412.0 515.7,412.0 537.8,412.0 538.4,412.0 561.1,412.0 583.7,412.0 583.9,412.0 606.4,412.0 629.1,412.0 651.8,412.0 674.5,412.0" fill="none" stroke="#CF222E" stroke-width="2.4"/>
+<circle cx="62.1" cy="58.0" r="2" fill="#CF222E"/>
+<circle cx="74.6" cy="58.0" r="2" fill="#CF222E"/>
+<circle cx="84.7" cy="58.0" r="2" fill="#CF222E"/>
+<circle cx="86.4" cy="58.0" r="2" fill="#CF222E"/>
+<circle cx="97.6" cy="58.0" r="2" fill="#CF222E"/>
 <circle cx="107.4" cy="58.0" r="2" fill="#CF222E"/>
-<circle cx="126.7" cy="58.0" r="2" fill="#CF222E"/>
-<circle cx="146.1" cy="58.0" r="2" fill="#CF222E"/>
-<circle cx="165.5" cy="58.0" r="2" fill="#CF222E"/>
-<circle cx="170.3" cy="58.0" r="2" fill="#CF222E"/>
-<circle cx="184.9" cy="58.0" r="2" fill="#CF222E"/>
-<circle cx="197.1" cy="98.9" r="2" fill="#CF222E"/>
-<circle cx="204.3" cy="112.4" r="2" fill="#CF222E"/>
-<circle cx="214.4" cy="139.7" r="2" fill="#CF222E"/>
-<circle cx="223.7" cy="194.1" r="2" fill="#CF222E"/>
-<circle cx="229.9" cy="235.0" r="2" fill="#CF222E"/>
-<circle cx="243.1" cy="262.2" r="2" fill="#CF222E"/>
-<circle cx="252.5" cy="289.4" r="2" fill="#CF222E"/>
-<circle cx="262.5" cy="289.4" r="2" fill="#CF222E"/>
-<circle cx="272.1" cy="330.3" r="2" fill="#CF222E"/>
-<circle cx="281.9" cy="330.3" r="2" fill="#CF222E"/>
-<circle cx="301.3" cy="330.3" r="2" fill="#CF222E"/>
-<circle cx="304.9" cy="330.3" r="2" fill="#CF222E"/>
-<circle cx="320.7" cy="330.3" r="2" fill="#CF222E"/>
-<circle cx="331.7" cy="303.1" r="2" fill="#CF222E"/>
-<circle cx="340.1" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="354.3" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="359.5" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="373.9" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="378.9" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="398.3" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="406.7" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="417.7" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="433.5" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="437.1" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="456.5" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="475.7" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="475.9" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="495.2" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="508.5" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="514.6" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="534.0" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="553.4" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="568.0" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="572.8" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="592.2" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="610.3" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="611.6" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="631.0" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="650.4" cy="398.4" r="2" fill="#CF222E"/>
-<circle cx="669.8" cy="398.4" r="2" fill="#CF222E"/>
-<polyline points="68.6,139.6 88.0,139.6 107.4,128.3 126.7,121.2 146.1,114.4 165.5,103.5 170.3,104.8 184.9,158.4 197.1,195.6 204.3,208.2 214.4,220.7 223.7,228.7 229.9,235.5 243.1,247.5 252.5,255.7 262.5,265.9 272.1,270.9 281.9,277.8 301.3,287.8 304.9,287.0 320.7,290.0 331.7,287.6 340.1,298.4 354.3,305.0 359.5,308.0 373.9,307.1 378.9,307.6 398.3,306.2 406.7,306.5 417.7,305.4 433.5,304.0 437.1,304.3 456.5,307.7 475.7,307.3 475.9,307.3 495.2,307.7 508.5,310.2 514.6,310.0 534.0,313.4 553.4,313.3 568.0,312.5 572.8,312.3 592.2,315.3 610.3,327.3 611.6,327.5 631.0,344.2 650.4,359.7 669.8,362.7" fill="none" stroke="#087E8B" stroke-width="2.2"/>
-<polyline points="68.6,138.9 88.0,137.0 107.4,123.9 126.7,115.5 146.1,111.0 165.5,103.5 170.3,104.8 184.9,155.1 197.1,191.4 204.3,203.4 214.4,216.2 223.7,224.0 229.9,230.8 243.1,242.1 252.5,247.2 262.5,253.1 272.1,253.0 281.9,253.1 301.3,255.1 304.9,254.2 320.7,252.7 331.7,249.2 340.1,250.4 354.3,250.0 359.5,249.2 373.9,247.8 378.9,247.5 398.3,247.8 406.7,248.1 417.7,248.3 433.5,247.1 437.1,247.4 456.5,250.4 475.7,250.0 475.9,250.0 495.2,250.4 508.5,252.8 514.6,253.0 534.0,256.7 553.4,258.5 568.0,259.8 572.8,261.5 592.2,268.0 610.3,286.5 611.6,286.8 631.0,310.8 650.4,331.1 669.8,336.4" fill="none" stroke="#8250DF" stroke-width="2.0"/>
-<polyline points="68.6,105.1 88.0,105.1 107.4,105.3 126.7,105.3 146.1,105.1 165.5,104.8 170.3,104.8 184.9,108.0 197.1,108.9 204.3,109.2 214.4,109.8 223.7,110.0 229.9,110.1 243.1,110.3 252.5,110.4 262.5,110.7 272.1,110.7 281.9,110.7 301.3,110.7 304.9,110.7 320.7,110.8 331.7,110.8 340.1,111.0 354.3,111.0 359.5,111.0 373.9,111.0 378.9,111.0 398.3,111.0 406.7,111.0 417.7,111.0 433.5,111.0 437.1,111.0 456.5,111.0 475.7,111.0 475.9,111.0 495.2,111.0 508.5,111.0 514.6,111.0 534.0,111.0 553.4,111.0 568.0,111.0 572.8,111.1 592.2,114.6 610.3,126.1 611.6,127.6 631.0,150.7 650.4,166.3 669.8,167.9" fill="none" stroke="#BC4C00" stroke-width="1.8" stroke-dasharray="5 3"/>
-<polygon points="170.4,53.5 174.9,58.0 170.4,62.5 165.9,58.0" fill="#1f2328"/>
-<text x="178.4" y="72.0" font-size="10.5" font-weight="600" fill="#1f2328">ftp classique (100 %)</text>
-<polygon points="394.4,407.5 398.9,412.0 394.4,416.5 389.9,412.0" fill="#1f2328"/>
-<text x="346.4" y="402.0" font-size="10.5" font-weight="600" fill="#1f2328">ftp furtif (0 %)</text>
+<circle cx="108.2" cy="58.0" r="2" fill="#CF222E"/>
+<circle cx="118.3" cy="58.0" r="2" fill="#CF222E"/>
+<circle cx="127.9" cy="58.0" r="2" fill="#CF222E"/>
+<circle cx="130.1" cy="58.0" r="2" fill="#CF222E"/>
+<circle cx="137.1" cy="58.0" r="2" fill="#CF222E"/>
+<circle cx="145.8" cy="112.4" r="2" fill="#CF222E"/>
+<circle cx="152.8" cy="248.6" r="2" fill="#CF222E"/>
+<circle cx="154.3" cy="248.6" r="2" fill="#CF222E"/>
+<circle cx="162.4" cy="398.4" r="2" fill="#CF222E"/>
+<circle cx="170.2" cy="398.4" r="2" fill="#CF222E"/>
+<circle cx="175.5" cy="398.4" r="2" fill="#CF222E"/>
+<circle cx="177.7" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="191.9" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="198.2" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="217.8" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="220.8" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="243.5" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="251.4" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="266.2" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="288.9" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="311.6" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="334.2" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="335.2" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="356.9" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="379.6" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="394.6" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="402.3" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="425.0" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="440.7" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="447.7" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="470.3" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="493.0" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="515.7" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="537.8" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="538.4" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="561.1" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="583.7" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="583.9" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="606.4" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="629.1" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="651.8" cy="412.0" r="2" fill="#CF222E"/>
+<circle cx="674.5" cy="412.0" r="2" fill="#CF222E"/>
+<polyline points="62.1,123.1 74.6,117.8 84.7,113.0 86.4,112.2 97.6,110.4 107.4,110.0 108.2,110.0 118.3,118.6 127.9,146.6 130.1,157.8 137.1,173.9 145.8,220.6 152.8,248.3 154.3,249.4 162.4,262.9 170.2,275.3 175.5,288.2 177.7,290.2 191.9,311.1 198.2,317.4 217.8,332.5 220.8,332.9 243.5,348.7 251.4,352.5 266.2,359.7 288.9,365.3 311.6,367.6 334.2,369.2 335.2,369.2 356.9,372.0 379.6,375.1 394.6,379.3 402.3,381.5 425.0,385.0 440.7,387.9 447.7,389.4 470.3,389.9 493.0,390.2 515.7,393.0 537.8,394.6 538.4,394.6 561.1,394.7 583.7,394.7 583.9,394.7 606.4,394.7 629.1,394.7 651.8,394.7 674.5,394.7" fill="none" stroke="#8250DF" stroke-width="2.1"/>
+<polyline points="62.1,109.9 74.6,109.9 84.7,109.9 86.4,109.9 97.6,110.0 107.4,110.0 108.2,110.0 118.3,111.4 127.9,111.9 130.1,112.1 137.1,112.7 145.8,114.4 152.8,116.4 154.3,116.9 162.4,121.6 170.2,122.7 175.5,123.8 177.7,124.7 191.9,132.9 198.2,133.6 217.8,136.7 220.8,136.7 243.5,137.1 251.4,137.5 266.2,137.5 288.9,137.8 311.6,137.8 334.2,137.8 335.2,137.8 356.9,137.8 379.6,137.8 394.6,137.8 402.3,137.8 425.0,137.8 440.7,137.8 447.7,137.8 470.3,137.8 493.0,137.8 515.7,137.8 537.8,137.8 538.4,137.8 561.1,137.8 583.7,137.8 583.9,137.8 606.4,137.8 629.1,137.8 651.8,137.8 674.5,137.8" fill="none" stroke="#BC4C00" stroke-width="1.8" stroke-dasharray="5 3"/>
+<polygon points="108.3,53.5 112.8,58.0 108.3,62.5 103.8,58.0" fill="#1f2328"/>
+<text x="116.3" y="72.0" font-size="10.5" font-weight="600" fill="#1f2328">ftp classique (8,4 o — 100 %)</text>
+<polygon points="423.5,407.5 428.0,412.0 423.5,416.5 419.0,412.0" fill="#1f2328"/>
+<text x="375.5" y="402.0" font-size="10.5" font-weight="600" fill="#1f2328">ftp furtif (0 %)</text>
 <line x1="685" y1="68" x2="703" y2="68" stroke="#CF222E" stroke-width="2.5"/>
-<text x="709" y="72" font-size="10.5" fill="#1f2328">Détection (camouflage)</text>
-<line x1="685" y1="89" x2="703" y2="89" stroke="#087E8B" stroke-width="2.5"/>
-<text x="709" y="93" font-size="10.5" fill="#1f2328">P(ATTACK) camouflage</text>
-<line x1="685" y1="110" x2="703" y2="110" stroke="#8250DF" stroke-width="2.5"/>
-<text x="709" y="114" font-size="10.5" fill="#1f2328">P(ATTACK) bloc tailles seul</text>
-<line x1="685" y1="131" x2="703" y2="131" stroke="#BC4C00" stroke-width="2.5" stroke-dasharray="5 3"/>
-<text x="709" y="135" font-size="10.5" fill="#1f2328">P(ATTACK) 1 feature seule</text>
-<line x1="685" y1="152" x2="703" y2="152" stroke="#8c959f" stroke-width="2.5" stroke-dasharray="5 4"/>
-<text x="709" y="156" font-size="10.5" fill="#1f2328">Seuil RF (50 %)</text>
-<polygon points="694,169 698,173 694,177 690,173" fill="#1f2328"/>
-<text x="709" y="177" font-size="10.5" fill="#1f2328">Profils réels du lab (dét.)</text>
+<text x="709" y="72" font-size="10.5" fill="#1f2328">Détection (bloc tailles)</text>
+<line x1="685" y1="89" x2="703" y2="89" stroke="#8250DF" stroke-width="2.5"/>
+<text x="709" y="93" font-size="10.5" fill="#1f2328">P(ATTACK) bloc tailles (20 feat.)</text>
+<line x1="685" y1="110" x2="703" y2="110" stroke="#BC4C00" stroke-width="2.5" stroke-dasharray="5 3"/>
+<text x="709" y="114" font-size="10.5" fill="#1f2328">P(ATTACK) 1 feature seule</text>
+<line x1="685" y1="131" x2="703" y2="131" stroke="#8c959f" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="709" y="135" font-size="10.5" fill="#1f2328">Seuil RF (50 %)</text>
+<polygon points="694,148 698,152 694,156 690,152" fill="#1f2328"/>
+<text x="709" y="156" font-size="10.5" fill="#1f2328">Profils réels du lab (dét.)</text>
 </svg>

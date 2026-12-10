@@ -43,6 +43,17 @@ pour un vrai C2).
 des intervalles. C'est la version « au temps » de la leçon FTP, obtenue **sans toucher au contenu des paquets**.
 Variantes dans `backend/app/traffic.py` : `http-beacon-jitter`, `http-beacon-fast`, `http-beacon-stealth`.
 
+## Méthode des études de sensibilité : variation par blocs
+
+Les trois études ci-dessous (IAT, Débit, carte 2D) portent sur le même modèle Random Forest à **70 features** (`beacon-train`, 100 arbres) évalué sur les 17 flux `http-beacon` jamais vus de `beacon-test`. À chaque étape, les colonnes d'un bloc sont toutes mises à l'échelle par **un même facteur multiplicatif $k$** :
+
+* **1 feature seule :** une seule colonne (`Bwd IAT Std` ou `Bwd Packets/s`) est multipliée par $k$ ; les 69 autres restent figées.
+* **Bloc IAT (14 features `*IAT*`, $\times k$) :** `Flow IAT Mean/Std/Max/Min`, `Fwd IAT Total/Mean/Std/Max/Min` et `Bwd IAT Total/Mean/Std/Max/Min`. Multiplier l'ensemble par $k$ revient à dilater ou comprimer uniformément l'horloge du flux (moyenne, écart-type, min, max et somme sont tous homogènes de degré 1 en temps).
+* **Bloc Débit (4 features `/s`, $\times k$) :** `Flow Bytes/s`, `Flow Packets/s`, `Fwd Packets/s` et `Bwd Packets/s`. À tailles de paquets constantes, accélérer le rythme d'un facteur $k$ multiplie aussi bien les paquets/s que les octets/s par $k$.
+* **Couplage physique réel :** un débit étant l'inverse d'un temps entre paquets, les deux blocs varient en sens inverse ($\text{IAT} \times k$ et $\text{Débit} / k$ pour le balayage IAT ; $\text{Débit} \times k$ et $\text{IAT} / k$ pour le balayage Débit). Sur la carte 2D, les deux facteurs ($k_{\text{débit}}$, $k_{\text{IAT}}$) varient indépendamment sur une grille $35 \times 35$ (la diagonale réelle correspond à $k_{\text{débit}} \cdot k_{\text{IAT}} = 1$).
+* **Features figées (52) :** tailles de paquets, nombre de paquets, drapeaux TCP, `Flow Duration`, etc. C'est pourquoi le balayage synthétique ne reproduit pas la coupure de la fenêtre de 5 s côté très lent (`beacon-slow`), mesurée à part sur les captures réelles du lab.
+* **Pertinence de l'approximation :** sur les deux balayages (IAT et Débit), la courbe rouge du taux de détection croise les 50 % au même seuil (`~101 ms` / `~10,2 pkt/s`) que la probabilité moyenne `P(ATTACK)` couplée — preuve que les 17 balises de test basculent ensemble de manière homogène — et les profils réellement capturés dans le lab (`fast`, `burst`, `jitter`) se placent directement sur la courbe.
+
 ## Étude de sensibilité : IAT (seuils de détection)
 
 ![Sensibilité de la détection à l'IAT](sensibilite_iat.svg)

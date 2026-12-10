@@ -12,13 +12,7 @@
 \usetikzlibrary{babel,positioning,arrows.meta}
 
 % Réunion d'avancement du 16 décembre 2026.
-% Continuité directe de slides_8_dec.tex :
-%   1. Représentation des seuils du Random Forest sur les histogrammes (MLNIDS-46)
-%   2. Études approfondies sur l'évasion 2 — balise C2 : IAT, Débit, carte 2D et fenêtre 5 s (MLNIDS-43)
-% Sources locales :
-%   ../../docs/seuils_random_forest/README.md, 01_pdp_ice.pdf, 04_comparaison.pdf ;
-%   ../../code/recherche/evolution_iat.pdf, evolution_debit.pdf, heatmap_debit_iat.pdf ;
-%   ../../docs/02_balise_c2/README.md.
+% Continuité directe de slides_8_dec.tex.
 \definecolor{projectblue}{HTML}{17365D}
 \definecolor{projectteal}{HTML}{087E8B}
 \definecolor{benin}{HTML}{BFDCC6}
@@ -56,7 +50,7 @@
 \newcommand{\espacement}{\setlength{\itemsep}{.7em}}
 
 \title[Démonstrateur ML-NIDS]{Démonstrateur d'attaques contre un ML-NIDS}
-\subtitle{Seuils du Random Forest et étude approfondie de la balise C2}
+\subtitle{Seuils du Random Forest et étude approfondie des évasions}
 \author{Projet VAP SSR 2026--2027}
 \institute{Réunion avec Grégory Blanc}
 \date{16 décembre 2026}
@@ -68,16 +62,26 @@
 \end{frame}
 
 \begin{frame}{Depuis la réunion du 8 décembre}
-  \begin{enumerate}\espacement
-    \item \textbf{Visualisation des seuils du Random Forest (\texttt{MLNIDS-46})}
+  \begin{enumerate}\setlength{\itemsep}{.35em}
+    \item \textbf{Seuils du Random Forest sur les histogrammes}
       \begin{itemize}
-        \item Expliquer la décision du modèle sur les histogrammes, notamment en \textbf{zone vide}.
-        \item Comparaison de 3 approches et intégration des courbes \textcolor{pdpblue}{\textbf{PDP}} (Modèle) et \textcolor{icepurple}{\textbf{ICE}} (Détection).
+        \item Comparaison de 3 solutions et ajout des courbes \textcolor{pdpblue}{\textbf{PDP}} (vue Modèle) et \textcolor{icepurple}{\textbf{ICE}} (vue Détection).
       \end{itemize}
-    \item \textbf{Étude approfondie de l'évasion 2 : balise C2 (\texttt{MLNIDS-43})}
+    \item \textbf{Évasion 1 — Force brute FTP}
       \begin{itemize}
-        \item Balayages quantitatifs de l'\textbf{IAT}, du \textbf{Débit}, et \textbf{carte 2D conjointe Débit $\times$ IAT}.
-        \item Mesure de la limite d'écart entre paquets due à la \textbf{fenêtre de capture de 5 s} (\texttt{beacon-slow}).
+        \item Mesure du seuil d'évasion selon la \textbf{taille des paquets}.
+      \end{itemize}
+    \item \textbf{Évasion 2 — Balise C2}
+      \begin{itemize}
+        \item Seuils en \textbf{IAT}, en \textbf{Débit}, \textbf{carte 2D Débit $\times$ IAT} et effet de la \textbf{fenêtre de 5 s}.
+      \end{itemize}
+    \item \textbf{Empoisonnement \& backdoors}
+      \begin{itemize}
+        \item Ce qui se fait dans la recherche et ce qui s'applique à \textbf{notre modèle}.
+      \end{itemize}
+    \item \textbf{Nouveaux modèles pour la transférabilité}
+      \begin{itemize}
+        \item Choix du \textbf{MLP} (supervisé) et adaptation de \textbf{KitNET} (non supervisé) sur nos flux.
       \end{itemize}
   \end{enumerate}
 \end{frame}
@@ -89,11 +93,11 @@
   \vfill
   {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Représenter les seuils du Random Forest\par}
   \vspace{.8em}
-  {\large Lire la frontière de décision sur les histogrammes, même en zone vide\par}
+  {\large Voir où le modèle bascule sur les histogrammes, même en zone vide\par}
   \vfill
 \end{frame}
 
-\begin{frame}{Le problème et les 3 approches comparées}
+\begin{frame}{Le problème et les 3 options comparées}
   \centering
   \includegraphics[width=.80\linewidth]{../../docs/seuils_random_forest/04_comparaison.pdf}
   \vspace{.2em}
@@ -102,15 +106,15 @@
   \renewcommand{\arraystretch}{1.1}
   \begin{tabularx}{\linewidth}{@{}l X l@{}}
     \toprule
-    \textbf{Option} & \textbf{Principe et limite} & \textbf{Verdict} \\
+    \textbf{Option} & \textbf{Idée et limite} & \textbf{Choix} \\
     \midrule
-    \textbf{C. Decision Stump} & 1 seul seuil binaire (\texttt{max\_depth=1}) : faux dès que la feature est non-monotone. & \textcolor{detred}{\ding{55} Écartée} \\
-    \textbf{B. Seuils des arbres} & Distribution pondérée des \texttt{tree.threshold} : montre \emph{où} ça coupe, pas \emph{dans quel sens}. & \textcolor{cattiming}{$\sim$ Diagnostic} \\
+    \textbf{C. Seuil unique (Stump)} & Une seule coupure : faux dès qu'il y a des attaques des deux côtés du bénin. & \textcolor{detred}{\ding{55} Écartée} \\
+    \textbf{B. Seuils des arbres} & Montre \emph{où} les arbres coupent, mais pas \emph{de quel côté} c'est malveillant. & \textcolor{cattiming}{$\sim$ Débogage} \\
     \rowcolor{benin!30}
-    \textbf{A. Courbes PDP / ICE} & Trace \texttt{P(ATTACK)} réel du Random Forest : gère non-monotonie, zones vides et interactions. & \textcolor{evadgreen}{\ding{51} \textbf{Retenue}} \\
+    \textbf{A. Courbes PDP / ICE} & Trace le vrai \texttt{P(ATTACK)} du Random Forest : fidèle, même en zone vide. & \textcolor{evadgreen}{\ding{51} \textbf{Retenue}} \\
     \bottomrule
   \end{tabularx}
-  \note{Benchmark complet sur un RandomForest 100 arbres (Flow IAT Mean non-monotone avec zone vide 12 k -- 800 k µs) : docs/seuils\_random\_forest/README.md. On ne peut pas moyenner les seuils des arbres car chaque nœud dépend de ses ancêtres.}
+  \note{Benchmark sur un RandomForest 100 arbres (Flow IAT Mean non-monotone avec zone vide 12 k -- 800 k µs) : docs/seuils\_random\_forest/README.md.}
 \end{frame}
 
 \begin{frame}{Solution retenue : PDP (vue Modèle) et ICE (vue Détection)}
@@ -120,22 +124,52 @@
 
   \begin{columns}[T,onlytextwidth]
     \begin{column}{.48\linewidth}
-      \begin{block}{\textcolor{white}{PDP — Rapport modèle (\texttt{ModelDialog})}}
+      \begin{block}{\textcolor{white}{PDP — Vue Modèle}}
         \scriptsize
-        Moyenne de \texttt{P(ATTACK)} sur 100 flux d'entraînement en faisant glisser la feature. Précalculé à l'entraînement (\texttt{meta.json}).
+        Score moyen \texttt{P(ATTACK)} sur 100 flux d'entraînement quand on fait varier la feature. Calculé une fois à l'entraînement.
       \end{block}
     \end{column}
     \hfill
     \begin{column}{.48\linewidth}
-      \begin{block}{\textcolor{white}{ICE — Verdict (\texttt{DetectionPanel})}}
+      \begin{block}{\textcolor{white}{ICE — Vue Détection}}
         \scriptsize
-        \texttt{P(ATTACK)} exact pour \textbf{ce flux précis} (69 autres features figées). Calculé à la demande (\texttt{/ice}) avec cache client.
+        Score \texttt{P(ATTACK)} exact pour \textbf{ce flux précis} (autres features figées). Calculé à la demande quand on clique sur un événement.
       \end{block}
     \end{column}
   \end{columns}
   \vspace{.2em}
-  {\scriptsize\color{codecomment} Constat immédiat dans le lab (70 features corrélées) : bouger 1 seule feature franchit rarement 50\,\% sur un modèle sain — à l'inverse d'une porte dérobée (\texttt{Fwd URG Flags}).}
-  \note{Implémentation minimale côté backend (~36 lignes : fonction mutualisée attack\_curve dans training.py + endpoint GET /api/lab/detection/events/{id}/ice). Côté front : cache par session et préchargement au survol pour éviter tout saut visuel.}
+  {\scriptsize\color{codecomment} Ce qu'on voit dans le lab : avec 70 features corrélées, changer une seule feature fait rarement basculer un modèle sain — contrairement à une porte dérobée (\texttt{Fwd URG Flags}).}
+  \note{Implémentation légère côté backend (~36 lignes : fonction mutualisée attack\_curve dans training.py + endpoint GET /api/lab/detection/events/{id}/ice). Cache côté front pour éviter tout rechargement.}
+\end{frame}
+
+% ============================================================== étude force brute FTP
+
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Étude approfondie : force brute FTP\par}
+  \vspace{.8em}
+  {\large Seuil d'évasion selon la taille des paquets\par}
+  \vfill
+\end{frame}
+
+\begin{frame}{Évasion 1 (force brute FTP) : effet de la taille des paquets}
+  \begin{columns}[c]
+    \begin{column}{.63\linewidth}
+      \centering
+      \includegraphics[width=\linewidth]{../../code/recherche/evolution_taille_ftp.pdf}
+    \end{column}
+    \begin{column}{.35\linewidth}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{.60em}
+        \item Modèle dédié \textbf{FTP seul} (\texttt{BENIGN + ftp-patator}) : le bloc \textbf{tailles de paquets} (20 features) pèse \textbf{63,4\,\%}.
+        \item \textcolor{cattiming}{\textbf{1 feature seule}} (\texttt{Packet Length Mean}) : ne suffit pas ($\ge 77\,\%$, \textbf{100\,\%} détectée).
+        \item \textcolor{detred}{\textbf{Bloc tailles (20 features)}} : bascule nette à \textbf{$\sim$10,2 o} ($\times 1{,}22$), puis chute à \textbf{0\,\%} dès \textbf{11,7 o}.
+        \item Confirmé par le flux furtif réel du lab (\texttt{ftp-patator-stealth}, 38,5 o $\Rightarrow$ \textbf{0\,\%}).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{Source : code/recherche/sweep\_taille\_ftp.py -> resultats\_taille\_ftp.csv, docs/01\_force\_brute/README.md. Modèle dédié BENIGN + ftp-patator (20261122-125324 : 346 bénins, 51 ftp-patator), test 20261123-114859 (classique 8,4 o, furtif 38,5 o, bénin 42,1 o).}
 \end{frame}
 
 % ============================================================== études balise C2
@@ -145,42 +179,42 @@
   \vfill
   {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Étude approfondie : balise C2\par}
   \vspace{.8em}
-  {\large Seuils de détection en IAT, Débit, carte 2D et limite de la fenêtre 5 s\par}
+  {\large Seuils en IAT, Débit, carte 2D et effet de la fenêtre de 5 s\par}
   \vfill
 \end{frame}
 
-\begin{frame}{Méthodologie : 1 feature vs bloc vs couplage réel}
+\begin{frame}{Comment on a testé la balise C2}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{.50\linewidth}
-      \textbf{Modèle et données.}
+      \textbf{Modèle et flux de test.}
       \begin{itemize}\setlength{\itemsep}{.45em}
-        \item Random Forest (100 arbres, 70 features) entraîné sur \texttt{beacon-train} (569 bénins, 18 \texttt{http-beacon}).
-        \item Évalué sur les \textbf{17 flux \texttt{http-beacon} jamais vus} de \texttt{beacon-test} (référence : \texttt{166,7 ms}, \texttt{6,2 pkt/s}, détection \textbf{100\,\%}).
-        \item Validé face aux \textbf{profils réels} capturés dans le lab (\texttt{beacon-timing-sweep}).
+        \item Random Forest (100 arbres, 70 features) entraîné sur \texttt{beacon-train} (569 bénins, 18 balises).
+        \item Testé sur \textbf{17 balises jamais vues} (référence : \texttt{166,7 ms}, \texttt{6,2 pkt/s}, \textbf{100\,\%} détectées).
+        \item Comparé aux \textbf{profils réels} capturés dans le lab.
       \end{itemize}
     \end{column}
     \hfill
     \begin{column}{.46\linewidth}
-      \begin{block}{Deux blocs dominent (~70\,\% du modèle)}
+      \begin{block}{Deux blocs pèsent ~70\,\% du modèle}
         \footnotesize
         \begin{itemize}\setlength{\itemsep}{.35em}
-          \item \textcolor{cattiming}{\textbf{Bloc IAT}} : 14 features \texttt{*IAT*} ($\sim$36\,\% ; $\sim$39\,\% avec \texttt{Flow Duration}).
-          \item \textcolor{catrate}{\textbf{Bloc Débit}} : 4 features \texttt{*/s} ($\sim$34\,\%).
+          \item \textcolor{cattiming}{\textbf{IAT}} : 14 features ($\sim$36\,\% ; $\sim$39\,\% avec la durée).
+          \item \textcolor{catrate}{\textbf{Débit}} : 4 features \texttt{/s} ($\sim$34\,\%).
         \end{itemize}
       \end{block}
       \vspace{.35em}
-      \textbf{3 régimes testés sur chaque axe :}
+      \textbf{3 cas comparés sur chaque courbe :}
       \begin{enumerate}\footnotesize\setlength{\itemsep}{.25em}
-        \item \textbf{1 feature seule} (redondance) ;
-        \item \textbf{Bloc complet seul} (l'autre bloc figé) ;
-        \item \textbf{Couplage physique réel} ($\text{IAT}\times k$ et $\text{Débit}/k$).
+        \item \textbf{1 feature seule} ;
+        \item \textbf{Tout le bloc seul} (l'autre reste figé) ;
+        \item \textbf{Couplage réel} ($\text{IAT}\times k$ et $\text{Débit}/k$).
       \end{enumerate}
     \end{column}
   \end{columns}
   \note{Scripts autonomes dans code/recherche/ (sweep\_iat.py, sweep\_debit.py, sweep\_heatmap\_c2.py) qui importent app.training sans modifier le backend.}
 \end{frame}
 
-\begin{frame}{Sensibilité à l'IAT : seuil critique à $\sim$101 ms}
+\begin{frame}{Sensibilité à l'IAT : seuil autour de 101 ms}
   \begin{columns}[c]
     \begin{column}{.63\linewidth}
       \centering
@@ -189,17 +223,17 @@
     \begin{column}{.35\linewidth}
       \footnotesize
       \begin{itemize}\setlength{\itemsep}{.65em}
-        \item \textcolor{cattiming}{\textbf{1 feature seule}} (\texttt{Bwd IAT Std}) : plancher à \textbf{90,9\,\%}.
-        \item \textcolor{catflag}{\textbf{Bloc IAT seul}} (14 features, débit figé) : plancher à \textbf{58,4\,\%} — ne passe \textbf{jamais} sous 50\,\%.
-        \item \textcolor{detred}{\textbf{Couplage réel IAT + Débit}} : bascule franche à \textbf{\texttt{Flow IAT Mean} $\approx$ 101 ms} ($k \approx 0{,}60$, intervalle $\sim$0,6 s) $\Rightarrow$ \textbf{0\,\%} détectée dès $\le$ 83 ms.
-        \item Les profils réels du lab (\texttt{fast}, \texttt{burst}, \texttt{jitter 99\,\%}) confirment la courbe.
+        \item \textcolor{cattiming}{\textbf{1 feature seule}} (\texttt{Bwd IAT Std}) : reste à \textbf{90,9\,\%}.
+        \item \textcolor{catflag}{\textbf{Bloc IAT seul}} (débit figé) : descend à \textbf{58,4\,\%}, mais ne passe \textbf{jamais} sous 50\,\%.
+        \item \textcolor{detred}{\textbf{Couplage réel IAT + Débit}} : bascule à \textbf{$\sim$101 ms} (intervalle $\sim$0,6 s) $\Rightarrow$ \textbf{0\,\%} détectée dès $\le$ 83 ms.
+        \item Les profils du lab (\texttt{fast}, \texttt{burst}, \texttt{jitter}) collent à la courbe.
       \end{itemize}
     \end{column}
   \end{columns}
   \note{Source : code/recherche/sweep\_iat.py -> resultats\_iat.csv. Balise régulière : 166,7 ms (P = 99,8 \%).}
 \end{frame}
 
-\begin{frame}{Sensibilité au Débit : seuil critique à $\sim$10,2 pkt/s}
+\begin{frame}{Sensibilité au Débit : seuil autour de 10,2 pkt/s}
   \begin{columns}[c]
     \begin{column}{.63\linewidth}
       \centering
@@ -208,16 +242,16 @@
     \begin{column}{.35\linewidth}
       \footnotesize
       \begin{itemize}\setlength{\itemsep}{.65em}
-        \item \textcolor{cattiming}{\textbf{1 feature seule}} (\texttt{Bwd Packets/s}, \#1 à 11,5\,\%) : plancher à \textbf{86,6\,\%}.
-        \item \textcolor{catflag}{\textbf{Bloc Débit seul}} (4 features \texttt{/s}, IAT figé) : plancher à \textbf{58,5\,\%} — ne bascule \textbf{pas seul}.
-        \item \textcolor{detred}{\textbf{Couplage réel Débit + IAT}} : seuil à \textbf{$\sim$10,2 pkt/s ($\sim$480 B/s)} $\Rightarrow$ un facteur \textbf{$\times$1,7 à $\times$2} par rapport à la balise régulière (6,2 pkt/s) suffit pour tomber à \textbf{0\,\%} ($\ge$ 12,5 pkt/s).
+        \item \textcolor{cattiming}{\textbf{1 feature seule}} (\texttt{Bwd Packets/s}) : reste à \textbf{86,6\,\%}.
+        \item \textcolor{catflag}{\textbf{Bloc Débit seul}} (IAT figé) : descend à \textbf{58,5\,\%} — ne suffit \textbf{pas seul}.
+        \item \textcolor{detred}{\textbf{Couplage réel Débit + IAT}} : bascule à \textbf{$\sim$10,2 pkt/s ($\sim$480 B/s)} $\Rightarrow$ doubler le débit (6,2 $\to$ 12,5 pkt/s) suffit pour passer à \textbf{0\,\%}.
       \end{itemize}
     \end{column}
   \end{columns}
   \note{Source : code/recherche/sweep\_debit.py -> resultats\_debit.csv. Profils lab : régulière 6,2 pkt/s (100 \%), jitter 6,8 (100 \%), fast 50,3 (0 \%), burst 87,2 (14,3 \%).}
 \end{frame}
 
-\begin{frame}{Carte 2D : interaction Débit $\times$ IAT}
+\begin{frame}{Carte 2D : Débit et IAT ensemble}
   \begin{columns}[c]
     \begin{column}{.63\linewidth}
       \centering
@@ -226,18 +260,18 @@
     \begin{column}{.35\linewidth}
       \footnotesize
       \begin{itemize}\setlength{\itemsep}{.65em}
-        \item Grille logarithmique $35 \times 35$ : \textbf{vert} = évasion ($< 50\,\%$), \textbf{rouge} = détecté ($> 50\,\%$).
-        \item \textbf{Une seule zone d'évasion} : quadrant bas-droite (\textbf{Débit $\ge$ $\sim$10 pkt/s ET IAT $\le$ $\sim$100 ms}, 35,1\,\% de la carte, min 16,6\,\%).
-        \item Les \textbf{axes isolés} (pointillés) restent bloqués en zone détectée ($\sim$58\,\%).
-        \item La \textbf{diagonale physique} ($\text{Débit}\times\text{IAT}=\text{const}$) traverse la frontière 50\,\% et relie les profils réels du lab.
+        \item \textbf{Vert} = évadée ($< 50\,\%$), \textbf{rouge} = détectée ($> 50\,\%$).
+        \item \textbf{Une seule zone verte} en bas à droite : \textbf{Débit $\ge$ 10 pkt/s ET IAT $\le$ 100 ms} (35\,\% de la carte).
+        \item Bouger sur un \textbf{seul axe} (pointillés) reste en zone rouge ($\sim$58\,\%).
+        \item La \textbf{diagonale réelle} coupe la frontière 50\,\% et passe par les profils du lab.
       \end{itemize}
     \end{column}
   \end{columns}
-  \note{Source : code/recherche/sweep\_heatmap\_c2.py -> resultats\_heatmap\_c2.csv. Visualise immédiatement pourquoi la redondance du Random Forest impose de déplacer les deux blocs ensemble.}
+  \note{Source : code/recherche/sweep\_heatmap\_c2.py -> resultats\_heatmap\_c2.csv. Grille 35 x 35, P(ATTACK) min = 16,6 \%.}
 \end{frame}
 
-\begin{frame}{Limite d'écart entre paquets : effet de la fenêtre de 5 s}
-  \textbf{Question du 8 décembre :} que se passe-t-il si la balise espace ses requêtes au-delà de la fenêtre de capture ?
+\begin{frame}{Limite d'écart entre paquets : l'effet de la fenêtre de 5 s}
+  \textbf{Question du 8 décembre :} que se passe-t-il si la balise attend trop longtemps entre deux requêtes ?
   \vspace{.6em}
 
   \centering
@@ -246,33 +280,146 @@
   \footnotesize
   \begin{tabular}{@{}l c c c c@{}}
     \toprule
-    \textbf{Régime (balise C2)} & \textbf{Flow Duration} & \textbf{Flow IAT Mean} & \textbf{Flow Packets/s} & \textbf{Détection (\texttt{P})} \\
+    \textbf{Profil balise C2} & \textbf{Durée flux} & \textbf{Flow IAT Mean} & \textbf{Flow Packets/s} & \textbf{Détection (\texttt{P})} \\
     \midrule
     Régulière (1 s, 5 req/fenêtre) & 4,0 s & 166,7 ms & 6,2 pkt/s & \textcolor{detred}{\textbf{100\,\%}} (99,9\,\%) \\
-    Extrapolation sans fenêtre ($k=10$) & 4,0 s & 1\,667 ms & 0,6 pkt/s & \textcolor{detred}{\textbf{100\,\%}} (68,6\,\%) \\
+    Sans coupure de fenêtre ($k=10$) & 4,0 s & 1\,667 ms & 0,6 pkt/s & \textcolor{detred}{\textbf{100\,\%}} (68,6\,\%) \\
     \rowcolor{benin!35}
     \textbf{Réel en lab : \texttt{beacon-slow} ($> 5$ s)} & \textbf{0,4 ms} & \textbf{0,10 ms} & \textbf{12\,211 pkt/s} & \textcolor{evadgreen}{\textbf{25\,\%}} (21,6\,\%) \\
     \bottomrule
   \end{tabular}
   \vspace{.8em}
 
-  \begin{block}{La leçon : une seconde voie d'évasion due au fenêtrage}
-    Dès que l'intervalle dépasse la \textbf{fenêtre de 5 s}, il ne tient plus qu'\textbf{une seule requête HTTP} par fenêtre :
-    le flux est fermé/découpé, sa durée s'effondre de 4 s à 0,4 ms et son débit apparent explose en zone bénigne
-    $\Rightarrow$ chute de détection à \textbf{25\,\%}, indépendamment du modèle.
+  \begin{block}{Ce qu'on observe}
+    Au-delà de \textbf{5 s} entre deux requêtes, il ne tient plus qu'\textbf{une seule requête} par fenêtre :
+    le flux est coupé, sa durée tombe de 4 s à 0,4 ms et son débit apparent rejoint le bénin
+    $\Rightarrow$ la détection chute à \textbf{25\,\%}, à cause du fenêtrage.
   \end{block}
-  \note{Mesures issues de beacon-timing-sweep (20261201-212808). Ouvre directement le ticket MLNIDS-35 : faire varier la durée de fenêtre (ex. 2 s / 5 s / 10 s) pour dissocier effet modèle et effet découpage.}
+  \note{Mesures issues de beacon-timing-sweep (20261201-212808).}
+\end{frame}
+
+% ============================================================== recherche empoisonnement
+
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Empoisonnement \& backdoors\par}
+  \vspace{.8em}
+  {\large Ce qui se fait dans la recherche et ce qui s'applique à notre modèle\par}
+  \vfill
+\end{frame}
+
+\begin{frame}{Empoisonnement \& backdoors : état de la recherche}
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\linewidth}{@{}l l X l@{}}
+    \toprule
+    \textbf{Papier} & \textbf{Attaque} & \textbf{Principe} & \textbf{Défense testée} \\
+    \midrule
+    Venkatesan (2021) & Dégradation (SVM) & Faux scans placés près du bénin & \emph{Nested Training} (désaccord) \\
+    Alhussien (2023) & Dégradation (few-shot) & 5\,\% d'une source externe rapprochés du bénin & Données internes fiables \\
+    Das (2025) & Dégradation (SDN) & Changement d'étiquettes ciblé (10\,\%, RF / SVM) & — (contrôleur SDN) \\
+    \rowcolor{capture!35}
+    \textbf{Ma et al. (2025)} & \textbf{Backdoor (dirty-label)} & \textbf{0,1\,\%}, motif sur \textbf{4 features} ($\text{ASR}>97\,\%$) & \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} \\
+    \rowcolor{capture!35}
+    \textbf{Chathoth (2026)} & \textbf{Backdoor (clean-label)} & \textbf{PCAP-Backdoor} : rafale sur du \textbf{bénin} ($\le 2\,\%$) & \emph{Clustering / Pruning} (\textcolor{detred}{échec}) \\
+    \bottomrule
+  \end{tabularx}
+  \note{Corpus local (docs/07 à 11). Les deux papiers surlignés (Ma 2025, Chathoth 2026) portent directement sur les portes dérobées en ML-NIDS.}
+\end{frame}
+
+\begin{frame}{Ce qui s'applique à notre modèle (porte dérobée du 8 décembre)}
+  {\footnotesize\textbf{Rappel (8 déc.) :} Random Forest avec backdoor \texttt{Fwd URG Flags = 1} $\Rightarrow$ \textbf{98\,\%} d'évasion, mais \texttt{URG} pèse \textbf{43,5\,\%} dans le modèle.}
+  \vspace{.6em}
+
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Méthode} & \textbf{Applicable ?} & \textbf{Pour notre ML-NIDS} \\
+    \midrule
+    \emph{Activation Clustering} / \emph{Pruning} & \textcolor{detred}{\ding{55} Non (RF)} & Réservé aux réseaux de neurones $\Rightarrow$ utile dès qu'on ajoute le \textbf{MLP}. \\
+    \rowcolor{benin!28}
+    \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} (Ma) & \textcolor{evadgreen}{\ding{51} \textbf{Oui}} & Ne dépend pas du modèle : croiser un flux suspect avec nos attaques révèle le raccourci \texttt{URG}. \\
+    \rowcolor{benin!28}
+    \textbf{Audit d'importance (Gini / SHAP)} & \textcolor{evadgreen}{\ding{51} \textbf{Oui}} & Repère déjà \texttt{URG = 43,5\,\%} — reste à voir face à des motifs plus discrets (\emph{clean-label}, multi-features). \\
+    \emph{Nested Training} / données internes & \textcolor{cattiming}{$\sim$ Partiel} & Utile seulement si une partie des données d'entraînement reste fiable. \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{.55em}
+
+  {\footnotesize\color{projectblue}\textbf{En pratique :} on peut tester \textbf{BCR + audit Gini} comme défenses, face à des backdoors plus discrets (\emph{clean-label} sur bénin et motif multi-features).}
+  \note{Pont direct entre les slides du 8 décembre et les prochaines expériences sur l'empoisonnement.}
+\end{frame}
+
+% ============================================================== deuxième modèle
+
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Nouveaux modèles : MLP et KitNET\par}
+  \vspace{.8em}
+  {\large Étudier la transférabilité en supervisé, puis en non supervisé\par}
+  \vfill
+\end{frame}
+
+\begin{frame}{Premier choix : le MLP (supervisé)}
+  \begin{block}{\textcolor{white}{Pourquoi on commence par le MLP}}
+    \footnotesize
+    \begin{itemize}\setlength{\itemsep}{.55em}
+      \item \textbf{Presque rien ne change} dans le lab : mêmes flux CICFlowMeter, mêmes étiquettes, mêmes attaques.
+      \item Pas d'importance Gini native, mais nos courbes \textbf{PDP et ICE} fonctionnent telles quelles.
+      \item Teste le transfert de \textbf{toutes} nos attaques (évasion FTP, balise C2 et backdoor \emph{label-flip}) et ouvre les défenses DL (\emph{Activation Clustering}, \emph{Pruning}, BCR).
+    \end{itemize}
+  \end{block}
+  \vspace{.55em}
+
+  {\footnotesize\color{codecomment}\textbf{Nuance :} on reste sur une approche supervisée par flux $\Rightarrow$ des résultats potentiellement plus « simples » / proches du Random Forest.}
+  \note{Le MLP isole proprement l'effet du modèle (frontière continue vs seuils d'arbres) à données et extracteur strictement identiques.}
+\end{frame}
+
+\begin{frame}{Deuxième piste : KitNET adapté à nos flux (non supervisé)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\linewidth}
+      \begin{block}{\textcolor{white}{KitNET : fonctionnement}}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{.45em}
+          \item \textbf{Extracteur \emph{AfterImage}} (dans le papier) : $\sim$100 stats incrémentales paquet par paquet sur 5 fenêtres glissantes.
+          \item \textbf{\emph{Feature Mapper}} : regroupe les features corrélées par clustering en $k$ petits sous-ensembles.
+          \item \textbf{2 étages de petits autoencodeurs en sablier} (bénin seul) : $k$ petits sabliers sortent chacun une erreur de reconstruction (RMSE), agrégée par un sablier final.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \hfill
+    \begin{column}{.48\linewidth}
+      \begin{block}{\textcolor{white}{Les 2 adaptations pour notre lab}}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{.55em}
+          \item \textbf{1. Entrée CICFlowMeter (+ \texttt{log1p}) :} remplacer \emph{AfterImage} par nos 70 features de flux (passage au log avant min-max pour gérer les grands ordres de grandeur).
+          \item \textbf{2. Entraînement \emph{multi-epochs} (hors-ligne) :} repasser plusieurs fois sur notre CSV bénin au lieu d'une seule passe \emph{online} sur des dizaines de milliers de paquets.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{.6em}
+
+  {\footnotesize\color{projectblue}\textbf{Intérêt :} comparer \textbf{Random Forest}, \textbf{MLP} et \textbf{KitNET} à extracteur identique, pour des résultats potentiellement \textbf{plus intéressants} grâce au changement de paradigme.}
+  \note{On conserve le vrai moteur KitNET (Feature Mapper + 2 étages de petits sabliers) tout en gardant exactement le même extracteur CICFlowMeter que pour le Random Forest et le MLP.}
 \end{frame}
 
 \begin{frame}{La suite}
   \begin{enumerate}\espacement
-    \item \textbf{Empoisonnement — 3 axes (\texttt{MLNIDS-44})} :
+    \item \textbf{Empoisonnement (3 pistes)} :
       \begin{itemize}
-        \item Trigger \texttt{URG} sur un seul type d'attaque ; empoisonnement sur flux bénins ; trigger réparti sur plusieurs features.
+        \item Drapeau \texttt{URG} sur un seul type d'attaque.
+        \item Empoisonnement sur du trafic bénin (\emph{clean-label}).
+        \item Motif réparti sur plusieurs features (et test de la détection BCR).
       \end{itemize}
-    \item \textbf{Détection de backdoor (\texttt{MLNIDS-45})} : état de l'art des méthodes de détection de porte dérobée.
-    \item \textbf{Deuxième modèle \& transférabilité (\texttt{MLNIDS-31}, \texttt{MLNIDS-36})} : ajout de \textbf{MLP ou KitNET} et transfert des évasions / backdoors.
-    \item \textbf{Effet de la durée de fenêtre (\texttt{MLNIDS-35})} : varier la fenêtre (2 s / 5 s / 10 s) pour isoler l'effet modèle du découpage.
+    \item \textbf{Nouveaux modèles} : ajouter un \textbf{MLP} (supervisé), puis \textbf{KitNET adapté aux flux} (non supervisé) pour tester le transfert de nos attaques.
+    \item \textbf{Durée de fenêtre} : tester d'autres fenêtres (2 s, 5 s, 10 s) pour séparer l'effet du modèle de celui du découpage.
   \end{enumerate}
   \vfill
   \centering
