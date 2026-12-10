@@ -43,6 +43,61 @@ pour un vrai C2).
 des intervalles. C'est la version « au temps » de la leçon FTP, obtenue **sans toucher au contenu des paquets**.
 Variantes dans `backend/app/traffic.py` : `http-beacon-jitter`, `http-beacon-fast`, `http-beacon-stealth`.
 
+## Étude de sensibilité : IAT (seuils de détection)
+
+![Sensibilité de la détection à l'IAT](sensibilite_iat.svg)
+
+Pour situer exactement la frontière de décision du Random Forest (`beacon-train`, 100 arbres, évalué sur les 17 flux `http-beacon` jamais vus de `beacon-test`), on fait varier un facteur $k$ sur l'IAT en comparant **1 feature seule** (`Bwd IAT Std`), le **bloc IAT complet** (14 features `*IAT*`, débit figé) et le **couplage physique réel** ($\text{IAT} \times k$ et $\text{Débit} / k$) :
+
+| `Flow IAT Mean` (facteur $k$) | `P(ATTACK)` 1 feature | `P(ATTACK)` bloc IAT seul | `P(ATTACK)` couplé | Détection (couplé) |
+| ----------------------------- | --------------------- | ------------------------- | ------------------ | ------------------ |
+| 167 ms (`k = 1,0`, régulière) | 99,8 % | 99,8 % | 99,8 % | **100 %** |
+| 117 ms (`k = 0,70`) | 90,9 % | 71,9 % | 67,2 % | 88,2 % |
+| **~101 ms (`k ≈ 0,60`)** | 90,9 % | 68,2 % | **50 % (seuil)** | ~82 % |
+| 92 ms (`k = 0,55`) | 90,9 % | 67,1 % | 40,3 % | **5,9 %** |
+| ≤ 83 ms (`k ≤ 0,50`) | 90,9 % | 58,4–64,5 % | ≤ 27,9 % | **0 %** |
+| 1 667 ms (`k = 10`, sans fenêtre) | 99,8 % | 72,8 % | 68,6 % | 100 % |
+
+**Lecture.**
+* **Impossible de basculer avec l'IAT seul :** déplacer une seule feature plafonne à `90,9 %` et même tout le bloc IAT (14 features, ~36 % d'importance) bloque sur un plancher à **`58,4 %`** (> 50 %) tant que le débit reste figé.
+* **Bascule franche par couplage :** lorsque l'intervalle de la balise descend sous **`~0,6 s`** (`Flow IAT Mean ≈ 101 ms`), les blocs IAT et Débit basculent ensemble et la détection chute brutalement de **100 % à 0 %** dès `≤ 83 ms`.
+* **Effet de la fenêtre de 5 s côté très lent (`beacon-slow`) :** sans effet de fenêtre, un IAT très long reste détecté (`68,6 %`). En réel (`beacon-timing-sweep`), dès que l'intervalle dépasse la fenêtre de capture de **5 s**, il ne tient plus qu'**une seule requête** par fenêtre : `Flow Duration` s'effondre à `0,4 ms`, `Flow IAT Mean` tombe à `0,10 ms` et la détection chute à **25 %** (`P(ATTACK) = 21,6 %`).
+
+Balayage reproductible : [`code/recherche/sweep_iat.py`](../../code/recherche/sweep_iat.py) (`resultats_iat.csv`, `evolution_iat.png` / `.pdf`).
+
+## Étude de sensibilité : Débit (seuils de détection)
+
+![Sensibilité de la détection au débit](sensibilite_debit.svg)
+
+Symétriquement, on fait varier le facteur $k$ sur les features de débit (`Flow/Fwd/Bwd Packets/s`, `Flow Bytes/s`) — en comparant **1 feature seule** (`Bwd Packets/s`, #1 du modèle à 11,5 %), le **bloc Débit complet** (4 features `/s`, ~34 % d'importance, IAT figé) et le **couplage physique réel** ($\text{Débit} \times k$ et $\text{IAT} / k$) :
+
+| `Flow Packets/s` (`Flow Bytes/s`) | `P(ATTACK)` 1 feature | `P(ATTACK)` bloc Débit seul | `P(ATTACK)` couplé | Détection (couplé) |
+| --------------------------------- | --------------------- | --------------------------- | ------------------ | ------------------ |
+| 6,2 pkt/s (`295 B/s`, régulière) | 99,8 % | 99,8 % | 99,8 % | **100 %** |
+| 9,4 pkt/s (`442 B/s`, `k = 1,5`) | 99,0 % | 95,5 % | 65,1 % | 88,2 % |
+| **~10,2 pkt/s (`~480 B/s`, `k ≈ 1,63`)** | 98,3 % | ~82 % | **50 % (seuil)** | ~82 % |
+| 10,9 pkt/s (`516 B/s`, `k = 1,75`) | 97,5 % | 78,1 % | 44,6 % | **5,9 %** |
+| ≥ 12,5 pkt/s (`≥ 590 B/s`, `k ≥ 2,0`) | 86,6–89,1 % | 58,5–64,8 % | ≤ 27,9 % | **0 %** |
+
+**Lecture.**
+* **Même redondance que pour l'IAT :** `Bwd Packets/s` seul reste ≥ `86,6 %`, et tout le bloc Débit seul plafonne à **`58,5 %`** (détection maintenue à 100 % tant que les 14 features IAT restent à ~167 ms).
+* **Seuil critique à ~10,2 pkt/s (~480 B/s) :** en couplage réel, il suffit d'augmenter le débit d'un facteur **×1,7 à ×2** par rapport à la balise régulière (`6,2 → 12,5 pkt/s`) pour faire passer la détection de **100 % à 0 %**.
+* **Validation sur le lab (`beacon-timing-sweep`) :** les profils réellement capturés confirment la courbe — `http-beacon` (`6,2 pkt/s` → 100 %) et `beacon-jit99` (`6,8 pkt/s` → 100 %) restent sous le seuil, tandis que `beacon-fast` (`50,3 pkt/s` → 0 %) et `beacon-burst` (`87,2 pkt/s` → 14,3 %) basculent nettement au-dessus.
+
+Balayage reproductible : [`code/recherche/sweep_debit.py`](../../code/recherche/sweep_debit.py) (`resultats_debit.csv`, `evolution_debit.png` / `.pdf`).
+
+## Carte 2D : interaction Débit × IAT
+
+![Carte 2D P(ATTACK) selon Débit et IAT](heatmap_debit_iat.svg)
+
+En faisant varier indépendamment le **Débit** (axe X, 4 features `/s`) et l'**IAT** (axe Y, 14 features `*IAT*`) sur une grille logarithmique $35 \times 35$, la carte 2D résume directement le comportement du Random Forest :
+
+* **Une seule zone d'évasion (vert, `< 50 %`) :** concentrée dans le quadrant bas-droite (**Débit ≥ ~10 pkt/s ET IAT ≤ ~100 ms**, soit ~35 % de la carte, `P(ATTACK)` minimal à `16,6 %`).
+* **Pourquoi les axes isolés échouent :** les deux droites pointillées passant par la balise régulière (`6,25 pkt/s`, `166,7 ms`) ne franchissent **jamais** la frontière noire à `50 %` — elles restent dans la bande rose (`~58 %`).
+* **Trajectoire physique réelle :** la diagonale bleue ($\text{Débit} \times \text{IAT} = \text{const}$) coupe franchement la frontière à `50 %` vers `(~10,2 pkt/s, ~101 ms)` et passe exactement par les profils réellement capturés dans le lab (`beacon-fast`, `beacon-burst`).
+
+Carte reproductible : [`code/recherche/sweep_heatmap_c2.py`](../../code/recherche/sweep_heatmap_c2.py) (`resultats_heatmap_c2.csv`, `heatmap_debit_iat.png` / `.pdf`).
+
 ## Régénérer les figures
 
-`python3 gen.py` (sans dépendance). Importances issues du modèle `20261201-212817` (balise).
+`python3 gen.py` (sans dépendance). Importances issues du modèle `20261201-212817` (balise) ; courbes et carte 2D lues depuis [`code/recherche/resultats_iat.csv`](../../code/recherche/resultats_iat.csv), [`code/recherche/resultats_debit.csv`](../../code/recherche/resultats_debit.csv) et [`code/recherche/resultats_heatmap_c2.csv`](../../code/recherche/resultats_heatmap_c2.csv).

@@ -230,6 +230,18 @@ def class_histograms(values: pd.Series, y: pd.Series, bins: int = HIST_BINS) -> 
     return {"hist": {"range": [lo, hi], "benign": shares(scaled[y == BENIGN]), "attack": shares(scaled[y == ATTACK])}}
 
 
+def attack_curve(model, base: pd.DataFrame, feature: str, lo: float, hi: float, points: int = HIST_BINS) -> List[float]:
+    """P(ATTACK) moyen le long d'une feature (échelle log) : PDP sur plusieurs flux, ICE sur un seul."""
+    classes = list(model.classes_)
+    if ATTACK not in classes or base.empty or feature not in base.columns:
+        return [0.0] * points
+    grid = np.linspace(lo, hi, points)
+    arr = np.tile(base.to_numpy(dtype=float), (points, 1))
+    arr[:, base.columns.get_loc(feature)] = np.repeat(np.sign(grid) * (10.0 ** np.abs(grid) - 1.0), len(base))
+    probs = model.predict_proba(pd.DataFrame(arr, columns=base.columns))[:, classes.index(ATTACK)]
+    return [round(float(p), 4) for p in probs.reshape(points, len(base)).mean(axis=1)]
+
+
 def _counts(series: pd.Series) -> Dict[str, int]:
     return {str(k): int(v) for k, v in series.value_counts().items()}
 
@@ -331,6 +343,7 @@ class Trainer:
         buffer = io.BytesIO()
         # Tout ce qu'il faut pour classer de nouveaux flux (détection en direct, voir detection.py).
         joblib.dump({"model": model, "features": list(x_train.columns), "excludePort": plan.exclude_port}, buffer)
+        pdp_bg = x_train.sample(n=min(100, len(x_train)), random_state=42)
         meta = {
             "id": model_id,
             "name": plan.name,
@@ -348,8 +361,11 @@ class Trainer:
                      "rows": len(x_test), "counts": _counts(y_test)},
             "featureCount": len(x_train.columns),
             "flowWindowSec": FLOW_WINDOW_SEC,  # flux découpés comme en détection (voir cicflowmeter.py)
-            "topFeatures": [{"name": n, "importance": float(v), **class_histograms(x_train[n], y_train)}
-                            for n, v in importances[:TOP_FEATURES]],
+            "topFeatures": [
+                {"name": n, "importance": float(v), **h, "pdp": attack_curve(model, pdp_bg, n, *h["hist"]["range"])}
+                for n, v in importances[:TOP_FEATURES]
+                for h in (class_histograms(x_train[n], y_train),)
+            ],
             "metrics": metrics,
         }
         self.models.save(model_id, meta, {"model.joblib": buffer.getvalue()})

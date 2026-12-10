@@ -83,6 +83,9 @@ export const stopDetection = () => request('/lab/detection', { method: 'DELETE' 
 /** Efface le bilan et les événements (la détection en cours continue, repartie de zéro). */
 export const resetDetection = () => request('/lab/detection/reset', { method: 'POST' });
 
+/** Courbes ICE (P(ATTACK) par top feature) pour un événement inspecté. */
+export const fetchEventIce = (id) => request(`/lab/detection/events/${encodeURIComponent(id)}/ice`);
+
 /**
  * Suit une tâche de fond du serveur (dataset, entraînement : voir
  * backend/app/jobs.py) : redemande son état toutes les secondes (polling).

@@ -34,6 +34,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass, field
+from itertools import count
 from typing import Deque, Dict, List, Optional
 
 import joblib
@@ -44,7 +45,7 @@ from fastapi import HTTPException
 from .cicflowmeter import FLOW_WINDOW_SEC, FlowMeterWorker, parse_timestamp
 from .datasets import AttackRun
 from .traffic import ATTACKS, TrafficManager, docker_time
-from .training import BENIGN, ModelStore, feature_matrix
+from .training import BENIGN, ModelStore, attack_curve, feature_matrix
 from .settings import PREFIX
 
 log = logging.getLogger(__name__)
@@ -91,6 +92,7 @@ class Session:
     })
     by_attack: Dict[str, Dict[str, int]] = field(default_factory=dict)  # flux détectés / manqués, par type d'attaque
     events: Deque[dict] = field(default_factory=lambda: deque(maxlen=MAX_EVENTS))
+    event_ids: object = field(default_factory=lambda: count(1))
     attacks: Dict[str, AttackRun] = field(default_factory=dict)  # vérité terrain, par conteneur d'attaque
     finished: set = field(default_factory=set)                   # attaques terminées (fenêtre définitive)
     benign_ips: set = field(default_factory=set)                 # IP des PC avec un agent bénin lancé (trafic « bénin connu »)
@@ -175,6 +177,19 @@ class DetectionManager:
             "events": self._shown_events(session),
         }
 
+    def ice(self, event_id: int) -> dict:
+        """Courbes ICE (P(ATTACK) par top feature) pour un événement inspecté."""
+        with self._lock:
+            session = self._session
+            ev = next((e for e in session.events if e.get("id") == event_id), None) if session else None
+        if ev is None or "_vec" not in ev:
+            raise HTTPException(404, "Événement introuvable.")
+        row = pd.DataFrame([ev["_vec"]], columns=session.bundle["features"])
+        return {"curves": {
+            f["name"]: attack_curve(session.bundle["model"], row, f["name"], *f["hist"]["range"])
+            for f in session.model_meta.get("topFeatures", []) if f.get("hist") and f["name"] in row.columns
+        }}
+
     @staticmethod
     def _shown_events(session: Session, limit: int = 100) -> List[dict]:
         """
@@ -185,7 +200,10 @@ class DetectionManager:
         events = list(reversed(session.events))
         missed = [e for e in events if e["outcome"] == "missed"][:limit // 2]
         flagged = [e for e in events if e["outcome"] in ("alert", "false_alarm")][:limit - len(missed)]
-        return sorted(missed + flagged, key=lambda e: e["time"] or 0, reverse=True)
+        return [
+            {k: v for k, v in e.items() if k != "_vec"}
+            for e in sorted(missed + flagged, key=lambda e: e["time"] or 0, reverse=True)
+        ]
 
     # ------------------------------------------------------------------ boucle d'analyse
 
@@ -254,7 +272,8 @@ class DetectionManager:
         top_values = features[top].to_dict("records")
 
         stats = session.stats
-        for row, label, conf, values in zip(frame.to_dict("records"), predicted, confidence, top_values):
+        vectors = features.to_numpy(dtype=float).tolist()
+        for row, label, conf, values, vec in zip(frame.to_dict("records"), predicted, confidence, top_values, vectors):
             src, dst = str(row.get("Src IP", "")), str(row.get("Dst IP", ""))
             moment = parse_timestamp(str(row.get("Timestamp", "")))
             truth = next((r.subcategory for r in runs if r.matches(src, dst, moment)), BENIGN)
@@ -269,12 +288,15 @@ class DetectionManager:
                 counters = session.by_attack.setdefault(truth, {"detected": 0, "missed": 0})
                 counters["detected" if outcome == "alert" else "missed"] += 1
             if outcome != "benign":
-                session.events.append({
-                    "time": moment, "src": src, "dst": dst, "dstPort": int(row.get("Dst Port", 0) or 0),
-                    "protocol": int(row.get("Protocol", 0) or 0), "predicted": str(label),
-                    "confidence": round(float(conf), 3), "truth": truth, "outcome": outcome,
-                    "features": {k: float(v) for k, v in values.items()},
-                })
+                with self._lock:
+                    session.events.append({
+                        "id": next(session.event_ids),
+                        "time": moment, "src": src, "dst": dst, "dstPort": int(row.get("Dst Port", 0) or 0),
+                        "protocol": int(row.get("Protocol", 0) or 0), "predicted": str(label),
+                        "confidence": round(float(conf), 3), "truth": truth, "outcome": outcome,
+                        "features": {k: float(v) for k, v in values.items()},
+                        "_vec": vec,
+                    })
 
     def _known_attacks(self, session: Session) -> List[AttackRun]:
         """Attaques lancées depuis l'interface (vérité terrain), avec leur fenêtre de temps."""

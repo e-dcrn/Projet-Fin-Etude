@@ -104,22 +104,53 @@ function TopFeatures({ features }) {
 }
 
 export const CLASSES = [['benign', 'Bénin', '#16a34a'], ['attack', 'Malveillant', '#dc2626']];
+const CURVE_STYLE = {
+  pdp: { color: '#2563eb', label: 'PDP : P(ATTACK) moyen (50 % = seuil)' },
+  ice: { color: '#7c3aed', label: 'ICE : P(ATTACK) pour ce flux (50 % = seuil)' },
+};
 // Retour de l'échelle sign(x)·log10(1 + |x|) (voir training.class_histograms) aux valeurs brutes.
 const scale = (v) => Math.sign(v) * Math.log10(1 + Math.abs(v));
 const unscale = (v) => Math.sign(v) * (10 ** Math.abs(v) - 1);
 const formatRaw = (v) => unscale(v).toLocaleString('fr-FR', { maximumSignificantDigits: 3, notation: 'compact' });
 
+// Abscisses (fraction [0, 1] et valeur log) où la courbe P(ATTACK) croise 50 %.
+function halfCrossings(curve, lo, hi) {
+  const n = curve.length;
+  const pts = [];
+  for (let i = 0; i < n - 1; i += 1) {
+    const p0 = curve[i], p1 = curve[i + 1];
+    if ((p0 - 0.5) * (p1 - 0.5) < 0) {
+      const t = (0.5 - p0) / (p1 - p0);
+      const frac = (i + t) / (n - 1);
+      pts.push({ frac, scaled: lo + frac * (hi - lo) });
+    } else if (p0 === 0.5 && (i === 0 || curve[i - 1] !== 0.5)) {
+      const frac = i / (n - 1);
+      pts.push({ frac, scaled: lo + frac * (hi - lo) });
+    }
+  }
+  if (n > 1 && curve[n - 1] === 0.5 && curve[n - 2] !== 0.5) {
+    pts.push({ frac: 1, scaled: hi });
+  }
+  return pts;
+}
+
 // Zone où tombe un flux, d'après les parts bénin / malveillant de son intervalle.
 const zone = (benign, attack) => (attack === 0 && benign === 0 ? 'zone jamais vue à l\'entraînement'
   : attack > 2 * benign ? 'zone malveillante' : benign > 2 * attack ? 'zone bénigne' : 'zone mixte');
 
-/** Légende des histogrammes : bénin, malveillant, flux examiné. */
-export function HistLegend({ withFlow }) {
+/** Légende des histogrammes : bénin, malveillant, courbe PDP/ICE éventuelle, flux examiné. */
+export function HistLegend({ withFlow, curve }) {
+  const style = curve ? CURVE_STYLE[curve] : null;
   return (
     <p className="legend">
       {CLASSES.map(([k, label, color]) => (
         <span key={k} className="legend__item"><span className="legend__swatch" style={{ background: color }} />{label}</span>
       ))}
+      {style && (
+        <span className="legend__item">
+          <span className="legend__swatch" style={{ background: style.color }} />{style.label}
+        </span>
+      )}
       {withFlow && <span className="legend__item"><span className="legend__swatch legend__swatch--flow" />Ce flux</span>}
     </p>
   );
@@ -128,14 +159,16 @@ export function HistLegend({ withFlow }) {
 /** Histogrammes bénin / malveillant des features (jeu d'entraînement), trois côte à côte pour comparer. */
 function FeatureDistributions({ features }) {
   const list = features.filter((f) => f.hist);
+  const hasPdp = list.some((f) => f.pdp?.length > 1);
   return (
     <>
       <div className="feature-dists">
-        {list.slice(0, 3).map((f) => <FeatureHistogram key={f.name} list={list} initial={f.name} />)}
+        {list.slice(0, 3).map((f) => <FeatureHistogram key={f.name} list={list} initial={f.name} curveKind="pdp" />)}
       </div>
-      <HistLegend />
+      <HistLegend curve={hasPdp ? 'pdp' : null} />
       <p className="field__hint">
-        Abscisse : valeur de la feature (échelle log). Ordonnée : part des flux de la classe par intervalle.
+        Abscisse : valeur de la feature (échelle log). Axe gauche : part des flux de la classe par intervalle.
+        {hasPdp && ' Axe droit : P(ATTACK) moyen du Random Forest (seuil de bascule à 50 %).'}
       </p>
     </>
   );
@@ -145,8 +178,10 @@ function FeatureDistributions({ features }) {
  * Histogramme bénin / malveillant d'une feature, avec le choix de la feature affichée.
  * `flow` (valeurs des features d'un flux, vue détection) : ce flux est placé sur
  * l'histogramme, avec la part des flux bénins / malveillants de son intervalle.
+ * `curveKind` ('pdp' | 'ice') + `curves` (dictionnaire par nom de feature pour ICE) :
+ * superpose la probabilité P(ATTACK) du Random Forest et ses passages par 50 %.
  */
-export function FeatureHistogram({ list, initial, flow }) {
+export function FeatureHistogram({ list, initial, flow, curves, curveKind, curvePending = false }) {
   const W = 300, H = 110;
   const [name, setName] = useState(initial);
   const f = list.find((g) => g.name === name) ?? list[0];
@@ -160,6 +195,18 @@ export function FeatureHistogram({ list, initial, flow }) {
   const bin = pos == null ? null : Math.min(n - 1, Math.floor(pos * n));
   const path = (bins) => `M0,${H}` + bins.map((share, i) =>
     `L${(i * W) / bins.length},${y(share)}L${((i + 1) * W) / bins.length},${y(share)}`).join('') + `L${W},${H}Z`;
+
+  const curve = curveKind === 'ice' ? curves?.[f.name] : curveKind === 'pdp' ? f.pdp : null;
+  const hasCurve = Array.isArray(curve) && curve.length > 1;
+  const showCurveSlot = hasCurve || curvePending;
+  const curveColor = CURVE_STYLE[curveKind]?.color;
+  const yProb = (p) => H - (H - 6) * p;
+  const y50 = yProb(0.5);
+  const curvePath = hasCurve
+    ? curve.map((p, i) => `${i === 0 ? 'M' : 'L'}${(i * W) / (curve.length - 1)},${yProb(p)}`).join('')
+    : null;
+  const crossings = hasCurve ? halfCrossings(curve, lo, hi) : [];
+
   return (
     <div>
       <select className="field__input feature-dists__select" value={f.name} onChange={(e) => setName(e.target.value)}>
@@ -167,7 +214,7 @@ export function FeatureHistogram({ list, initial, flow }) {
           <option key={g.name} value={g.name}>{i + 1}. {g.name} ({formatPercent(g.importance)})</option>
         ))}
       </select>
-      <div className="feature-dists__plot">
+      <div className={`feature-dists__plot${showCurveSlot ? ' feature-dists__plot--curve' : ''}`}>
         <div className="feature-dists__yaxis" style={{ height: H }}>
           {[1, 0.5, 0].map((t) => <span key={t}>{formatPercent(top * t)}</span>)}
         </div>
@@ -179,12 +226,42 @@ export function FeatureHistogram({ list, initial, flow }) {
             <path key={k} d={path(shares[k])} fill={color} fillOpacity={0.15} stroke={color} strokeWidth={1.5}
                   vectorEffect="non-scaling-stroke" />
           ))}
+          {showCurveSlot && (
+            <line x1={0} x2={W} y1={y50} y2={y50} stroke={curveColor} strokeOpacity={0.55} strokeWidth={1}
+                  strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+          )}
+          {hasCurve && (
+            <>
+              <path d={curvePath} fill="none" stroke={curveColor} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+              {crossings.map((c, idx) => (
+                <line key={idx} x1={c.frac * W} x2={c.frac * W} y1={y50 - 6} y2={y50 + 6}
+                      stroke={curveColor} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+              ))}
+            </>
+          )}
           {pos != null && <line x1={pos * W} x2={pos * W} y1={0} y2={H} stroke="var(--text)" strokeWidth={2}
                                 strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />}
         </svg>
+        {showCurveSlot && (
+          <div className={`feature-dists__yaxis feature-dists__yaxis--${curveKind}`} style={{ height: H }}>
+            <span>100 %</span><span>50 %</span><span>0 %</span>
+          </div>
+        )}
         <span />
         <div className="feature-dists__axis"><span>{formatRaw(lo)}</span><span>{formatRaw(hi)}</span></div>
+        {showCurveSlot && <span />}
       </div>
+      {showCurveSlot && (
+        <p className="feature-dists__thresholds">
+          {!hasCurve ? (
+            <>Calcul de la courbe ICE…</>
+          ) : crossings.length > 0 ? (
+            <>Seuil{crossings.length > 1 ? 's' : ''} (50 %) : <strong>{crossings.map((c) => formatRaw(c.scaled)).join(' · ')}</strong></>
+          ) : (
+            <>P(ATTACK) {curve[0] >= 0.5 ? 'toujours ≥ 50 %' : 'toujours < 50 %'} sur cet intervalle</>
+          )}
+        </p>
+      )}
       {bin != null && (
         <p className="feature-dists__flow">
           Ce flux : <strong>{value.toLocaleString('fr-FR', { maximumSignificantDigits: 4 })}</strong> · à cette

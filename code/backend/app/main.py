@@ -29,6 +29,7 @@ API HTTP du moteur de simulation.
   POST   /api/lab/detection               démarre la détection : une Sonde IDS + un modèle entraîné
   DELETE /api/lab/detection               arrête la détection
   POST   /api/lab/detection/reset         efface le bilan et les événements (nouvel essai)
+  GET    /api/lab/detection/events/{id}/ice  courbes ICE P(ATTACK) pour un événement inspecté
 
 Une erreur prévue est une HTTPException : FastAPI la renvoie sous la forme
 { "detail": "message" }, que l'interface affiche tel quel.
@@ -300,3 +301,8 @@ def stop_detection():
 @app.post("/api/lab/detection/reset")
 def reset_detection():
     return detection.reset()
+
+
+@app.get("/api/lab/detection/events/{event_id}/ice")
+def detection_event_ice(event_id: int):
+    return detection.ice(event_id)

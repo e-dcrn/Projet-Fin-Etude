@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-# Attaque 2 — balise C2 HTTP. Produit deux SVG :
-#   frise_beacon.svg   : la balise et ses variantes de timing vues par le détecteur par-flux (fenêtre 5 s)
-#   features_beacon.svg: importances de features du modèle balise (modèle 20261201-212817)
+# Attaque 2 — balise C2 HTTP. Produit cinq SVG :
+#   frise_beacon.svg      : la balise et ses variantes de timing vues par le détecteur par-flux (fenêtre 5 s)
+#   features_beacon.svg   : importances de features du modèle balise (modèle 20261201-212817)
+#   sensibilite_iat.svg   : sensibilité de la détection à l'IAT (source : code/recherche/resultats_iat.csv)
+#   sensibilite_debit.svg : sensibilité de la détection au débit (source : code/recherche/resultats_debit.csv)
+#   heatmap_debit_iat.svg : carte 2D P(ATTACK) selon Débit × IAT (source : code/recherche/resultats_heatmap_c2.csv)
 # Aucune dépendance : python3 gen.py
+import csv
+import math
 import os
 OUT = os.path.dirname(os.path.abspath(__file__))
+RECHERCHE = os.path.normpath(os.path.join(OUT, "..", "..", "code", "recherche"))
 
 C = dict(bg="#ffffff", name="#1f2328", mut="#57606a", line="#8c959f", cap="#57606a", pkt="#2f363d",
          det="#cf222e", evad="#1a7f37", detbg="#ffebe9", evadbg="#dafbe1",
@@ -109,6 +115,327 @@ def barchart():
     s.append('</svg>')
     open(os.path.join(OUT, "features_beacon.svg"), "w").write("\n".join(s))
 
+# ---------------------------------------------------------------- courbes de sensibilité (IAT & Débit)
+
+SCOL = dict(grid="#e2e5ea", ref="#8c959f", det="#CF222E", couple="#087E8B",
+            bloc="#8250DF", seul="#BC4C00", lab="#1f2328")
+
+
+def _read_sweep_csv(filename):
+    path = os.path.join(RECHERCHE, filename)
+    meta = {}
+    labs = []
+    data_lines = []
+    with open(path, newline="") as fh:
+        for line in fh:
+            if line.startswith("#"):
+                parts = [p.strip() for p in line.strip().split(",")]
+                if parts[0].startswith("# lab:"):
+                    labs.append((parts[0][6:], [float(v) for v in parts[1:] if v]))
+                elif len(parts) >= 2 and parts[1]:
+                    meta[parts[0]] = [float(v) for v in parts[1:] if v]
+            elif line.strip():
+                data_lines.append(line)
+    rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(data_lines)]
+    return rows, meta, labs
+
+
+def _svg_sensitivity(out_name, title, subtitle, xlabel, rows, x_key, x_min, x_max, ticks,
+                     curves, vlines, lab_pts):
+    W, H = 910, 470
+    L, RM, Tp, B = 62, 235, 58, 58
+    R = W - RM
+    pw, ph = R - L, H - Tp - B
+    lmin, lmax = math.log10(x_min), math.log10(x_max)
+
+    def px(v): return L + (math.log10(max(v, x_min)) - lmin) / (lmax - lmin) * pw
+    def py(v): return Tp + (1.0 - v) * ph
+
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}" font-size="12.5">',
+         f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
+         f'<text x="{L}" y="26" font-size="16" font-weight="700" fill="{C["name"]}">{title}</text>',
+         f'<text x="{L}" y="44" font-size="12" fill="{C["mut"]}">{subtitle}</text>']
+
+    # Grille horizontale (0 % .. 100 %)
+    for g in range(0, 101, 20):
+        y = py(g / 100)
+        s.append(f'<line x1="{L}" y1="{y:.1f}" x2="{R}" y2="{y:.1f}" stroke="{SCOL["grid"]}"/>')
+        s.append(f'<text x="{L-8}" y="{y+4:.1f}" text-anchor="end" font-size="11" fill="{C["mut"]}">{g} %</text>')
+
+    # Grille verticale logarithmique
+    for tv, tlbl in ticks:
+        x = px(tv)
+        s.append(f'<line x1="{x:.1f}" y1="{Tp}" x2="{x:.1f}" y2="{Tp+ph}" stroke="{SCOL["grid"]}"/>')
+        s.append(f'<text x="{x:.1f}" y="{Tp+ph+20}" text-anchor="middle" font-size="11" fill="{C["mut"]}">{tlbl}</text>')
+
+    s.append(f'<text x="{(L+R)/2:.0f}" y="{H-14}" text-anchor="middle" font-size="12" fill="{C["name"]}">{xlabel}</text>')
+
+    # Ligne horizontale 50 % (seuil de décision du Random Forest)
+    y50 = py(0.5)
+    s.append(f'<line x1="{L}" y1="{y50:.1f}" x2="{R}" y2="{y50:.1f}" stroke="{SCOL["ref"]}" stroke-dasharray="5 4" stroke-width="1.4"/>')
+
+    # Repères verticaux (balise régulière + seuil critique)
+    for xv, col, lbl, align, y_off in vlines:
+        xx = px(xv)
+        s.append(f'<line x1="{xx:.1f}" y1="{Tp}" x2="{xx:.1f}" y2="{Tp+ph}" stroke="{col}" stroke-dasharray="3 3" stroke-width="1.3"/>')
+        dx = -5 if align == "end" else 5
+        s.append(f'<text x="{xx+dx:.1f}" y="{Tp+ph-y_off}" text-anchor="{align}" font-size="10.5" font-weight="600" fill="{col}">{lbl}</text>')
+
+    # Courbes
+    for key, col, dash, width, show_pts in curves:
+        pts = " ".join(f"{px(r[x_key]):.1f},{py(r[key]):.1f}" for r in rows if x_min <= r[x_key] <= x_max)
+        da = f' stroke-dasharray="{dash}"' if dash else ""
+        s.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{width}"{da}/>')
+        if show_pts:
+            for r in rows:
+                if x_min <= r[x_key] <= x_max:
+                    s.append(f'<circle cx="{px(r[x_key]):.1f}" cy="{py(r[key]):.1f}" r="2" fill="{col}"/>')
+
+    # Points réels du lab (losanges)
+    for xv, yv, lbl, dx, dy in lab_pts:
+        if x_min <= xv <= x_max:
+            cx, cy = px(xv), py(yv)
+            s.append(f'<polygon points="{cx:.1f},{cy-4.5:.1f} {cx+4.5:.1f},{cy:.1f} {cx:.1f},{cy+4.5:.1f} {cx-4.5:.1f},{cy:.1f}" fill="{SCOL["lab"]}"/>')
+            s.append(f'<text x="{cx+dx:.1f}" y="{cy+dy:.1f}" font-size="10" fill="{SCOL["lab"]}">{lbl}</text>')
+
+    # Légende à droite
+    ly = Tp + 10
+    legend_items = [
+        ("Détection (couplage réel)", SCOL["det"], None, "line"),
+        ("P(ATTACK) couplage réel", SCOL["couple"], None, "line"),
+        ("P(ATTACK) bloc seul", SCOL["bloc"], None, "line"),
+        ("P(ATTACK) 1 feature seule", SCOL["seul"], "5 3", "line"),
+        ("Seuil RF (50 %)", SCOL["ref"], "5 4", "line"),
+        ("Profils réels du lab (dét.)", SCOL["lab"], None, "diamond"),
+    ]
+    for lbl, col, dash, kind in legend_items:
+        if kind == "line":
+            da = f' stroke-dasharray="{dash}"' if dash else ""
+            s.append(f'<line x1="{R+10}" y1="{ly}" x2="{R+28}" y2="{ly}" stroke="{col}" stroke-width="2.5"{da}/>')
+        else:
+            cx, cy = R + 19, ly
+            s.append(f'<polygon points="{cx},{cy-4} {cx+4},{cy} {cx},{cy+4} {cx-4},{cy}" fill="{col}"/>')
+        s.append(f'<text x="{R+34}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">{lbl}</text>')
+        ly += 21
+
+    s.append('</svg>')
+    open(os.path.join(OUT, out_name), "w").write("\n".join(s))
+
+
+def sensibilite_iat():
+    rows, _, labs = _read_sweep_csv("resultats_iat.csv")
+    lab_map = {name: vals for name, vals in labs}
+    lab_pts = [
+        (lab_map["beacon-burst"][0], lab_map["beacon-burst"][2], "burst", 7, -6),
+        (lab_map["beacon-fast"][0], lab_map["beacon-fast"][2], "fast", 7, 12),
+        (lab_map["beacon-jit99"][0], lab_map["beacon-jit99"][2], "jitter 99 %", -52, 14),
+        (lab_map["http-beacon"][0], lab_map["http-beacon"][2], "régulière", 7, 14),
+    ]
+    _svg_sensitivity(
+        "sensibilite_iat.svg",
+        "Balise C2 : sensibilité de la détection à l'IAT",
+        "1 feature (Bwd IAT Std) vs bloc IAT seul (14 features) vs couplage réel IAT + Débit.",
+        "Flow IAT Mean (ms, échelle logarithmique)",
+        rows, "flow_iat_mean_ms", 0.8, 2000.0,
+        [(1, "1 ms"), (10, "10 ms"), (100, "100 ms"), (1000, "1 000 ms")],
+        [
+            ("det_couple", SCOL["det"], None, 2.4, True),
+            ("p_couple", SCOL["couple"], None, 2.2, False),
+            ("p_iat_bloc", SCOL["bloc"], None, 2.0, False),
+            ("p_iat_seul", SCOL["seul"], "5 3", 1.8, False),
+        ],
+        [
+            (101.3, SCOL["det"], "Seuil ~101 ms", "end", 10),
+            (166.7, "#666666", "Régulière (167 ms)", "start", 10),
+        ],
+        lab_pts,
+    )
+
+
+def sensibilite_debit():
+    rows, _, labs = _read_sweep_csv("resultats_debit.csv")
+    lab_map = {name: vals for name, vals in labs}
+    lab_pts = [
+        (lab_map["http-beacon"][0], lab_map["http-beacon"][3], "régulière", -50, 14),
+        (lab_map["beacon-jit99"][0], lab_map["beacon-jit99"][3], "jitter 99 %", 7, 14),
+        (lab_map["beacon-fast"][0], lab_map["beacon-fast"][3], "fast", -10, -8),
+        (lab_map["beacon-burst"][0], lab_map["beacon-burst"][3], "burst", -14, -8),
+    ]
+    _svg_sensitivity(
+        "sensibilite_debit.svg",
+        "Balise C2 : sensibilité de la détection au débit",
+        "1 feature (Bwd Packets/s) vs bloc Débit seul (4 features /s) vs couplage réel Débit + IAT.",
+        "Flow Packets/s (échelle logarithmique)",
+        rows, "flow_packets_s", 0.5, 200.0,
+        [(1, "1"), (10, "10"), (100, "100")],
+        [
+            ("det_couple", SCOL["det"], None, 2.4, True),
+            ("p_couple", SCOL["couple"], None, 2.2, False),
+            ("p_debit_bloc", SCOL["bloc"], None, 2.0, False),
+            ("p_debit_seul", SCOL["seul"], "5 3", 1.8, False),
+        ],
+        [
+            (6.25, "#666666", "Régulière (6,2)", "end", 10),
+            (10.2, SCOL["det"], "Seuil ~10,2 pkt/s (~480 B/s)", "start", 10),
+        ],
+        lab_pts,
+    )
+
+
+def _div_color(p):
+    """Palette divergente vert évasion (0) -> blanc (0.5) -> rouge attaque (1)."""
+    p = max(0.0, min(1.0, p))
+    if p <= 0.5:
+        t = p / 0.5
+        r = int(26 + (255 - 26) * t)
+        g = int(127 + (255 - 127) * t)
+        b = int(55 + (255 - 55) * t)
+    else:
+        t = (p - 0.5) / 0.5
+        r = int(255 + (207 - 255) * t)
+        g = int(255 + (34 - 255) * t)
+        b = int(255 + (46 - 255) * t)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def heatmap_debit_iat():
+    rows, meta, labs = _read_sweep_csv("resultats_heatmap_c2.csv")
+    xs = sorted({r["flow_packets_s"] for r in rows})
+    ys = sorted({r["flow_iat_mean_ms"] for r in rows})
+    nx, ny = len(xs), len(ys)
+    xi = {v: i for i, v in enumerate(xs)}
+    yi = {v: i for i, v in enumerate(ys)}
+    grid = [[0.0] * nx for _ in range(ny)]
+    for r in rows:
+        grid[yi[r["flow_iat_mean_ms"]]][xi[r["flow_packets_s"]]] = r["p_attack"]
+
+    base_pps, base_iat = next(iter(meta.values()))
+    lab_map = {name: vals for name, vals in labs}
+
+    W, H = 910, 510
+    L, Tp, pw, ph = 72, 58, 600, 368
+    R, Bot = L + pw, Tp + ph
+    lxmin, lxmax = math.log10(xs[0]), math.log10(xs[-1])
+    lymin, lymax = math.log10(ys[0]), math.log10(ys[-1])
+
+    def px(v): return L + (math.log10(v) - lxmin) / (lxmax - lxmin) * pw
+    def py(v): return Bot - (math.log10(v) - lymin) / (lymax - lymin) * ph
+
+    # Bornes des cellules en coordonnées pixel
+    x_edges = [L + i * pw / nx for i in range(nx + 1)]
+    y_edges = [Bot - j * ph / ny for j in range(ny + 1)]
+
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}" font-size="12.5">',
+         f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
+         f'<text x="{L}" y="26" font-size="16" font-weight="700" fill="{C["name"]}">Balise C2 : carte 2D P(ATTACK) selon Débit × IAT</text>',
+         f'<text x="{L}" y="44" font-size="12" fill="{C["mut"]}">Seule la zone bas-droite (Débit ≥ ~10 pkt/s ET IAT ≤ ~100 ms) passe sous le seuil de 50 %.</text>']
+
+    # Cellules colorées
+    for j in range(ny):
+        y0, y1 = y_edges[j + 1], y_edges[j]
+        ch = (y1 - y0) + 0.6
+        for i in range(nx):
+            x0, x1 = x_edges[i], x_edges[i + 1]
+            cw = (x1 - x0) + 0.6
+            s.append(f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{cw:.1f}" height="{ch:.1f}" fill="{_div_color(grid[j][i])}"/>')
+
+    # Frontière de décision 50 % (arêtes entre cellules < 0.5 et >= 0.5)
+    for j in range(ny):
+        for i in range(nx):
+            c0 = grid[j][i] >= 0.5
+            if i + 1 < nx and (grid[j][i + 1] >= 0.5) != c0:
+                x = x_edges[i + 1]
+                s.append(f'<line x1="{x:.1f}" y1="{y_edges[j+1]:.1f}" x2="{x:.1f}" y2="{y_edges[j]:.1f}" stroke="#1f2328" stroke-width="2.2"/>')
+            if j + 1 < ny and (grid[j + 1][i] >= 0.5) != c0:
+                y = y_edges[j + 1]
+                s.append(f'<line x1="{x_edges[i]:.1f}" y1="{y:.1f}" x2="{x_edges[i+1]:.1f}" y2="{y:.1f}" stroke="#1f2328" stroke-width="2.2"/>')
+
+    # Cadre de la carte
+    s.append(f'<rect x="{L}" y="{Tp}" width="{pw}" height="{ph}" fill="none" stroke="#8c959f" stroke-width="1"/>')
+
+    # Axes isolés (pointillés discrets) passant par la balise régulière
+    bx, by = px(base_pps), py(base_iat)
+    s.append(f'<line x1="{L}" y1="{by:.1f}" x2="{R}" y2="{by:.1f}" stroke="#1f2328" stroke-opacity="0.55" stroke-dasharray="3 3" stroke-width="1.2"/>')
+    s.append(f'<line x1="{bx:.1f}" y1="{Tp}" x2="{bx:.1f}" y2="{Bot}" stroke="#1f2328" stroke-opacity="0.55" stroke-dasharray="3 3" stroke-width="1.2"/>')
+
+    # Diagonale de couplage physique réel : Flow Packets/s * Flow IAT Mean = const
+    diag_pts = []
+    for k in range(120):
+        vx = 10.0 ** (lxmin + (lxmax - lxmin) * k / 119.0)
+        vy = (base_pps * base_iat) / vx
+        if ys[0] <= vy <= ys[-1]:
+            diag_pts.append(f"{px(vx):.1f},{py(vy):.1f}")
+    if diag_pts:
+        pts_str = " ".join(diag_pts)
+        s.append(f'<polyline points="{pts_str}" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-dasharray="6 4"/>')
+        s.append(f'<polyline points="{pts_str}" fill="none" stroke="#0969da" stroke-width="1.8" stroke-dasharray="6 4"/>')
+
+    # Graduations X (Flow Packets/s) et Y (Flow IAT Mean ms)
+    for tv, tlbl in [(1, "1"), (10, "10"), (100, "100")]:
+        x = px(tv)
+        s.append(f'<line x1="{x:.1f}" y1="{Bot}" x2="{x:.1f}" y2="{Bot+5}" stroke="{C["mut"]}"/>')
+        s.append(f'<text x="{x:.1f}" y="{Bot+19}" text-anchor="middle" font-size="11" fill="{C["mut"]}">{tlbl}</text>')
+    s.append(f'<text x="{(L+R)/2:.0f}" y="{Bot+38}" text-anchor="middle" font-size="12" fill="{C["name"]}">Flow Packets/s (échelle logarithmique)</text>')
+
+    for tv, tlbl in [(1, "1 ms"), (10, "10 ms"), (100, "100 ms"), (1000, "1 000 ms")]:
+        y = py(tv)
+        s.append(f'<line x1="{L-5}" y1="{y:.1f}" x2="{L}" y2="{y:.1f}" stroke="{C["mut"]}"/>')
+        s.append(f'<text x="{L-9}" y="{y+4:.1f}" text-anchor="end" font-size="11" fill="{C["mut"]}">{tlbl}</text>')
+    s.append(f'<text x="18" y="{(Tp+Bot)/2:.0f}" text-anchor="middle" font-size="12" fill="{C["name"]}" transform="rotate(-90 18 {(Tp+Bot)/2:.0f})">Flow IAT Mean (ms, échelle log)</text>')
+
+    # Profils réels du lab (losanges + étiquettes sur fond blanc)
+    lab_specs = [
+        ("http-beacon", "régulière (100 %)", -106, -10),
+        ("beacon-jit99", "jitter 99 % (100 %)", 10, 4),
+        ("beacon-fast", "fast (0 %)", -76, 16),
+        ("beacon-burst", "burst (14 %)", -86, -10),
+    ]
+    for key, lbl, dx, dy in lab_specs:
+        if key not in lab_map:
+            continue
+        xv, yv = lab_map[key][0], lab_map[key][1]
+        if xs[0] <= xv <= xs[-1] and ys[0] <= yv <= ys[-1]:
+            cx, cy = px(xv), py(yv)
+            s.append(f'<polygon points="{cx:.1f},{cy-5.5:.1f} {cx+5.5:.1f},{cy:.1f} {cx:.1f},{cy+5.5:.1f} {cx-5.5:.1f},{cy:.1f}" fill="#1f2328" stroke="#ffffff" stroke-width="1.2"/>')
+            bw = len(lbl) * 5.8 + 8
+            s.append(f'<rect x="{cx+dx-3:.1f}" y="{cy+dy-11:.1f}" width="{bw:.1f}" height="15" rx="2" fill="#ffffff" fill-opacity="0.86"/>')
+            s.append(f'<text x="{cx+dx:.1f}" y="{cy+dy:.1f}" font-size="10" font-weight="600" fill="#1f2328">{lbl}</text>')
+
+    # Barre de couleur verticale (0 % -> 100 %) + légende à droite
+    cbx, cbw = R + 22, 16
+    steps = 60
+    for k in range(steps):
+        p = 1.0 - k / (steps - 1)
+        yy = Tp + k * (ph / steps)
+        s.append(f'<rect x="{cbx}" y="{yy:.1f}" width="{cbw}" height="{ph/steps + 0.8:.1f}" fill="{_div_color(p)}"/>')
+    s.append(f'<rect x="{cbx}" y="{Tp}" width="{cbw}" height="{ph}" fill="none" stroke="#8c959f" stroke-width="1"/>')
+    for frac, lbl in [(0.0, "100 %"), (0.5, "50 %"), (1.0, "0 %")]:
+        yy = Tp + frac * ph
+        s.append(f'<text x="{cbx+cbw+6}" y="{yy+4:.1f}" font-size="10.5" fill="{C["mut"]}">{lbl}</text>')
+    s.append(f'<text x="{cbx}" y="{Tp-8}" font-size="10.5" font-weight="600" fill="{C["name"]}">P(ATTACK)</text>')
+
+    # Mini légende des traits sous la barre
+    lx, ly = R + 82, Tp + 20
+    s.append(f'<line x1="{lx}" y1="{ly}" x2="{lx+18}" y2="{ly}" stroke="#1f2328" stroke-width="2.2"/>')
+    s.append(f'<text x="{lx+24}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">Frontière 50 %</text>')
+    ly += 24
+    s.append(f'<line x1="{lx}" y1="{ly}" x2="{lx+18}" y2="{ly}" stroke="#0969da" stroke-width="2" stroke-dasharray="5 3"/>')
+    s.append(f'<text x="{lx+24}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">Couplage réel</text>')
+    ly += 24
+    s.append(f'<line x1="{lx}" y1="{ly}" x2="{lx+18}" y2="{ly}" stroke="#1f2328" stroke-opacity="0.55" stroke-width="1.3" stroke-dasharray="3 3"/>')
+    s.append(f'<text x="{lx+24}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">Axes isolés</text>')
+    ly += 24
+    s.append(f'<polygon points="{lx+9},{ly-4.5} {lx+13.5},{ly} {lx+9},{ly+4.5} {lx+4.5},{ly}" fill="#1f2328"/>')
+    s.append(f'<text x="{lx+24}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">Profils du lab</text>')
+
+    s.append(f'<text x="{L}" y="{H-10}" font-size="10.5" fill="{C["mut"]}">Note : beacon-slow (intervalle &gt; fenêtre 5 s → 12 211 pkt/s, 0,10 ms, 25 % dét.) sort hors cadre en bas à droite.</text>')
+    s.append('</svg>')
+    open(os.path.join(OUT, "heatmap_debit_iat.svg"), "w").write("\n".join(s))
+
+
 frise()
 barchart()
-print("OK:", [f for f in os.listdir(OUT) if f.endswith('.svg')])
+sensibilite_iat()
+sensibilite_debit()
+heatmap_debit_iat()
+print("OK:", sorted(f for f in os.listdir(OUT) if f.endswith('.svg')))

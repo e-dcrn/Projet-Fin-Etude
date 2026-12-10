@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAction } from '../hooks/useAction.js';
+import { fetchEventIce } from '../services/topologyApi.js';
 import { formatPercent } from '../utils/format.js';
 import { devicesOf, namesByIp } from '../utils/topology.js';
 import { FeatureHistogram, HistLegend } from './ModelDialog.jsx';
@@ -22,8 +23,33 @@ const WHY = {
 };
 
 /** Pop-up « pourquoi ce verdict » : le flux placé sur les histogrammes bénin / malveillant du modèle. */
-function EventExplanation({ event, title, model, onClose }) {
+function EventExplanation({ event, title, model, cachedIce, loadIce, onClose }) {
   const list = (model?.topFeatures ?? []).filter((f) => f.hist);
+  const [ice, setIce] = useState(() => cachedIce ?? null);
+  const [loading, setLoading] = useState(() => event?.id != null && !cachedIce);
+
+  useEffect(() => {
+    if (event?.id == null) {
+      setIce(null);
+      setLoading(false);
+      return undefined;
+    }
+    if (cachedIce) {
+      setIce(cachedIce);
+      setLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setLoading(true);
+    loadIce(event.id).then((curves) => {
+      if (!cancelled) {
+        setIce(curves);
+        setLoading(false);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [event?.id, cachedIce, loadIce]);
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="why-title"
@@ -39,9 +65,12 @@ function EventExplanation({ event, title, model, onClose }) {
           <>
             <p className="det-why__text">{WHY[event.outcome]}</p>
             <div className="feature-dists">
-              {list.slice(0, 3).map((f) => <FeatureHistogram key={f.name} list={list} initial={f.name} flow={event.features} />)}
+              {list.slice(0, 3).map((f) => (
+                <FeatureHistogram key={f.name} list={list} initial={f.name} flow={event.features}
+                                  curves={ice} curveKind="ice" curvePending={loading} />
+              ))}
             </div>
-            <HistLegend withFlow />
+            <HistLegend withFlow curve={ice || loading ? 'ice' : null} />
           </>
         )}
         <div className="modal__actions">
@@ -66,6 +95,37 @@ export default function DetectionPanel({ detection, models, topology }) {
   const [model, setModel] = useState('');
   const [opened, setOpened] = useState(null);  // événement dont l'explication est affichée (pop-up)
   const { busy, error, act: guard } = useAction();
+  const iceCacheRef = useRef(new Map());
+  const icePendingRef = useRef(new Map());
+  const sessionKey = detection.startedAt ?? '';
+
+  useEffect(() => {
+    iceCacheRef.current.clear();
+    icePendingRef.current.clear();
+  }, [sessionKey]);
+
+  const loadIce = useCallback((id) => {
+    if (id == null) return Promise.resolve(null);
+    const key = `${sessionKey}:${id}`;
+    if (iceCacheRef.current.has(key)) return Promise.resolve(iceCacheRef.current.get(key));
+    if (icePendingRef.current.has(key)) return icePendingRef.current.get(key);
+    const req = fetchEventIce(id)
+      .then((data) => {
+        const curves = data?.curves ?? null;
+        if (curves) iceCacheRef.current.set(key, curves);
+        return curves;
+      })
+      .catch(() => null)
+      .finally(() => { icePendingRef.current.delete(key); });
+    icePendingRef.current.set(key, req);
+    return req;
+  }, [sessionKey]);
+
+  const handleReset = () => guard(async () => {
+    iceCacheRef.current.clear();
+    icePendingRef.current.clear();
+    await detection.reset();
+  });
 
   const chosenModel = model || models[0]?.id || '';
   const name = (ip) => ipNames.get(ip) ?? ip;
@@ -128,7 +188,7 @@ export default function DetectionPanel({ detection, models, topology }) {
           <section className="card">
             <header className="card__head">
               <h3 className="card__title">Bilan{running ? '' : ' (dernière détection)'}</h3>
-              <button type="button" className="btn btn--clear btn--xs" onClick={() => guard(detection.reset)} disabled={busy}
+              <button type="button" className="btn btn--clear btn--xs" onClick={handleReset} disabled={busy}
                 title={running ? 'Remet le bilan à zéro ; la détection continue' : 'Efface le bilan de la dernière détection'}>
                 <ResetIcon />Remettre à zéro
               </button>
@@ -177,8 +237,9 @@ export default function DetectionPanel({ detection, models, topology }) {
             {detection.events.map((ev, i) => {
               const outcome = OUTCOMES[ev.outcome];
               return (
-                <li key={`${ev.time}-${ev.src}-${ev.dstPort}-${i}`} className={`det-event ${outcome.className}`}
+                <li key={ev.id ?? `${ev.time}-${ev.src}-${ev.dstPort}-${i}`} className={`det-event ${outcome.className}`}
                     role="button" tabIndex={0}
+                    onMouseEnter={() => loadIce(ev.id)} onFocus={() => loadIce(ev.id)}
                     onClick={() => setOpened(ev)} onKeyDown={(e) => e.key === 'Enter' && setOpened(ev)}>
                   <span className="det-event__badge">{outcome.label}</span>
                   <span className="det-event__flow">
@@ -197,9 +258,15 @@ export default function DetectionPanel({ detection, models, topology }) {
       </section>
 
       {opened && (
-        <EventExplanation event={opened} model={runningModel} onClose={() => setOpened(null)}
+        <EventExplanation
+          event={opened}
+          model={runningModel}
+          cachedIce={opened.id != null ? iceCacheRef.current.get(`${sessionKey}:${opened.id}`) : null}
+          loadIce={loadIce}
+          onClose={() => setOpened(null)}
           title={`${OUTCOMES[opened.outcome].label} : ${name(opened.src)} → ${name(opened.dst)}`
-            + `${opened.dstPort ? ` :${opened.dstPort}` : ''}`} />
+            + `${opened.dstPort ? ` :${opened.dstPort}` : ''}`}
+        />
       )}
     </div>
   );
