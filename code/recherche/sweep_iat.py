@@ -195,12 +195,7 @@ def plot(rows, base_iat_ms, thresh_ms, lab_points):
     x = [r["flow_iat_mean_ms"] for r in rows]
     fig, ax = plt.subplots(figsize=(9.2, 5.2), dpi=130)
 
-    ax.axhline(50, ls="--", lw=1.3, color=COL["ref"], zorder=1, label="Seuil de decision RF (50 %)")
-    if thresh_ms:
-        ax.axvline(thresh_ms, ls=":", lw=1.4, color=COL["det"], zorder=1)
-        ax.text(thresh_ms * 0.92, 4, f"Seuil ~{thresh_ms:.0f} ms", ha="right", fontsize=8.5, color=COL["det"], fontweight="bold")
-    ax.axvline(base_iat_ms, ls=":", lw=1.2, color="#666666", zorder=1)
-    ax.text(base_iat_ms * 1.08, 4, f"Reguliere ({base_iat_ms:.0f} ms)", ha="left", fontsize=8.5, color="#555555")
+    ax.axhline(50, ls="--", lw=1.3, color=COL["ref"], zorder=1)
 
     ax.plot(x, [r["det_couple"] * 100 for r in rows], color=COL["det"], lw=2.3, marker="o", ms=3,
             label="Detection — couplage reel IAT + Debit", zorder=4)
@@ -214,17 +209,17 @@ def plot(rows, base_iat_ms, thresh_ms, lab_points):
     # Profils reels du lab dans la plage [0.8 ms, 2000 ms]
     lab_in = [lp for lp in lab_points if 0.8 <= lp["flow_iat_mean_ms"] <= 2000]
     ax.scatter([lp["flow_iat_mean_ms"] for lp in lab_in], [lp["det"] * 100 for lp in lab_in],
-               color=COL["lab"], marker="D", s=38, zorder=5, label="Profils reels du lab (taux detection)")
+               color=COL["lab"], marker="D", s=38, zorder=5)
     offsets = {
-        "burst": (6, 8),
-        "fast": (6, -12),
-        "jitter 99 %": (-8, -14),
-        "reguliere": (6, -14),
+        "burst": ((6, 8), "left"),
+        "fast": ((6, 8), "left"),
+        "jitter 99 %": ((-8, -12), "right"),
+        "reguliere": ((8, -12), "left"),
     }
     for lp in lab_in:
-        dx, dy = offsets.get(lp["name"], (5, 6))
+        (dx, dy), ha = offsets.get(lp["name"], ((5, 6), "left"))
         ax.annotate(lp["name"], (lp["flow_iat_mean_ms"], lp["det"] * 100),
-                    xytext=(dx, dy), textcoords="offset points", fontsize=8, color=COL["lab"])
+                    xytext=(dx, dy), textcoords="offset points", ha=ha, fontsize=8, color=COL["lab"])
 
     ax.set_xscale("log")
     ax.set_xlim(0.8, 2000)

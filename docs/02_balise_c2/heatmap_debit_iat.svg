@@ -1375,5 +1375,4 @@
 <text x="778" y="130" font-size="10.5" fill="#1f2328">Axes isolés</text>
 <polygon points="763,145.5 767.5,150 763,154.5 758.5,150" fill="#1f2328"/>
 <text x="778" y="154" font-size="10.5" fill="#1f2328">Profils du lab</text>
-<text x="72" y="500" font-size="10.5" fill="#57606a">Note : beacon-slow (intervalle &gt; fenêtre 5 s → 12 211 pkt/s, 0,10 ms, 25 % dét.) sort hors cadre en bas à droite.</text>
 </svg>

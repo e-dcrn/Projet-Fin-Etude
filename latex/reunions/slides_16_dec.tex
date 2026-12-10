@@ -73,7 +73,7 @@
       \end{itemize}
     \item \textbf{Évasion 2 — Balise C2}
       \begin{itemize}
-        \item Seuils en \textbf{IAT}, en \textbf{Débit}, \textbf{carte 2D Débit $\times$ IAT} et effet de la \textbf{fenêtre de 5 s}.
+        \item Seuils en \textbf{IAT}, en \textbf{Débit} et \textbf{carte 2D Débit $\times$ IAT}.
       \end{itemize}
     \item \textbf{Empoisonnement \& backdoors}
       \begin{itemize}
@@ -104,14 +104,14 @@
 
   \scriptsize
   \renewcommand{\arraystretch}{1.1}
-  \begin{tabularx}{\linewidth}{@{}l X l@{}}
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
     \toprule
-    \textbf{Option} & \textbf{Idée et limite} & \textbf{Choix} \\
+    \textbf{Option} & \textbf{Idée et limite} \\
     \midrule
-    \textbf{C. Seuil unique (Stump)} & Une seule coupure : faux dès qu'il y a des attaques des deux côtés du bénin. & \textcolor{detred}{\ding{55} Écartée} \\
-    \textbf{B. Seuils des arbres} & Montre \emph{où} les arbres coupent, mais pas \emph{de quel côté} c'est malveillant. & \textcolor{cattiming}{$\sim$ Débogage} \\
+    \textbf{C. Seuil unique (Stump)} & Une seule coupure : faux dès qu'il y a des attaques des deux côtés du bénin. \\
+    \textbf{B. Seuils des arbres} & Montre \emph{où} les arbres coupent, mais pas \emph{de quel côté} c'est malveillant. \\
     \rowcolor{benin!30}
-    \textbf{A. Courbes PDP / ICE} & Trace le vrai \texttt{P(ATTACK)} du Random Forest : fidèle, même en zone vide. & \textcolor{evadgreen}{\ding{51} \textbf{Retenue}} \\
+    \textbf{A. Courbes PDP / ICE} & Trace le vrai \texttt{P(ATTACK)} du Random Forest : fidèle, même en zone vide. \\
     \bottomrule
   \end{tabularx}
   \note{Benchmark sur un RandomForest 100 arbres (Flow IAT Mean non-monotone avec zone vide 12 k -- 800 k µs) : docs/seuils\_random\_forest/README.md.}
@@ -179,7 +179,7 @@
   \vfill
   {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Étude approfondie : balise C2\par}
   \vspace{.8em}
-  {\large Seuils en IAT, Débit, carte 2D et effet de la fenêtre de 5 s\par}
+  {\large Seuils en IAT, Débit et carte 2D\par}
   \vfill
 \end{frame}
 
@@ -252,50 +252,9 @@
 \end{frame}
 
 \begin{frame}{Carte 2D : Débit et IAT ensemble}
-  \begin{columns}[c]
-    \begin{column}{.63\linewidth}
-      \centering
-      \includegraphics[width=\linewidth]{../../code/recherche/heatmap_debit_iat.pdf}
-    \end{column}
-    \begin{column}{.35\linewidth}
-      \footnotesize
-      \begin{itemize}\setlength{\itemsep}{.65em}
-        \item \textbf{Vert} = évadée ($< 50\,\%$), \textbf{rouge} = détectée ($> 50\,\%$).
-        \item \textbf{Une seule zone verte} en bas à droite : \textbf{Débit $\ge$ 10 pkt/s ET IAT $\le$ 100 ms} (35\,\% de la carte).
-        \item Bouger sur un \textbf{seul axe} (pointillés) reste en zone rouge ($\sim$58\,\%).
-        \item La \textbf{diagonale réelle} coupe la frontière 50\,\% et passe par les profils du lab.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-  \note{Source : code/recherche/sweep\_heatmap\_c2.py -> resultats\_heatmap\_c2.csv. Grille 35 x 35, P(ATTACK) min = 16,6 \%.}
-\end{frame}
-
-\begin{frame}{Limite d'écart entre paquets : l'effet de la fenêtre de 5 s}
-  \textbf{Question du 8 décembre :} que se passe-t-il si la balise attend trop longtemps entre deux requêtes ?
-  \vspace{.6em}
-
   \centering
-  \setlength{\tabcolsep}{4.5pt}
-  \renewcommand{\arraystretch}{1.28}
-  \footnotesize
-  \begin{tabular}{@{}l c c c c@{}}
-    \toprule
-    \textbf{Profil balise C2} & \textbf{Durée flux} & \textbf{Flow IAT Mean} & \textbf{Flow Packets/s} & \textbf{Détection (\texttt{P})} \\
-    \midrule
-    Régulière (1 s, 5 req/fenêtre) & 4,0 s & 166,7 ms & 6,2 pkt/s & \textcolor{detred}{\textbf{100\,\%}} (99,9\,\%) \\
-    Sans coupure de fenêtre ($k=10$) & 4,0 s & 1\,667 ms & 0,6 pkt/s & \textcolor{detred}{\textbf{100\,\%}} (68,6\,\%) \\
-    \rowcolor{benin!35}
-    \textbf{Réel en lab : \texttt{beacon-slow} ($> 5$ s)} & \textbf{0,4 ms} & \textbf{0,10 ms} & \textbf{12\,211 pkt/s} & \textcolor{evadgreen}{\textbf{25\,\%}} (21,6\,\%) \\
-    \bottomrule
-  \end{tabular}
-  \vspace{.8em}
-
-  \begin{block}{Ce qu'on observe}
-    Au-delà de \textbf{5 s} entre deux requêtes, il ne tient plus qu'\textbf{une seule requête} par fenêtre :
-    le flux est coupé, sa durée tombe de 4 s à 0,4 ms et son débit apparent rejoint le bénin
-    $\Rightarrow$ la détection chute à \textbf{25\,\%}, à cause du fenêtrage.
-  \end{block}
-  \note{Mesures issues de beacon-timing-sweep (20261201-212808).}
+  \includegraphics[height=.80\textheight,width=\linewidth,keepaspectratio]{../../code/recherche/heatmap_debit_iat.pdf}
+  \note{Source : code/recherche/sweep\_heatmap\_c2.py -> resultats\_heatmap\_c2.csv. Grille 35 x 35, P(ATTACK) min = 16,6 \%.}
 \end{frame}
 
 % ============================================================== recherche empoisonnement
@@ -309,25 +268,25 @@
   \vfill
 \end{frame}
 
-\begin{frame}{Empoisonnement \& backdoors : état de la recherche}
+\begin{frame}{Backdoors en ML-NIDS : état de la recherche}
   \centering
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \renewcommand{\arraystretch}{1.35}
+  \renewcommand{\arraystretch}{1.32}
   \begin{tabularx}{\linewidth}{@{}l l X l@{}}
     \toprule
-    \textbf{Papier} & \textbf{Attaque} & \textbf{Principe} & \textbf{Défense testée} \\
+    \textbf{Papier} & \textbf{Type (entrée)} & \textbf{Déclencheur \& taux} & \textbf{Limite / Défense} \\
     \midrule
-    Venkatesan (2021) & Dégradation (SVM) & Faux scans placés près du bénin & \emph{Nested Training} (désaccord) \\
-    Alhussien (2023) & Dégradation (few-shot) & 5\,\% d'une source externe rapprochés du bénin & Données internes fiables \\
-    Das (2025) & Dégradation (SDN) & Changement d'étiquettes ciblé (10\,\%, RF / SVM) & — (contrôleur SDN) \\
+    TrojanFlow (2022) & Dirty-label (features) & Modifie la taille des paquets ($\sim$20\,\%) & Accès aux features requis \\
+    VulnerGAN (2022) & Dirty-label (features) & Déclencheur généré par GAN (modèle fantôme) & Ne respecte pas le protocole \\
+    Jang et al. (2023) & Dirty-label (features) & Cible les features les plus importantes ($\sim$5\,\%) & Visible par audit d'importance \\
     \rowcolor{capture!35}
-    \textbf{Ma et al. (2025)} & \textbf{Backdoor (dirty-label)} & \textbf{0,1\,\%}, motif sur \textbf{4 features} ($\text{ASR}>97\,\%$) & \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} \\
+    \textbf{Ma et al. (2025)} & \textbf{Dirty-label (features)} & Motif sur \textbf{4 features} (\textbf{0,1\,\%}, $\text{ASR}>97\,\%$) & \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} \\
     \rowcolor{capture!35}
-    \textbf{Chathoth (2026)} & \textbf{Backdoor (clean-label)} & \textbf{PCAP-Backdoor} : rafale sur du \textbf{bénin} ($\le 2\,\%$) & \emph{Clustering / Pruning} (\textcolor{detred}{échec}) \\
+    \textbf{Chathoth (2026)} & \textbf{Clean-label (PCAP)} & \textbf{PCAP-Backdoor} : rafale sur \textbf{bénin} ($\le 2\,\%$) & Protocole respecté ; \emph{Pruning} : \textcolor{detred}{échec} \\
     \bottomrule
   \end{tabularx}
-  \note{Corpus local (docs/07 à 11). Les deux papiers surlignés (Ma 2025, Chathoth 2026) portent directement sur les portes dérobées en ML-NIDS.}
+  \note{Corpus local (docs/09 Chathoth 2026 Table 5 et docs/10 Ma 2025). Les deux papiers surlignés sont nos références principales : backdoor multi-features + défense BCR (Ma) et backdoor clean-label sur paquets bruts (Chathoth).}
 \end{frame}
 
 \begin{frame}{Ce qui s'applique à notre modèle (porte dérobée du 8 décembre)}
@@ -341,12 +300,12 @@
     \toprule
     \textbf{Méthode} & \textbf{Applicable ?} & \textbf{Pour notre ML-NIDS} \\
     \midrule
-    \emph{Activation Clustering} / \emph{Pruning} & \textcolor{detred}{\ding{55} Non (RF)} & Réservé aux réseaux de neurones $\Rightarrow$ utile dès qu'on ajoute le \textbf{MLP}. \\
+    \emph{Activation Clustering} / \emph{Pruning} & \textcolor{detred}{Non (RF)} & Réservé aux réseaux de neurones $\Rightarrow$ utile dès qu'on ajoute le \textbf{MLP}. \\
     \rowcolor{benin!28}
-    \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} (Ma) & \textcolor{evadgreen}{\ding{51} \textbf{Oui}} & Ne dépend pas du modèle : croiser un flux suspect avec nos attaques révèle le raccourci \texttt{URG}. \\
+    \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} (Ma) & \textcolor{evadgreen}{\textbf{Oui}} & Ne dépend pas du modèle : croiser un flux suspect avec nos attaques révèle le raccourci \texttt{URG}. \\
     \rowcolor{benin!28}
-    \textbf{Audit d'importance (Gini / SHAP)} & \textcolor{evadgreen}{\ding{51} \textbf{Oui}} & Repère déjà \texttt{URG = 43,5\,\%} — reste à voir face à des motifs plus discrets (\emph{clean-label}, multi-features). \\
-    \emph{Nested Training} / données internes & \textcolor{cattiming}{$\sim$ Partiel} & Utile seulement si une partie des données d'entraînement reste fiable. \\
+    \textbf{Audit d'importance (Gini / SHAP)} & \textcolor{evadgreen}{\textbf{Oui}} & Repère déjà \texttt{URG = 43,5\,\%} — reste à voir face à des motifs plus discrets (\emph{clean-label}, multi-features). \\
+    \emph{Nested Training} / données internes & \textcolor{cattiming}{Partiel} & Utile seulement si une partie des données d'entraînement reste fiable. \\
     \bottomrule
   \end{tabularx}
   \vspace{.55em}
@@ -424,6 +383,73 @@
   \vfill
   \centering
   {\large\bfseries\color{projectblue} Questions ?}
+\end{frame}
+
+\appendix
+
+\begin{frame}{Annexe : modèle multi-attaques propre (taille, débit, IAT)}
+  \centering
+  \includegraphics[width=.93\linewidth]{../../code/recherche/evolution_multi_attaques.pdf}
+  \vspace{.1em}
+  \begin{flushleft}\scriptsize
+    \textbf{Modèle :} Random Forest (100 arbres, 72 features) entraîné sur 1\,478 bénins + les \textbf{5 attaques classiques} (\texttt{port-scan}, \texttt{service-detection}, \texttt{ftp-patator}, \texttt{ssh-patator}, \texttt{http-beacon}), \textbf{sans évasion ni empoisonnement} (importances diluées : tailles 44\,\%, IAT 11\,\%, débit 5\,\%).\\
+    \textbf{Constat :} les balayages sur un bloc (ou couple IAT/Débit) ne font presque plus basculer la détection sous 50\,\% (interférences entre signatures d'attaques) — d'où l'intérêt des modèles dédiés pour isoler chaque seuil.
+  \end{flushleft}
+  \note{Source : code/recherche/sweep\_multi\_attaques.py -> evolution\_multi\_attaques.pdf. Dataset combiné 20261122-131024 + 20261201-210937.}
+\end{frame}
+
+\begin{frame}{Annexe 2 : pourquoi \texttt{fast} et \texttt{ftp furtif} passent sous les courbes}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\linewidth}
+      \begin{block}{\textcolor{white}{\texttt{beacon-fast} : effet de la fenêtre fixe de 5 s}}
+        \scriptsize
+        Envoyer 10$\times$ plus de requêtes dans les 5 s multiplie aussi par \textbf{$\times$10} les 16 compteurs cumulés (\texttt{Total Fwd} 15$\to$150, \texttt{ACK} 25$\to$250, \texttt{PSH} 15$\to$150, \texttt{Header} 480$\to$4\,800, \texttt{Bwd Act Data} 10$\to$100).
+        \vspace{.35em}
+
+        \centering
+        \setlength{\tabcolsep}{4pt}
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{@{}lrr@{}}
+          \toprule
+          Depuis \texttt{http-beacon} (99,4\,\%) & $P(\text{ATK})$ & Dét. \\
+          \midrule
+          \texttt{IAT/10 + Débit$\times$10} seuls (courbe) & 74,0\,\% & 100\,\% \\
+          Compteurs cumulés $\times$10 seuls (16) & \textbf{8,7\,\%} & \textbf{0\,\%} \\
+          Les deux ensemble & \textbf{17,9\,\%} & \textbf{0\,\%} \\
+          \midrule
+          Capture réelle \texttt{beacon-fast} & 24,4\,\% & 12,5\,\% \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+    \end{column}
+    \hfill
+    \begin{column}{.48\linewidth}
+      \begin{block}{\textcolor{white}{\texttt{ftp furtif} : effet de l'ajout de commandes}}
+        \scriptsize
+        Étoffer avec \texttt{NOOP}/\texttt{HELP}/\texttt{FEAT} grossit les paquets (8,4$\to$38,5 o, $\times$4,6) \textbf{et} multiplie par \textbf{$\times$3--4} les 12 compteurs (\texttt{Total Fwd} 7$\to$24, \texttt{ACK} 12$\to$39, \texttt{PSH} 5$\to$23, \texttt{Bwd Act Data} 3$\to$12, \texttt{Header} 224$\to$776).
+        \vspace{.35em}
+
+        \centering
+        \setlength{\tabcolsep}{4pt}
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{@{}lrr@{}}
+          \toprule
+          Depuis \texttt{ftp-patator} (83,2\,\%) & $P(\text{ATK})$ & Dét. \\
+          \midrule
+          Bloc tailles $\times$4,6 seul (courbe) & 71,0\,\% & 84,6\,\% \\
+          Compteurs trames/flags seuls (12) & \textbf{23,9\,\%} & \textbf{0\,\%} \\
+          Tailles + Compteurs ensemble & \textbf{15,9\,\%} & \textbf{0\,\%} \\
+          \midrule
+          Capture réelle \texttt{ftp-patator-stealth} & 33,1\,\% & 40,0\,\% \\
+          \bottomrule
+        \end{tabular}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{.55em}
+
+  {\footnotesize\color{projectblue}\textbf{Point commun :} sur un modèle multi-attaques, ce qui fait basculer les vraies captures bien sous les courbes synthétiques, ce sont les \textbf{compteurs cumulés} (paquets, flags \texttt{ACK}/\texttt{PSH}, en-têtes) — laissés figés sur nos balayages 1-bloc.}
+  \note{Sur le modèle multi-attaques, les scans et forces brutes apprennent au RF à se méfier des flux courts/pauvres en trames. Gonfler le nombre de trames dans la fenêtre (par vitesse pour C2 ou par commandes pour FTP) déplace le flux vers la zone des sessions HTTP/FTP bénignes.}
 \end{frame}
 
 \end{document}

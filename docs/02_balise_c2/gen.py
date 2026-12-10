@@ -140,10 +140,10 @@ def _read_sweep_csv(filename):
     return rows, meta, labs
 
 
-def _svg_sensitivity(out_name, title, subtitle, xlabel, rows, x_key, x_min, x_max, ticks,
-                     curves, vlines, lab_pts):
+def _svg_sensitivity(out_name, title, xlabel, rows, x_key, x_min, x_max, ticks,
+                     curves, lab_pts):
     W, H = 910, 470
-    L, RM, Tp, B = 62, 235, 58, 58
+    L, RM, Tp, B = 74, 235, 44, 58
     R = W - RM
     pw, ph = R - L, H - Tp - B
     lmin, lmax = math.log10(x_min), math.log10(x_max)
@@ -153,14 +153,16 @@ def _svg_sensitivity(out_name, title, subtitle, xlabel, rows, x_key, x_min, x_ma
 
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}" font-size="12.5">',
          f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
-         f'<text x="{L}" y="26" font-size="16" font-weight="700" fill="{C["name"]}">{title}</text>',
-         f'<text x="{L}" y="44" font-size="12" fill="{C["mut"]}">{subtitle}</text>']
+         f'<text x="{L}" y="28" font-size="16" font-weight="700" fill="{C["name"]}">{title}</text>']
 
     # Grille horizontale (0 % .. 100 %)
     for g in range(0, 101, 20):
         y = py(g / 100)
         s.append(f'<line x1="{L}" y1="{y:.1f}" x2="{R}" y2="{y:.1f}" stroke="{SCOL["grid"]}"/>')
         s.append(f'<text x="{L-8}" y="{y+4:.1f}" text-anchor="end" font-size="11" fill="{C["mut"]}">{g} %</text>')
+
+    ymid = Tp + ph / 2
+    s.append(f'<text x="18" y="{ymid:.1f}" text-anchor="middle" font-size="12" fill="{C["name"]}" transform="rotate(-90 18 {ymid:.1f})">Probabilité / Taux de détection</text>')
 
     # Grille verticale logarithmique
     for tv, tlbl in ticks:
@@ -174,13 +176,6 @@ def _svg_sensitivity(out_name, title, subtitle, xlabel, rows, x_key, x_min, x_ma
     y50 = py(0.5)
     s.append(f'<line x1="{L}" y1="{y50:.1f}" x2="{R}" y2="{y50:.1f}" stroke="{SCOL["ref"]}" stroke-dasharray="5 4" stroke-width="1.4"/>')
 
-    # Repères verticaux (balise régulière + seuil critique)
-    for xv, col, lbl, align, y_off in vlines:
-        xx = px(xv)
-        s.append(f'<line x1="{xx:.1f}" y1="{Tp}" x2="{xx:.1f}" y2="{Tp+ph}" stroke="{col}" stroke-dasharray="3 3" stroke-width="1.3"/>')
-        dx = -5 if align == "end" else 5
-        s.append(f'<text x="{xx+dx:.1f}" y="{Tp+ph-y_off}" text-anchor="{align}" font-size="10.5" font-weight="600" fill="{col}">{lbl}</text>')
-
     # Courbes
     for key, col, dash, width, show_pts in curves:
         pts = " ".join(f"{px(r[x_key]):.1f},{py(r[key]):.1f}" for r in rows if x_min <= r[x_key] <= x_max)
@@ -192,29 +187,23 @@ def _svg_sensitivity(out_name, title, subtitle, xlabel, rows, x_key, x_min, x_ma
                     s.append(f'<circle cx="{px(r[x_key]):.1f}" cy="{py(r[key]):.1f}" r="2" fill="{col}"/>')
 
     # Points réels du lab (losanges)
-    for xv, yv, lbl, dx, dy in lab_pts:
+    for xv, yv, lbl, dx, dy, anchor in lab_pts:
         if x_min <= xv <= x_max:
             cx, cy = px(xv), py(yv)
             s.append(f'<polygon points="{cx:.1f},{cy-4.5:.1f} {cx+4.5:.1f},{cy:.1f} {cx:.1f},{cy+4.5:.1f} {cx-4.5:.1f},{cy:.1f}" fill="{SCOL["lab"]}"/>')
-            s.append(f'<text x="{cx+dx:.1f}" y="{cy+dy:.1f}" font-size="10" fill="{SCOL["lab"]}">{lbl}</text>')
+            s.append(f'<text x="{cx+dx:.1f}" y="{cy+dy:.1f}" text-anchor="{anchor}" font-size="10" fill="{SCOL["lab"]}">{lbl}</text>')
 
-    # Légende à droite
+    # Légende à droite (courbes uniquement)
     ly = Tp + 10
     legend_items = [
-        ("Détection (couplage réel)", SCOL["det"], None, "line"),
-        ("P(ATTACK) couplage réel", SCOL["couple"], None, "line"),
-        ("P(ATTACK) bloc seul", SCOL["bloc"], None, "line"),
-        ("P(ATTACK) 1 feature seule", SCOL["seul"], "5 3", "line"),
-        ("Seuil RF (50 %)", SCOL["ref"], "5 4", "line"),
-        ("Profils réels du lab (dét.)", SCOL["lab"], None, "diamond"),
+        ("Détection (couplage réel)", SCOL["det"], None),
+        ("P(ATTACK) couplage réel", SCOL["couple"], None),
+        ("P(ATTACK) bloc seul", SCOL["bloc"], None),
+        ("P(ATTACK) 1 feature seule", SCOL["seul"], "5 3"),
     ]
-    for lbl, col, dash, kind in legend_items:
-        if kind == "line":
-            da = f' stroke-dasharray="{dash}"' if dash else ""
-            s.append(f'<line x1="{R+10}" y1="{ly}" x2="{R+28}" y2="{ly}" stroke="{col}" stroke-width="2.5"{da}/>')
-        else:
-            cx, cy = R + 19, ly
-            s.append(f'<polygon points="{cx},{cy-4} {cx+4},{cy} {cx},{cy+4} {cx-4},{cy}" fill="{col}"/>')
+    for lbl, col, dash in legend_items:
+        da = f' stroke-dasharray="{dash}"' if dash else ""
+        s.append(f'<line x1="{R+10}" y1="{ly}" x2="{R+28}" y2="{ly}" stroke="{col}" stroke-width="2.5"{da}/>')
         s.append(f'<text x="{R+34}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">{lbl}</text>')
         ly += 21
 
@@ -226,15 +215,14 @@ def sensibilite_iat():
     rows, _, labs = _read_sweep_csv("resultats_iat.csv")
     lab_map = {name: vals for name, vals in labs}
     lab_pts = [
-        (lab_map["beacon-burst"][0], lab_map["beacon-burst"][2], "burst", 7, -6),
-        (lab_map["beacon-fast"][0], lab_map["beacon-fast"][2], "fast", 7, 12),
-        (lab_map["beacon-jit99"][0], lab_map["beacon-jit99"][2], "jitter 99 %", -52, 14),
-        (lab_map["http-beacon"][0], lab_map["http-beacon"][2], "régulière", 7, 14),
+        (lab_map["beacon-burst"][0], lab_map["beacon-burst"][2], "burst", 7, -6, "start"),
+        (lab_map["beacon-fast"][0], lab_map["beacon-fast"][2], "fast", 7, -6, "start"),
+        (lab_map["beacon-jit99"][0], lab_map["beacon-jit99"][2], "jitter 99 %", -8, 14, "end"),
+        (lab_map["http-beacon"][0], lab_map["http-beacon"][2], "régulière", 8, 14, "start"),
     ]
     _svg_sensitivity(
         "sensibilite_iat.svg",
         "Balise C2 : sensibilité de la détection à l'IAT",
-        "1 feature (Bwd IAT Std) vs bloc IAT seul (14 features) vs couplage réel IAT + Débit.",
         "Flow IAT Mean (ms, échelle logarithmique)",
         rows, "flow_iat_mean_ms", 0.8, 2000.0,
         [(1, "1 ms"), (10, "10 ms"), (100, "100 ms"), (1000, "1 000 ms")],
@@ -244,10 +232,6 @@ def sensibilite_iat():
             ("p_iat_bloc", SCOL["bloc"], None, 2.0, False),
             ("p_iat_seul", SCOL["seul"], "5 3", 1.8, False),
         ],
-        [
-            (101.3, SCOL["det"], "Seuil ~101 ms", "end", 10),
-            (166.7, "#666666", "Régulière (167 ms)", "start", 10),
-        ],
         lab_pts,
     )
 
@@ -256,27 +240,22 @@ def sensibilite_debit():
     rows, _, labs = _read_sweep_csv("resultats_debit.csv")
     lab_map = {name: vals for name, vals in labs}
     lab_pts = [
-        (lab_map["http-beacon"][0], lab_map["http-beacon"][3], "régulière", -50, 14),
-        (lab_map["beacon-jit99"][0], lab_map["beacon-jit99"][3], "jitter 99 %", 7, 14),
-        (lab_map["beacon-fast"][0], lab_map["beacon-fast"][3], "fast", -10, -8),
-        (lab_map["beacon-burst"][0], lab_map["beacon-burst"][3], "burst", -14, -8),
+        (lab_map["http-beacon"][0], lab_map["http-beacon"][3], "régulière", -8, 14, "end"),
+        (lab_map["beacon-jit99"][0], lab_map["beacon-jit99"][3], "jitter 99 %", 8, 14, "start"),
+        (lab_map["beacon-fast"][0], lab_map["beacon-fast"][3], "fast", 0, -8, "middle"),
+        (lab_map["beacon-burst"][0], lab_map["beacon-burst"][3], "burst", 0, -8, "middle"),
     ]
     _svg_sensitivity(
         "sensibilite_debit.svg",
         "Balise C2 : sensibilité de la détection au débit",
-        "1 feature (Bwd Packets/s) vs bloc Débit seul (4 features /s) vs couplage réel Débit + IAT.",
         "Flow Packets/s (échelle logarithmique)",
         rows, "flow_packets_s", 0.5, 200.0,
-        [(1, "1"), (10, "10"), (100, "100")],
+        [(1, "1 pkt/s"), (10, "10 pkt/s"), (100, "100 pkt/s")],
         [
             ("det_couple", SCOL["det"], None, 2.4, True),
             ("p_couple", SCOL["couple"], None, 2.2, False),
             ("p_debit_bloc", SCOL["bloc"], None, 2.0, False),
             ("p_debit_seul", SCOL["seul"], "5 3", 1.8, False),
-        ],
-        [
-            (6.25, "#666666", "Régulière (6,2)", "end", 10),
-            (10.2, SCOL["det"], "Seuil ~10,2 pkt/s (~480 B/s)", "start", 10),
         ],
         lab_pts,
     )
@@ -428,7 +407,6 @@ def heatmap_debit_iat():
     s.append(f'<polygon points="{lx+9},{ly-4.5} {lx+13.5},{ly} {lx+9},{ly+4.5} {lx+4.5},{ly}" fill="#1f2328"/>')
     s.append(f'<text x="{lx+24}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">Profils du lab</text>')
 
-    s.append(f'<text x="{L}" y="{H-10}" font-size="10.5" fill="{C["mut"]}">Note : beacon-slow (intervalle &gt; fenêtre 5 s → 12 211 pkt/s, 0,10 ms, 25 % dét.) sort hors cadre en bas à droite.</text>')
     s.append('</svg>')
     open(os.path.join(OUT, "heatmap_debit_iat.svg"), "w").write("\n".join(s))
 

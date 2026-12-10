@@ -218,9 +218,7 @@ def plot(xs, ys, P, base_pps, base_iat_ms, lab_points):
     ax.set_ylabel("Flow IAT Mean (ms, echelle logarithmique)")
     ax.set_title("Balise C2 : carte 2D P(ATTACK) selon Debit x IAT (seuil a 50 %)", fontsize=11)
     ax.legend(loc="lower left", fontsize=8, framealpha=0.92)
-    fig.text(0.01, 0.005, "Note : beacon-slow (intervalle > fenetre 5 s -> 12 211 pkt/s, 0,10 ms, 25 % det.) sort hors cadre en bas a droite.",
-             fontsize=7.8, color="#57606a")
-    fig.tight_layout(rect=[0, 0.025, 1, 1])
+    fig.tight_layout()
     fig.savefig(os.path.join(HERE, "heatmap_debit_iat.png"))
     fig.savefig(os.path.join(HERE, "heatmap_debit_iat.pdf"))
     plt.close(fig)

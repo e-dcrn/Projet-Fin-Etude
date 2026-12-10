@@ -131,7 +131,7 @@ def sensibilite_taille():
     rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(data_lines)]
 
     W, H = 910, 470
-    L, RM, Tp, B = 62, 235, 58, 58
+    L, RM, Tp, B = 74, 235, 44, 58
     R = W - RM
     pw, ph = R - L, H - Tp - B
     x_min, x_max = 6.69, 130.0
@@ -145,13 +145,15 @@ def sensibilite_taille():
 
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}" font-size="12.5">',
          f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
-         f'<text x="{L}" y="26" font-size="16" font-weight="700" fill="{C["name"]}">Force brute FTP : sensibilité de la détection à la taille des paquets</text>',
-         f'<text x="{L}" y="44" font-size="12" fill="{C["mut"]}">Modèle FTP seul (BENIGN + ftp-patator) : 1 feature (Packet Length Mean) vs bloc tailles (20 features).</text>']
+         f'<text x="{L}" y="28" font-size="16" font-weight="700" fill="{C["name"]}">Force brute FTP : sensibilité de la détection à la taille des paquets</text>']
 
     for g in range(0, 101, 20):
         y = py(g / 100)
         s.append(f'<line x1="{L}" y1="{y:.1f}" x2="{R}" y2="{y:.1f}" stroke="{SC["grid"]}"/>')
         s.append(f'<text x="{L-8}" y="{y+4:.1f}" text-anchor="end" font-size="11" fill="{C["mut"]}">{g} %</text>')
+
+    ymid = Tp + ph / 2
+    s.append(f'<text x="18" y="{ymid:.1f}" text-anchor="middle" font-size="12" fill="{C["name"]}" transform="rotate(-90 18 {ymid:.1f})">Probabilité / Taux de détection</text>')
 
     for tv, tlbl in [(7, "7 o"), (10, "10 o"), (20, "20 o"), (40, "40 o"), (80, "80 o"), (120, "120 o")]:
         x = px(tv)
@@ -162,17 +164,6 @@ def sensibilite_taille():
 
     y50 = py(0.5)
     s.append(f'<line x1="{L}" y1="{y50:.1f}" x2="{R}" y2="{y50:.1f}" stroke="{SC["ref"]}" stroke-dasharray="5 4" stroke-width="1.4"/>')
-
-    for xv, col, lbl, align, ty in [
-        (labs["ftp-patator"][0], "#666666", None, "end", Tp + ph - 10),
-        (10.2, SC["det"], "Seuil ~10,2 o", "start", Tp + ph - 10),
-        (labs["BENIGN"][0], "#1a7f37", "Bénin (42,1 o)", "start", py(0.14)),
-    ]:
-        xx = px(xv)
-        s.append(f'<line x1="{xx:.1f}" y1="{Tp}" x2="{xx:.1f}" y2="{Tp+ph}" stroke="{col}" stroke-dasharray="3 3" stroke-width="1.3"/>')
-        if lbl:
-            dx = -5 if align == "end" else 5
-            s.append(f'<text x="{xx+dx:.1f}" y="{ty:.1f}" text-anchor="{align}" font-size="10.5" font-weight="600" fill="{col}">{lbl}</text>')
 
     for key, col, dash, width, show_pts in [
         ("det_taille_bloc", SC["det"], None, 2.4, True),
@@ -187,29 +178,23 @@ def sensibilite_taille():
                 if x_min <= r["pkt_len_mean"] <= x_max:
                     s.append(f'<circle cx="{px(r["pkt_len_mean"]):.1f}" cy="{py(r[key]):.1f}" r="2" fill="{col}"/>')
 
-    for key, lbl, dx, dy in [
-        ("ftp-patator", "ftp classique (8,4 o — 100 %)", 8, 14),
-        ("ftp-patator-stealth", "ftp furtif (0 %)", -48, -10),
+    for key, lbl, dx, dy, anchor in [
+        ("ftp-patator", "ftp classique", 8, 14, "start"),
+        ("ftp-patator-stealth", "ftp furtif", 0, -10, "middle"),
     ]:
         xv, yv = labs[key][0], labs[key][2]
         cx, cy = px(xv), py(yv)
         s.append(f'<polygon points="{cx:.1f},{cy-4.5:.1f} {cx+4.5:.1f},{cy:.1f} {cx:.1f},{cy+4.5:.1f} {cx-4.5:.1f},{cy:.1f}" fill="{SC["lab"]}"/>')
-        s.append(f'<text x="{cx+dx:.1f}" y="{cy+dy:.1f}" font-size="10.5" font-weight="600" fill="{SC["lab"]}">{lbl}</text>')
+        s.append(f'<text x="{cx+dx:.1f}" y="{cy+dy:.1f}" text-anchor="{anchor}" font-size="10.5" font-weight="600" fill="{SC["lab"]}">{lbl}</text>')
 
     ly = Tp + 10
-    for lbl, col, dash, kind in [
-        ("Détection (bloc tailles)", SC["det"], None, "line"),
-        ("P(ATTACK) bloc tailles (20 feat.)", SC["bloc"], None, "line"),
-        ("P(ATTACK) 1 feature seule", SC["seul"], "5 3", "line"),
-        ("Seuil RF (50 %)", SC["ref"], "5 4", "line"),
-        ("Profils réels du lab (dét.)", SC["lab"], None, "diamond"),
+    for lbl, col, dash in [
+        ("Détection (bloc tailles)", SC["det"], None),
+        ("P(ATTACK) bloc tailles (20 feat.)", SC["bloc"], None),
+        ("P(ATTACK) 1 feature seule", SC["seul"], "5 3"),
     ]:
-        if kind == "line":
-            da = f' stroke-dasharray="{dash}"' if dash else ""
-            s.append(f'<line x1="{R+10}" y1="{ly}" x2="{R+28}" y2="{ly}" stroke="{col}" stroke-width="2.5"{da}/>')
-        else:
-            cx, cy = R + 19, ly
-            s.append(f'<polygon points="{cx},{cy-4} {cx+4},{cy} {cx},{cy+4} {cx-4},{cy}" fill="{col}"/>')
+        da = f' stroke-dasharray="{dash}"' if dash else ""
+        s.append(f'<line x1="{R+10}" y1="{ly}" x2="{R+28}" y2="{ly}" stroke="{col}" stroke-width="2.5"{da}/>')
         s.append(f'<text x="{R+34}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">{lbl}</text>')
         ly += 21
 

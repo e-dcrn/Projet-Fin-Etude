@@ -185,13 +185,7 @@ def plot(rows, base_len, benign_len, thresh_bloc, lab_points, n_bloc):
     x = [r["pkt_len_mean"] for r in rows]
     fig, ax = plt.subplots(figsize=(9.2, 5.2), dpi=130)
 
-    ax.axhline(50, ls="--", lw=1.3, color=COL["ref"], zorder=1, label="Seuil de decision RF (50 %)")
-    ax.axvline(base_len, ls=":", lw=1.2, color="#666666", zorder=1)
-    if thresh_bloc:
-        ax.axvline(thresh_bloc, ls=":", lw=1.4, color=COL["det"], zorder=1)
-        ax.text(thresh_bloc * 1.05, 4, f"Seuil ~{thresh_bloc:.1f} o", ha="left", fontsize=8.5, color=COL["det"], fontweight="bold")
-    ax.axvline(benign_len, ls=":", lw=1.2, color="#1a7f37", zorder=1)
-    ax.text(benign_len * 1.05, 14, f"Benin ({benign_len:.1f} o)", ha="left", fontsize=8.5, color="#1a7f37")
+    ax.axhline(50, ls="--", lw=1.3, color=COL["ref"], zorder=1)
 
     ax.plot(x, [r["det_taille_bloc"] * 100 for r in rows], color=COL["det"], lw=2.3, marker="o", ms=3,
             label=f"Detection — bloc tailles ({n_bloc} features)", zorder=4)
@@ -202,13 +196,12 @@ def plot(rows, base_len, benign_len, thresh_bloc, lab_points, n_bloc):
 
     lab_plot = [lp for lp in lab_points if lp["label"] != "BENIGN"]
     ax.scatter([lp["pkt_len_mean"] for lp in lab_plot], [lp["det"] * 100 for lp in lab_plot],
-               color=COL["lab"], marker="D", s=44, zorder=5, label="Profils reels du lab (taux detection)")
-    offsets = {"classique": (6, -14), "furtif": (-36, 10)}
+               color=COL["lab"], marker="D", s=44, zorder=5)
+    offsets = {"classique": ((6, -14), "left"), "furtif": ((0, 10), "center")}
     for lp in lab_plot:
-        dx, dy = offsets.get(lp["name"], (6, 6))
-        lbl = f"ftp {lp['name']} ({lp['pkt_len_mean']:.1f} o, {lp['det']:.0%})" if lp["name"] == "classique" else f"ftp {lp['name']} ({lp['det']:.0%})"
-        ax.annotate(lbl, (lp["pkt_len_mean"], lp["det"] * 100),
-                    xytext=(dx, dy), textcoords="offset points", fontsize=8.5, color=COL["lab"])
+        (dx, dy), ha = offsets.get(lp["name"], ((6, 6), "left"))
+        ax.annotate(f"ftp {lp['name']}", (lp["pkt_len_mean"], lp["det"] * 100),
+                    xytext=(dx, dy), textcoords="offset points", ha=ha, fontsize=8.5, color=COL["lab"])
 
     ax.set_xscale("log")
     ax.set_xlim(6.69, 130)
