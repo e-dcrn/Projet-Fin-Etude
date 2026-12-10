@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-# Attaque 1 — Force brute. Produit deux SVG :
+# Attaque 1 — Force brute. Produit trois SVG :
 #   frise_temporisation.svg  : évasion par temporisation — détecteur fenêtré du papier vs son évasion (TANTRA) vs notre détecteur par-flux
 #   features_force_brute.svg : importances de features d'un modèle force brute seule (benign + ftp/ssh-patator)
+#   sensibilite_taille.svg   : sensibilité de la détection à la taille des paquets (source : code/recherche/resultats_taille_ftp.csv)
 # Aucune dépendance : python3 gen.py
+import csv
+import math
 import os
 OUT = os.path.dirname(os.path.abspath(__file__))
+RECHERCHE = os.path.normpath(os.path.join(OUT, "..", "..", "code", "recherche"))
 
 C = dict(bg="#ffffff", name="#1f2328", mut="#57606a", line="#8c959f", cap="#57606a", pkt="#2f363d",
          det="#cf222e", evad="#1a7f37", detbg="#ffebe9", evadbg="#dafbe1",
@@ -112,8 +116,111 @@ def barchart(feats, title, sub, fname, cats_order):
     s.append('</svg>')
     open(os.path.join(OUT, fname), "w").write("\n".join(s))
 
+# ---------------------------------------------------------------- sensibilité à la taille des paquets
+def sensibilite_taille():
+    path = os.path.join(RECHERCHE, "resultats_taille_ftp.csv")
+    labs = {}
+    data_lines = []
+    with open(path, newline="") as fh:
+        for line in fh:
+            if line.startswith("# lab:"):
+                parts = [p.strip() for p in line.strip().split(",")]
+                labs[parts[0][6:]] = [float(v) for v in parts[1:] if v]
+            elif not line.startswith("#") and line.strip():
+                data_lines.append(line)
+    rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(data_lines)]
+
+    W, H = 910, 470
+    L, RM, Tp, B = 62, 235, 58, 58
+    R = W - RM
+    pw, ph = R - L, H - Tp - B
+    x_min, x_max = 4.0, 260.0
+    lmin, lmax = math.log10(x_min), math.log10(x_max)
+
+    def px(v): return L + (math.log10(max(v, x_min)) - lmin) / (lmax - lmin) * pw
+    def py(v): return Tp + (1.0 - v) * ph
+
+    SC = dict(grid="#e2e5ea", ref="#8c959f", det="#CF222E", couple="#087E8B",
+              bloc="#8250DF", seul="#BC4C00", lab="#1f2328")
+
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}" font-size="12.5">',
+         f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
+         f'<text x="{L}" y="26" font-size="16" font-weight="700" fill="{C["name"]}">Force brute FTP : sensibilité de la détection à la taille des paquets</text>',
+         f'<text x="{L}" y="44" font-size="12" fill="{C["mut"]}">1 feature (Packet Length Mean) vs bloc tailles (19 features) vs camouflage réaliste (tailles + trames).</text>']
+
+    for g in range(0, 101, 20):
+        y = py(g / 100)
+        s.append(f'<line x1="{L}" y1="{y:.1f}" x2="{R}" y2="{y:.1f}" stroke="{SC["grid"]}"/>')
+        s.append(f'<text x="{L-8}" y="{y+4:.1f}" text-anchor="end" font-size="11" fill="{C["mut"]}">{g} %</text>')
+
+    for tv, tlbl in [(5, "5 o"), (10, "10 o"), (20, "20 o"), (50, "50 o"), (100, "100 o"), (200, "200 o")]:
+        x = px(tv)
+        s.append(f'<line x1="{x:.1f}" y1="{Tp}" x2="{x:.1f}" y2="{Tp+ph}" stroke="{SC["grid"]}"/>')
+        s.append(f'<text x="{x:.1f}" y="{Tp+ph+20}" text-anchor="middle" font-size="11" fill="{C["mut"]}">{tlbl}</text>')
+
+    s.append(f'<text x="{(L+R)/2:.0f}" y="{H-14}" text-anchor="middle" font-size="12" fill="{C["name"]}">Packet Length Mean (octets, échelle logarithmique)</text>')
+
+    y50 = py(0.5)
+    s.append(f'<line x1="{L}" y1="{y50:.1f}" x2="{R}" y2="{y50:.1f}" stroke="{SC["ref"]}" stroke-dasharray="5 4" stroke-width="1.4"/>')
+
+    for xv, col, lbl, align in [
+        (labs["ftp-patator"][0], "#666666", "Classique (8,4 o)", "end"),
+        (12.5, SC["det"], "Seuil ~12,5 o", "start"),
+        (labs["BENIGN"][0], "#1a7f37", "Bénin (42,1 o)", "start"),
+    ]:
+        xx = px(xv)
+        s.append(f'<line x1="{xx:.1f}" y1="{Tp}" x2="{xx:.1f}" y2="{Tp+ph}" stroke="{col}" stroke-dasharray="3 3" stroke-width="1.3"/>')
+        dx = -5 if align == "end" else 5
+        s.append(f'<text x="{xx+dx:.1f}" y="{Tp+ph-10}" text-anchor="{align}" font-size="10.5" font-weight="600" fill="{col}">{lbl}</text>')
+
+    for key, col, dash, width, show_pts in [
+        ("det_camouflage", SC["det"], None, 2.4, True),
+        ("p_camouflage", SC["couple"], None, 2.2, False),
+        ("p_taille_bloc", SC["bloc"], None, 2.0, False),
+        ("p_seul", SC["seul"], "5 3", 1.8, False),
+    ]:
+        pts = " ".join(f"{px(r['pkt_len_mean']):.1f},{py(r[key]):.1f}" for r in rows if x_min <= r["pkt_len_mean"] <= x_max)
+        da = f' stroke-dasharray="{dash}"' if dash else ""
+        s.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{width}"{da}/>')
+        if show_pts:
+            for r in rows:
+                if x_min <= r["pkt_len_mean"] <= x_max:
+                    s.append(f'<circle cx="{px(r["pkt_len_mean"]):.1f}" cy="{py(r[key]):.1f}" r="2" fill="{col}"/>')
+
+    for key, lbl, dx, dy in [
+        ("ftp-patator", "ftp classique (100 %)", 8, 14),
+        ("ftp-patator-stealth", "ftp furtif (0 %)", -48, -10),
+    ]:
+        xv, yv = labs[key][0], labs[key][2]
+        cx, cy = px(xv), py(yv)
+        s.append(f'<polygon points="{cx:.1f},{cy-4.5:.1f} {cx+4.5:.1f},{cy:.1f} {cx:.1f},{cy+4.5:.1f} {cx-4.5:.1f},{cy:.1f}" fill="{SC["lab"]}"/>')
+        s.append(f'<text x="{cx+dx:.1f}" y="{cy+dy:.1f}" font-size="10.5" font-weight="600" fill="{SC["lab"]}">{lbl}</text>')
+
+    ly = Tp + 10
+    for lbl, col, dash, kind in [
+        ("Détection (camouflage)", SC["det"], None, "line"),
+        ("P(ATTACK) camouflage", SC["couple"], None, "line"),
+        ("P(ATTACK) bloc tailles seul", SC["bloc"], None, "line"),
+        ("P(ATTACK) 1 feature seule", SC["seul"], "5 3", "line"),
+        ("Seuil RF (50 %)", SC["ref"], "5 4", "line"),
+        ("Profils réels du lab (dét.)", SC["lab"], None, "diamond"),
+    ]:
+        if kind == "line":
+            da = f' stroke-dasharray="{dash}"' if dash else ""
+            s.append(f'<line x1="{R+10}" y1="{ly}" x2="{R+28}" y2="{ly}" stroke="{col}" stroke-width="2.5"{da}/>')
+        else:
+            cx, cy = R + 19, ly
+            s.append(f'<polygon points="{cx},{cy-4} {cx+4},{cy} {cx},{cy+4} {cx-4},{cy}" fill="{col}"/>')
+        s.append(f'<text x="{R+34}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">{lbl}</text>')
+        ly += 21
+
+    s.append('</svg>')
+    open(os.path.join(OUT, "sensibilite_taille.svg"), "w").write("\n".join(s))
+
+
 frise()
 barchart(FEATS, "Features du modèle (force brute)",
          "Décision dominée par les tailles de paquets — pas par l'espacement des flux.",
          "features_force_brute.svg", ["size", "timing", "other", "flag"])
-print("OK:", os.listdir(OUT))
+sensibilite_taille()
+print("OK:", sorted(f for f in os.listdir(OUT) if f.endswith(".svg")))
