@@ -1,0 +1,1207 @@
+\documentclass[11pt,a4paper,oneside]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm,headheight=24pt]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{pifont}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{babel,positioning,arrows.meta}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% ============================================================== Palette sobre
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{muted}{HTML}{555555}
+\definecolor{rulegray}{HTML}{CCCCCC}
+% Couleurs sémantiques réservées aux schémas TikZ
+\definecolor{projectblue}{HTML}{2B4C7E}
+\definecolor{benin}{HTML}{BFDCC6}
+\definecolor{attaque}{HTML}{E58B74}
+\definecolor{capture}{HTML}{C9D6E6}
+\definecolor{codecomment}{HTML}{6A737D}
+\definecolor{detred}{HTML}{B42318}
+\definecolor{evadgreen}{HTML}{1A7F37}
+\definecolor{catrate}{HTML}{1A7F37}
+\definecolor{cattiming}{HTML}{BC4C00}
+\definecolor{catsize}{HTML}{2B5C8F}
+\definecolor{catother}{HTML}{6E7781}
+\definecolor{bandblue}{HTML}{EBF3FA}
+\definecolor{bandln}{HTML}{4A7BB0}
+
+% ============================================================== Mise en page
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist[itemize]{leftmargin=1.4em,itemsep=3pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=3pt,topsep=3pt}
+
+% Titres de chapitres et sections (style académique sobre)
+\titleformat{\chapter}[display]
+  {\normalfont\color{ink}}
+  {\normalsize\scshape\color{muted} Chapitre~\thechapter}
+  {4pt}
+  {\huge\bfseries\raggedright}
+  [\vspace{6pt}\textcolor{black!25}{\rule{\linewidth}{0.6pt}}]
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{ink}}
+  {\thesection}{0.6em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{ink}}
+  {\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{muted}}
+  {\thesubsubsection}{0.5em}{}
+
+% En-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{muted}\nouppercase{\leftmark}}
+\fancyhead[R]{\footnotesize\color{muted}PFE VAP SSR 2026--2027}
+\fancyfoot[L]{\footnotesize\color{muted}Démonstrateur d'attaques contre un ML-NIDS (Version~1)}
+\fancyfoot[R]{\footnotesize\color{ink}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{black!20}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{black!20}\leaders\hrule height \footrulewidth\hfill}}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[R]{\footnotesize\color{ink}\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+% Encadrés éditoriaux sobres (liseré gauche fin)
+\newtcolorbox{retenir}[1][À retenir]{
+  enhanced,
+  breakable,
+  frame hidden,
+  sharp corners,
+  colback=black!3,
+  borderline west={2pt}{0pt}{black!60},
+  left=10pt,right=10pt,top=7pt,bottom=7pt,
+  before skip=10pt,after skip=10pt,
+  before upper={\textbf{\color{ink}#1}\par\vspace{3pt}}
+}
+
+\newtcolorbox{avenir}[1][Travaux à venir — Section préparée]{
+  enhanced,
+  breakable,
+  frame hidden,
+  sharp corners,
+  colback=black!2.5,
+  borderline west={2pt}{0pt}{black!35},
+  left=10pt,right=10pt,top=7pt,bottom=7pt,
+  before skip=10pt,after skip=10pt,
+  before upper={\textit{\textbf{\color{muted}#1}}\par\vspace{3pt}}
+}
+
+\newcommand{\todo}[1]{\textit{\color{muted}[#1]}}
+
+\begin{document}
+
+% ============================================================== Page de garde
+\begin{titlepage}
+  \thispagestyle{empty}
+
+  % En-tête : logo Télécom SudParis en haut à gauche, contexte discret à droite
+  \noindent
+  \begin{minipage}[b]{0.38\linewidth}
+    \includegraphics[height=2.3cm]{logo_tsp.pdf}
+  \end{minipage}%
+  \hfill
+  \begin{minipage}[b]{0.58\linewidth}
+    \raggedleft
+    {\small\textsc{\color{ink}Télécom SudParis -- Institut Polytechnique de Paris}}\\[3pt]
+    {\footnotesize\color{muted}Voie d'Approfondissement Sécurité des Systèmes et des Réseaux}\\
+    {\footnotesize\color{muted}Projet de Fin d'Études -- 2026--2027}
+  \end{minipage}
+
+  \vspace{0.5cm}
+  \noindent\textcolor{rulegray}{\rule{\linewidth}{0.5pt}}
+
+  \vspace{4.4cm}
+
+  \begin{center}
+    {\color{ink}\Huge\bfseries Démonstrateur d'attaques\\[0.25cm] contre un ML-NIDS\par}
+
+    \vspace{0.7cm}
+    {\color{muted}\Large Étude expérimentale de l'évasion et de l'empoisonnement\\[0.15cm] dans un environnement réseau réel\par}
+  \end{center}
+
+  \vfill
+
+  \noindent
+  \begin{minipage}[t]{0.48\linewidth}
+    \raggedright
+    {\footnotesize\scshape\color{muted} Auteurs}\\[4pt]
+    % TODO : compléter ou ajuster la liste des auteurs si besoin
+    {\normalsize\color{ink} Ethan \textsc{Ducournau}}\\[2pt]
+    {\normalsize\color{ink} Hugo \textsc{Deleporte}}
+  \end{minipage}%
+  \hfill
+  \begin{minipage}[t]{0.48\linewidth}
+    \raggedleft
+    {\footnotesize\scshape\color{muted} Encadrant}\\[4pt]
+    {\normalsize\color{ink} Grégory \textsc{Blanc}}
+  \end{minipage}
+
+  \vspace{1.4cm}
+  \begin{center}
+    {\small\color{muted} Janvier 2026}
+  \end{center}
+  \vspace{0.4cm}
+\end{titlepage}
+
+% ============================================================== Résumé
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+\markboth{Résumé}{Résumé}
+
+Les systèmes de détection d'intrusions réseau à base d'apprentissage automatique (\emph{ML-NIDS}) constituent une réponse prometteuse aux limites des détecteurs par signatures, notamment face au chiffrement généralisé des charges applicatives. Toutefois, ces modèles comportementaux exposent une nouvelle surface d'attaque~: un adversaire peut soit contourner un détecteur déjà entraîné (\emph{évasion}), soit corrompre son apprentissage (\emph{empoisonnement} et \emph{porte dérobée}). Si la littérature abonde en attaques validées hors-ligne sur des tableaux de caractéristiques, leur réalisme en conditions réseau réelles (\emph{problem-space}) reste souvent à démontrer.
+
+Ce projet a pour objectif de concevoir un laboratoire réseau reproductible et pédagogique, \textbf{IDS Lab}, permettant de déployer de vrais services dans des conteneurs Docker, de générer des jeux de données étiquetés à partir de captures sur sonde, d'entraîner des modèles sur les caractéristiques CICFlowMeter (fenêtres de 5~s) et d'observer en direct l'effet d'attaques adversariales avant et après modification. Cette première version du rapport synthétise l'ensemble des travaux conduits entre octobre et décembre~2026~: un état de l'art ciblé sur cinq références fondatrices directement liées à nos scénarios, la conception complète de la plateforme et de ses outils d'explicabilité (importance Gini, courbes PDP et ICE), ainsi que trois études expérimentales approfondies sur un classifieur Random Forest.
+
+Nos résultats montrent que la robustesse dépend indissociablement du couple \emph{modèle--extracteur}~: la temporisation seule échoue sur un détecteur par flux (100\,\% de détection), tandis que le camouflage par la taille fait chuter le rappel d'une force brute FTP de 87,1\,\% à 9,4\,\% tout en retrouvant le mot de passe, et que le remodelage temporel d'une balise C2 HTTP (rapide ou en rafales) abaisse la détection à 0\,\% et 14\,\% sans modifier le contenu des requêtes. Côté empoisonnement, une porte dérobée sur le drapeau TCP \texttt{URG} atteint 99\,\% d'évasion dès 10\,\% de flux d'attaque empoisonnés sans dégrader la détection normale, mais laisse une trace nette dans les importances Gini. Enfin, ce document prépare les chapitres à venir portant sur les portes dérobées plus furtives (\emph{clean-label}, multi-features), les défenses associées (BCR et \emph{unlearning}), l'ajout de deux nouveaux modèles (MLP et KitNET adapté aux flux) pour mesurer la transférabilité, ainsi que l'étude de la fenêtre de capture.
+
+\clearpage
+\tableofcontents
+\listoffigures
+\listoftables
+
+% ============================================================== CHAPITRE 1
+\chapter{Introduction et contexte du projet}
+
+\section{Contexte : des NIDS par signatures aux ML-NIDS comportementaux}
+
+Face à la croissance continue du nombre et de la sophistication des attaques visant les systèmes d'information, les systèmes de détection d'intrusions réseau (\emph{Network Intrusion Detection Systems}, NIDS) occupent une place centrale dans la défense en profondeur. Historiquement, ces équipements reposent majoritairement sur des règles ou des signatures décrivant des motifs connus dans les paquets réseau. Cette approche rencontre aujourd'hui deux limites structurelles~: d'une part, la conception et la maintenance manuelles de signatures peinent à suivre l'apparition de nouvelles attaques ou de variantes~; d'autre part, le chiffrement quasi systématique des charges utiles applicatives (TLS, SSH) prive l'analyse par signatures d'une grande partie de son contenu observable.
+
+Pour dépasser ces limites, de nombreuses solutions fondées sur l'apprentissage automatique (\emph{Machine Learning-based NIDS}, ML-NIDS) ont été proposées par la communauté académique. Au lieu d'inspecter le contenu applicatif, ces détecteurs résument le trafic en caractéristiques comportementales de flux (durée, volumes d'octets, répartition des tailles de paquets, temps inter-arrivées, drapeaux TCP) et confient la classification bénin/malveillant à un modèle statistique (forêt d'arbres, réseau de neurones, autoencodeur, etc.).
+
+Cependant, si ces modèles affichent souvent des scores très élevés sur des jeux de données de référence, ils sont rarement évalués dans des conditions proches de la production. Plus fondamentalement, l'introduction de l'apprentissage automatique ouvre une surface d'attaque spécifique~: des attaques \emph{adversariales} visant non plus seulement une cible réseau, mais le détecteur lui-même, soit pour perturber son apprentissage (\emph{empoisonnement}), soit pour contourner sa décision une fois déployé (\emph{évasion}).
+
+\section{Problématique et objectifs du projet}
+
+De nombreuses études adversariales sur les ML-NIDS opèrent directement dans l'\emph{espace des caractéristiques} (\emph{feature-space})~: elles modifient numériquement des colonnes de fichiers CSV sans vérifier qu'un trafic réseau réel puisse produire exactement ce vecteur, ni que l'attaque réseau sous-jacente reste fonctionnelle. Une perturbation mathématiquement valide peut en effet violer les règles d'un protocole TCP/IP ou empêcher un outil d'attaque d'atteindre son objectif (trouver un mot de passe, découvrir des ports ouverts, maintenir un canal de commande et contrôle).
+
+Ce projet vise précisément à confronter les attaques de l'état de l'art à la réalité d'un environnement réseau actif (\emph{problem-space}), autour de trois objectifs complémentaires~:
+\begin{enumerate}
+  \item \textbf{Concevoir une plateforme d'évaluation reproductible (\emph{IDS Lab})} intégrant un réseau conteneurisé de vrais services, une génération de trafic bénin réaliste, des attaques réseau réelles, l'extraction de caractéristiques de flux, l'entraînement de modèles et la détection en direct.
+  \item \textbf{Étudier expérimentalement des attaques d'évasion et d'empoisonnement} sur des modèles de détection distincts, en mesurant conjointement la chute de détection, le coût de l'attaque et le maintien de son efficacité fonctionnelle.
+  \item \textbf{Documenter et expliquer en profondeur chaque attaque} au travers d'études dédiées (\texttt{README.md} dans \texttt{docs/}) retraçant pour chaque évasion et chaque empoisonnement toute la réflexion menée, l'analyse des caractéristiques, les figures et les résultats reproductibles.
+\end{enumerate}
+
+\section{Livrables attendus et organisation du rapport}
+
+Conformément au sujet du projet VAP SSR 2026--2027, quatre livrables sont attendus à l'issue du PFE~:
+\begin{itemize}
+  \item un bref état de l'art des attaques contre les modèles d'apprentissage machine utilisés dans les NIDS comportementaux~;
+  \item un banc d'essai comprenant la génération d'une ou plusieurs attaques de l'état de l'art contre un ou plusieurs modèles de détection retenus~;
+  \item un environnement de test réseau dans lequel ce banc de test est intégré~;
+  \item un dépôt logiciel documenté regroupant l'ensemble des artefacts réalisés (environnement réseau, jeux de données, modèles, attaques et résultats d'analyse).
+\end{itemize}
+
+Cette \textbf{première version du rapport} reflète l'état d'avancement à la mi-décembre~2026 et sépare explicitement les travaux achevés des parties préparées pour la suite du projet~:
+\begin{itemize}
+  \item \textbf{Chapitres~2 à~5 (travaux réalisés)}~: état de l'art ciblé sur les cinq articles directement liés à nos travaux (Chapitre~\ref{chap:sota}), conception et architecture d'IDS Lab (Chapitre~\ref{chap:plateforme}), explicabilité et visualisation des seuils du Random Forest par courbes PDP/ICE (Chapitre~\ref{chap:xai}), et études expérimentales complètes d'évasion et d'empoisonnement sur le Random Forest (Chapitre~\ref{chap:experiences}).
+  \item \textbf{Chapitres~6 à~8 (parties préparées pour la suite)}~: variantes avancées d'empoisonnement et évaluation des défenses contre les portes dérobées (Chapitre~\ref{chap:poisoning-avance}), étude multi-modèles et transférabilité avec un MLP et une adaptation de KitNET aux flux ainsi que l'étude de la fenêtre de capture (Chapitre~\ref{chap:multimodel}), et conclusion provisoire appelée à être complétée en fin de projet (Chapitre~\ref{chap:conclusion}).
+\end{itemize}
+
+% ============================================================== CHAPITRE 2
+\chapter{État de l'art ciblé}
+\label{chap:sota}
+
+Si une première veille bibliographique menée au lancement du projet a permis de balayer onze publications récentes sur les attaques contre les ML-NIDS, ce chapitre se concentre volontairement sur les \textbf{cinq articles fondateurs} qui sont directement liés aux mécanismes, aux modèles et aux défenses mis en œuvre ou planifiés dans notre démonstrateur.
+
+\section{Périmètre et taxonomie des attaques contre les ML-NIDS}
+
+Un ML-NIDS n'analyse généralement pas les paquets de manière isolée~: un \emph{extracteur} agrège d'abord le trafic capturé en vecteurs de caractéristiques numériques (durée, nombre de paquets, tailles moyennes, temps inter-arrivées, drapeaux TCP), puis un \emph{modèle} (forêt d'arbres, réseau de neurones, autoencodeur, etc.) classe chaque observation comme normale ou malveillante.
+
+Il convient de distinguer rigoureusement deux notions~:
+\begin{itemize}
+  \item l'\textbf{activité malveillante réseau} (un scan de ports, une force brute sur un service, une balise de commande et contrôle)~;
+  \item l'\textbf{attaque adversariale contre le détecteur}, dont le but est de dissimuler cette activité ou de compromettre la fiabilité du modèle.
+\end{itemize}
+
+Selon le moment auquel l'adversaire intervient, la littérature distingue deux grandes familles~:
+\begin{itemize}
+  \item \textbf{L'évasion (\emph{evasion})}~: le modèle est déjà entraîné et figé. L'attaquant modifie la forme ou le rythme de son trafic au moment de l'exécution afin d'être classé comme bénin.
+  \item \textbf{L'empoisonnement (\emph{poisoning}) et la porte dérobée (\emph{backdoor})}~: l'attaquant intervient \emph{avant} le déploiement, sur les données d'entraînement ou sur le processus d'apprentissage. Une porte dérobée constitue un cas particulier furtif d'empoisonnement~: le détecteur conserve des performances normales sur le trafic ordinaire, mais classe systématiquement comme bénin tout trafic portant un motif secret appelé \emph{déclencheur} (\emph{trigger}). On parle d'empoisonnement \emph{dirty-label} lorsque l'attaquant modifie aussi les étiquettes, et \emph{clean-label} lorsque les étiquettes restent intactes.
+\end{itemize}
+
+Enfin, trois axes conditionnent le réalisme d'un scénario~: le \textbf{niveau de connaissance} du modèle (boîte blanche, grise ou noire), l'\textbf{espace d'action} (\emph{feature-space} sur des vecteurs abstraits contre \emph{problem-space} sur de vrais paquets soumis aux contraintes protocolaires), et le \textbf{couple modèle--extracteur}. Comme le montreront nos expériences, une attaque conçue pour un extracteur incrémental par paquets ne se transpose pas mécaniquement à un extracteur bidirectionnel par flux.
+
+\section{Attaques par évasion en trafic réel}
+
+\subsection{Han et al. (2021) — TrafficManipulator et KitNET}
+
+Han et al.~\cite{han} proposent \emph{TrafficManipulator}, un cadre d'évaluation de la robustesse adversariale en \emph{problem-space} contre des ML-NIDS, avec un accent particulier sur \textbf{KitNET}, un détecteur d'anomalies non supervisé reposant sur un ensemble d'autoencodeurs alimenté par l'extracteur incrémental \emph{AfterImage} (statistiques glissantes calculées paquet par paquet sur plusieurs fenêtres temporelles).
+
+Plutôt que de perturber des vecteurs numériques abstraits, TrafficManipulator agit directement sur le flux de paquets en retardant certains envois et en insérant des paquets factices, de sorte que les statistiques observées se rapprochent du trafic bénin sans casser la communication. Pour notre projet, cet article joue un double rôle~: d'une part, il illustre le rôle décisif de l'extracteur dans l'efficacité de la temporisation~; d'autre part, il introduit l'architecture KitNET que nous retenons comme cible non supervisée dans le Chapitre~\ref{chap:multimodel}.
+
+\subsection{Sharon et al. (2022) — TANTRA}
+
+Sharon et al.~\cite{tantra} introduisent \textbf{TANTRA} (\emph{Timing-Based Adversarial Network Traffic Reshaping Attack}), une attaque d'évasion purement temporelle qui ne modifie jamais la charge utile des paquets. Un réseau récurrent de type LSTM apprend au préalable le rythme inter-paquets du trafic bénin, puis impose ce rythme au trafic malveillant en ajustant les délais d'émission.
+
+L'attaque est évaluée contre KitNET, un autoencodeur et Isolation Forest. L'étude met également en lumière le coût intrinsèque de la temporisation~: l'ajout de latence peut nuire aux attaques exigeant un fort débit (comme un déni de service). Ce mécanisme fonde directement notre étude des évasions temporelles au Chapitre~\ref{chap:experiences}, d'abord par la mise en évidence de l'échec de la temporisation sur un scan ou une force brute évalués par flux, puis par la réussite du remodelage temporel sur une balise C2 HTTP.
+
+\subsection{Okada et al. (2025) — Évasion boîte noire guidée par l'explicabilité (XAI)}
+
+Okada et al.~\cite{okada} adoptent une démarche particulièrement proche d'un scénario opérationnel~: ils exploitent une méthode d'explicabilité (\emph{KernelSHAP}) en boîte noire afin d'identifier quelles caractéristiques pèsent le plus dans la décision d'un perceptron multicouche (MLP), puis traduisent ce diagnostic en modifications concrètes du trafic réseau.
+
+Les auteurs illustrent notamment leur méthode sur une force brute FTP (en jouant sur le drapeau TCP \texttt{PSH} ou en répartissant les tentatives sur plusieurs sessions TCP) ainsi que sur des attaques XSS exécutées entre machines virtuelles, en vérifiant systématiquement que l'attaque réseau aboutit toujours après transformation. Cette démarche — identifier ce que le modèle regarde avant de modifier la forme des flux en \emph{problem-space} — inspire directement notre méthodologie d'explicabilité (Chapitre~\ref{chap:xai}), notre évasion par camouflage de la force brute FTP (Section~\ref{sec:exp-ftp}) et le choix du MLP comme second modèle supervisé (Section~\ref{sec:mlp}).
+
+\section{Attaques par porte dérobée et défenses}
+
+\subsection{Ma et al. (2025) — Backdoor \emph{dirty-label} et défense BCR + \emph{unlearning}}
+
+Ma et al.~\cite{ma} étudient les portes dérobées par empoisonnement dans le cadre d'un entraînement sous-traité (\emph{ML-as-a-Service}) sur le jeu de données CICIoT2023, à travers six classifieurs (AdaBoost, GBDT, XGBoost, MLP, CNN et RNN). Le prestataire malveillant sélectionne seulement \textbf{0,1\,\%} des exemples d'entraînement, fixe quelques caractéristiques à leur valeur maximale (déclencheur multi-features) et bascule leur étiquette vers «~bénin~» (\emph{dirty-label}). Dès quatre caractéristiques modifiées, le taux de réussite de la porte dérobée (\emph{Attack Success Rate}, ASR) dépasse \textbf{97\,\%} (jusqu'à 99,67\,\%) pour tous les modèles, tandis que la baisse de précision sur données propres (\emph{Backdoor Influence Rate}, BIR) reste inférieure à \textbf{3\,\%}~: un contrôle classique sur un jeu de validation sain ne détecte rien.
+
+L'apport majeur de l'article réside aussi dans sa défense en deux étapes~:
+\begin{enumerate}
+  \item \textbf{Détection par BCR (\emph{Benign Conversion Rate})}~: inspirée de STRIP, cette méthode boîte noire et indépendante du modèle superpose chaque flux suspect (classé bénin) avec des flux malveillants sains connus. Si un flux porte un déclencheur, la corrélation forte apprise par le modèle force la classification en bénin malgré l'ajout du trafic malveillant, produisant un BCR proche de~1.
+  \item \textbf{Atténuation par désapprentissage (\emph{unlearning})}~: les flux détectés sont réétiquetés «~malveillant~» et utilisés pour réentraîner (modèles d'arbres) ou affiner (réseaux de neurones) le détecteur, ce qui ramène l'ASR sous \textbf{0,5\,\%} sans dégrader la détection normale.
+\end{enumerate}
+
+Les auteurs soulignent eux-mêmes deux limites qui guident nos travaux~: leur déclencheur opère dans l'espace des caractéristiques (sans rejeu réseau réel) et la défense BCR perd en efficacité face aux portes dérobées \emph{clean-label}.
+
+\subsection{Koyatan Chathoth et al. (2026) — PCAP-Backdoor}
+
+Koyatan Chathoth et al.~\cite{backdoor} lèvent précisément ces deux limites avec \textbf{PCAP-Backdoor}, une attaque par porte dérobée \textbf{à étiquettes propres (\emph{clean-label})} agissant directement au niveau des captures PCAP. L'attaquant injecte de courtes rafales de paquets conformes aux protocoles réseau dans au plus \textbf{2\,\%} du trafic bénin d'entraînement, sans jamais altérer les étiquettes (un flux bénin reste étiqueté bénin).
+
+Le modèle associe malgré tout ce motif à la classe bénigne~; lors du déploiement, l'attaquant adjoint le même déclencheur à son trafic malveillant pour passer inaperçu, alors que le comportement sur trafic sans déclencheur demeure inchangé. L'étude montre par ailleurs que des défenses conçues pour les réseaux profonds, comme le regroupement d'activations (\emph{Activation Clustering}) ou l'élagage (\emph{Pruning}), échouent à repérer certains déclencheurs réseau. Cette référence est la plus proche de notre environnement de capture PCAP et fonde nos travaux de porte dérobée réseau (Section~\ref{sec:exp-backdoor}) ainsi que nos futures expériences \emph{clean-label} (Section~\ref{sec:clean-label}).
+
+\section{Positionnement et critères d'évaluation}
+
+Ces cinq références couvrent conjointement les deux axes de notre démonstrateur~: l'évasion en \emph{problem-space} (par temporisation, remodelage temporel ou guidage XAI~\cite{han,tantra,okada}) et les portes dérobées par empoisonnement ainsi que leurs défenses~\cite{ma,backdoor}. Elles fixent directement le protocole expérimental retenu dans IDS Lab.
+
+\begin{retenir}[Critères d'évaluation retenus pour le démonstrateur]
+  Conformément aux enseignements de ce corpus, chaque expérience dans IDS Lab compare un état \textbf{avant attaque} et un état \textbf{après attaque} selon quatre axes~: (1)~le \textbf{rappel sur le trafic malveillant}, (2)~le \textbf{taux de faux positifs}, (3)~le \textbf{coût de l'attaque} (durée, volume supplémentaire ou taux d'empoisonnement), et (4)~la \textbf{vérification fonctionnelle} que l'attaque réseau aboutit toujours après modification. Pour une porte dérobée, la détection sans déclencheur et l'évasion avec déclencheur sont toujours mesurées séparément.
+\end{retenir}
+
+% ============================================================== CHAPITRE 3
+\chapter{Conception et architecture de la plateforme IDS Lab}
+\label{chap:plateforme}
+
+Pour évaluer des attaques en \emph{problem-space}, un jeu de données figé tel que CIC-IDS2017 ne suffit pas~: il interdit d'exécuter une variante modifiée d'une attaque, d'observer son classement en direct par une sonde et de vérifier que l'attaque réseau atteint toujours son objectif. Nous avons donc développé \textbf{IDS Lab}, un laboratoire réseau complet piloté depuis un navigateur.
+
+\section{Architecture globale et choix techniques}
+
+La plateforme met en œuvre une chaîne de bout en bout (Figure~\ref{fig:chaine-ml}) qui couvre le déploiement réseau, la génération de trafic, la construction de jeux de données étiquetés, l'entraînement de modèles et la détection en temps réel.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      box/.style={draw=black!50,fill=black!3,rounded corners=2pt,
+                  minimum height=1.15cm,text width=2.35cm,align=center,font=\small\bfseries,text=ink},
+      arrow/.style={-{Latex[length=2.2mm]},thick,black!65}]
+    \node[box] (a) {Réseau \&\\ vrais services};
+    \node[box,right=.55cm of a] (b) {Trafic bénin\\ \& attaques};
+    \node[box,right=.55cm of b] (c) {Datasets\\ étiquetés};
+    \node[box,right=.55cm of c] (d) {Entraînement\\ du modèle};
+    \node[box,right=.55cm of d] (e) {Détection\\ en direct};
+    \draw[arrow] (a) -- (b);
+    \draw[arrow] (b) -- (c);
+    \draw[arrow] (c) -- (d);
+    \draw[arrow] (d) -- (e);
+  \end{tikzpicture}
+  \caption{Chaîne opérationnelle de bout en bout implémentée dans IDS Lab.}
+  \label{fig:chaine-ml}
+\end{figure}
+
+L'architecture logicielle s'organise en trois couches découplées~:
+\begin{itemize}
+  \item \textbf{Interface web (\texttt{code/src/})}~: développée en React~19, React Flow et Vite. Elle n'interagit jamais directement avec Docker~: chaque action transite par l'API REST du moteur, avec interrogation périodique (\emph{polling}) pour les tâches longues (génération de dataset, entraînement) et l'état de la détection.
+  \item \textbf{Moteur backend (\texttt{code/backend/app/})}~: écrit en Python avec FastAPI et le SDK Docker. Il regroupe la gestion des topologies (\texttt{lab.py}), la génération de trafic et les attaques (\texttt{traffic.py}, \texttt{traffic\_agent.py}), l'extraction CICFlowMeter (\texttt{cicflowmeter.py}), la construction des datasets (\texttt{datasets.py}), l'entraînement (\texttt{training.py}) et la détection continue (\texttt{detection.py}).
+  \item \textbf{Réseau conteneurisé et stockage fichiers}~: chaque équipement réseau est un conteneur Docker isolé d'Internet (route par défaut vers l'hôte supprimée ou redirigée vers un routeur interne). Les datasets (\texttt{flows.csv}, \texttt{capture.pcap}, \texttt{meta.json}) et les modèles (\texttt{model.joblib}, \texttt{meta.json}) sont persistés sur disque dans \texttt{code/backend/data/}, sans base de données externe, afin de rester directement inspectables.
+\end{itemize}
+
+Pour simuler un \textbf{port miroir} sans recourir à Open vSwitch ni placer la sonde en coupure, un service auxiliaire (\texttt{hub-mode}) fixe le paramètre noyau \texttt{ageing\_time = 0} sur le bridge Linux surveillé~: le commutateur cesse d'apprendre les adresses MAC et diffuse une copie de tout le trafic du segment vers la sonde IDS passive.
+
+Le Tableau~\ref{tab:choix-tech} récapitule les principaux choix techniques retenus et leurs justifications, et le Tableau~\ref{tab:topologies} décrit les trois topologies prêtes à l'emploi fournies dans \texttt{code/topologies/}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Synthèse des choix techniques de la plateforme IDS Lab.}
+  \label{tab:choix-tech}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\linewidth}{@{}p{2.2cm}p{3.6cm}p{2.9cm}X@{}}
+    \toprule
+    \textbf{Composant} & \textbf{Choix retenu} & \textbf{Alternatives écartées} & \textbf{Justification} \\
+    \midrule
+    Interface & React~19 + React Flow & Packet Tracer, GNS3 & Intégrée au pipeline ML~; exécution de vrais logiciels. \\
+    Moteur & Python, FastAPI, SDK Docker & Node.js & Même écosystème que \texttt{scikit-learn} et \texttt{pandas}. \\
+    Réseau & Conteneurs Docker Compose & VM, Mininet, k3s & Déploiement en quelques secondes, topologies reproductibles. \\
+    Port miroir & Bridge Linux (\texttt{ageing\_time=0}) & Open vSwitch, sonde inline & Natif dans Docker, sonde strictement passive hors du chemin. \\
+    Services & Vrais démons (HTTP, SSH, FTP) & Bannières simulées & Échanges applicatifs complets évitant les artefacts de lab. \\
+    Trafic bénin & Agent Python + vrais clients & Rejeu de PCAP & Cohérence des adresses IP et sessions sur chaque topologie. \\
+    Extracteur & CICFlowMeter conteneurisé & Features maison & Colonnes standardisées comparables à CIC-IDS2017/2018. \\
+    Modèle initial & Random Forest (\texttt{scikit-learn}) & Réseaux profonds, SVM & Rapide, sans normalisation, explicable (autres modèles prévus). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Les trois topologies réseau prêtes à l'emploi dans \texttt{code/topologies/}.}
+  \label{tab:topologies}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\linewidth}{@{}p{2.8cm}Xp{3.6cm}@{}}
+    \toprule
+    \textbf{Topologie} & \textbf{Composition et adressage} & \textbf{Emplacement de la sonde} \\
+    \midrule
+    \texttt{1-petit-lan} & 1~switch (\texttt{10.0.1.0/24}), 3~PC, 1~serveur, 1~sonde IDS. & Sur le switch (tout le trafic) — topologie principale des études. \\
+    \texttt{2-lan-dmz} & LAN (\texttt{10.0.10.0/24}, PC) + DMZ (\texttt{10.0.20.0/24}, 2~serveurs), 1~routeur. & Sur le segment DMZ. \\
+    \texttt{3-trois-reseaux} & LAN-1 (PC-1, PC-2), transit (\texttt{10.0.2.0/24}), LAN-3 (PC-3, Serveur), 2~routeurs. & Sur le lien de transit. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Évolution du prototype et refonte de l'interface}
+
+Deux arbitrages d'ingénierie majeurs ont structuré l'application entre octobre et décembre~2026~:
+
+\begin{enumerate}
+  \item \textbf{Abandon de l'éditeur de topologie libre (novembre~2026)}~: le premier prototype présenté le 27~octobre proposait un éditeur par glisser-déposer façon Packet Tracer (palette, outil câble, IPAM automatique, validation front/back et déployeur Docker maison). Or, une topologie arbitraire multiplie les cas d'échec réseau et détournait l'effort du cœur du sujet. Le remplacement de cet éditeur par trois topologies figées — chacune réduite à un \texttt{docker-compose.yml} et un \texttt{topology.json} pour l'affichage React Flow en lecture seule — a permis de retirer environ \textbf{4\,300 lignes nettes} de code tout en fiabilisant les déploiements.
+  \item \textbf{Refonte visuelle de l'interface (décembre~2026)}~: pour rendre les démonstrations avant/après immédiatement lisibles, l'interface a été épurée (Figure~\ref{fig:ui-refonte})~: barre claire sans surcharge visuelle, schéma réseau basculé en vignette agrandissable à gauche avec résumé d'activité, et espace principal dédié aux deux onglets \textbf{Simulation} et \textbf{Détection}.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.485\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../code/docs/ui/avant_simulation.png}
+    \caption{Interface initiale : barre sombre et panneau latéral étroit.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.485\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../code/docs/ui/apres_simulation.png}
+    \caption{Interface refondue : schéma en vignette et onglets dédiés.}
+  \end{subfigure}
+  \caption{Refonte visuelle de l'interface d'IDS Lab entre novembre et décembre~2026.}
+  \label{fig:ui-refonte}
+\end{figure}
+
+\section{Positionnement vis-à-vis de ConCap}
+
+L'outil \emph{ConCap} (génération de datasets IDS sur Kubernetes à partir de scénarios YAML) avait été envisagé comme brique de départ. Une analyse de son fonctionnement a conduit à reprendre sa \textbf{méthodologie} (scénario $\rightarrow$ capture $\rightarrow$ CICFlowMeter $\rightarrow$ étiquetage connu d'avance) ainsi que son \textbf{image CICFlowMeter conteneurisée} (garantissant des colonnes identiques à ConCap et CIC-IDS), tout en remplaçant l'orchestration et la capture par le moteur d'IDS Lab (Tableau~\ref{tab:concap}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparaison entre ConCap tel quel et les besoins d'IDS Lab.}
+  \label{tab:concap}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\linewidth}{@{}p{2.6cm}XX@{}}
+    \toprule
+    \textbf{Critère} & \textbf{ConCap} & \textbf{Besoin d'IDS Lab} \\
+    \midrule
+    Infrastructure & Cluster Kubernetes (k3s), nœuds étiquetés. & Docker seul, piloté depuis l'interface web. \\
+    Topologie & Réseau plat, sans routeur. & LAN, DMZ, routage inter-réseaux. \\
+    Point de capture & Sur la machine cible. & Sur la sonde IDS (port miroir). \\
+    Trafic bénin & Absent pendant le scénario. & Continu, mélangé aux attaques. \\
+    Étiquetage & Une étiquette globale par scénario. & Par flux, dans un trafic mixte. \\
+    Découpage & Fichier PCAP entier. & Fenêtres de 5~s alignées sur la détection. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+L'argument décisif tient au \textbf{point de vue d'observation}~: un modèle apprend les caractéristiques des flux tels qu'ils apparaissent à l'endroit exact de la capture et selon la même fenêtre temporelle. Un détecteur entraîné sur une cible isolée et un PCAP entier serait évalué sur des flux statistiquement décalés par rapport à ceux produits en direct par la sonde.
+
+\section{Trafic réaliste : services, agent bénin et catalogue d'attaques}
+
+Pour éviter que le modèle n'apprenne des artefacts de simulation, les serveurs (\texttt{code/docker/server/}) exécutent trois vrais démons~:
+\begin{itemize}
+  \item \textbf{HTTP (port~80)}~: serveur HTTP/1.1 Python à connexions persistantes (annoncé \texttt{nginx/1.26.1}), servant 20~pages de 6 à 50~Ko, des images, des téléchargements de 0,45 à 9~Mo, une API JSON (\texttt{/api/status}) et un formulaire \texttt{POST /login}~;
+  \item \textbf{SSH (port~22)}~: OpenSSH avec SFTP~;
+  \item \textbf{FTP (port~21)}~: \texttt{vsftpd} en mode passif (ports 40000--40100) avec dépôt autorisé.
+\end{itemize}
+Un compte unique volontairement faible (\texttt{labuser / password123}) sert à la fois aux sessions bénignes et de cible aux attaques par force brute.
+
+Le \textbf{trafic bénin} est produit par un agent Python (\texttt{traffic\_agent.py}) exécuté dans un conteneur \texttt{toolbox} partageant l'espace de noms réseau de chaque PC~: pour la sonde, les paquets proviennent bien du PC lui-même. L'agent enchaîne de vraies sessions pondérées (HTTP~: 5, SSH~: 2, FTP~: 1,5, Ping~: 1,5) selon quatre profils de fréquence (de \emph{Lente}, 1~session toutes les 8--12~s, à \emph{Intense}, 3~sessions parallèles toutes les 0,2--0,45~s). Point important~: une connexion sur vingt en SSH, FTP et formulaire web commence volontairement par \textbf{une erreur de mot de passe isolée}, afin que le modèle distingue une faute de frappe d'une force brute.
+
+Le \textbf{catalogue d'attaques} (\texttt{traffic.py}) rassemble des outils standards de reconnaissance (\texttt{nmap -sn}, \texttt{-sT}, \texttt{-sS}, \texttt{-sV}, \texttt{-A}), de force brute (\texttt{hydra} SSH et FTP sur une liste de 61~mots de passe se terminant par le vrai), ainsi que les attaques adversariales développées pour nos expériences~: cinq vitesses dont \emph{Évasion (temporisé)}, la force brute FTP furtive (\texttt{ftp-patator-stealth}), la balise C2 HTTP et ses trois variantes de timing (\texttt{http-beacon}, \texttt{-jitter}, \texttt{-fast}, \texttt{-stealth}), et le scan porteur du déclencheur de porte dérobée (\texttt{port-scan-backdoor}).
+
+\section{Pipeline de données, entraînement et détection en direct}
+
+\subsection{Construction de jeux de données étiquetés}
+
+Lors de la génération d'un dataset (\texttt{datasets.py}), la sonde capture tout le segment dans un PCAP unique tandis que les agents bénins tournent en continu et que les attaques s'enchaînent séquentiellement (Figure~\ref{fig:frise-dataset}). Pendant chaque attaque, l'agent bénin de la machine attaquante est \textbf{mis en pause}~: tout flux allant de la source vers la cible pendant la fenêtre d'exécution (marge $-1$~s / $+2$~s) reçoit avec certitude l'étiquette de l'attaque, les autres flux étant étiquetés \texttt{BENIGN}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=1.08cm,y=.75cm,
+      lab/.style={anchor=east,font=\small\bfseries,text=ink}]
+    \node[lab] at (-.15,3) {Capture};
+    \node[lab] at (-.15,2) {Bénin};
+    \node[lab] at (-.15,1) {Attaques};
+    \fill[capture] (0,2.65) rectangle (10.8,3.35);
+    \node[font=\footnotesize] at (5.4,3) {un seul PCAP sur la sonde, découpé en fenêtres de 5~s};
+    \fill[benin] (0,1.65) rectangle (10.8,2.35);
+    \node[font=\footnotesize] at (5.4,2) {agents bénins actifs (agent de la source en pause pendant son attaque)};
+    \fill[attaque] (2.2,.65) rectangle (5,1.35);
+    \node[font=\footnotesize] at (3.6,1) {scan};
+    \fill[attaque] (6.4,.65) rectangle (9.2,1.35);
+    \node[font=\footnotesize] at (7.8,1) {force brute};
+    \draw[black!65,thick,-{Latex[length=2.2mm]}] (0,.3) -- (10.8,.3);
+    \node[font=\scriptsize,text=codecomment] at (1.1,-.05) {bénin seul (30~s)};
+    \node[font=\scriptsize,text=codecomment] at (5.7,-.05) {pause (10~s)};
+    \node[font=\scriptsize,text=codecomment] at (10.0,-.05) {fin (20~s)};
+  \end{tikzpicture}
+  \caption{Chronologie de génération d'un jeu de données dans IDS Lab.}
+  \label{fig:frise-dataset}
+\end{figure}
+
+Le PCAP est ensuite découpé en \textbf{fenêtres de 5~secondes} converties en flux par CICFlowMeter, exactement comme en détection en direct. Afin d'éviter qu'un découpage aléatoire train/test ne gonfle artificiellement les scores, la génération rejoue automatiquement \textbf{deux variantes déterministes} de test en modifiant la machine attaquante, la vitesse des attaques et l'intensité du trafic bénin.
+
+\subsection{Entraînement du détecteur de référence}
+
+Le modèle de référence (\texttt{training.py}) est un \textbf{Random Forest} binaire (\texttt{BENIGN} / \texttt{ATTACK}, 100~arbres par défaut) entraîné sur environ 70 à 80 caractéristiques CICFlowMeter~:
+\begin{itemize}
+  \item \textbf{Retrait des identifiants}~: \texttt{Flow ID}, \texttt{Src IP}, \texttt{Src Port}, \texttt{Dst IP}, \texttt{Timestamp}, ainsi que \texttt{Dst Port} par défaut, afin d'empêcher tout apprentissage par raccourci («~PC-1 attaque~» ou «~port~21 = attaque~»).
+  \item \textbf{Nettoyage et équilibrage}~: remplacement des valeurs \texttt{inf}/\texttt{NaN} par~0, suppression des colonnes constantes (\texttt{drop\_constant}), et pondération équilibrée par étiquette brute (\texttt{\small compute\_sample\_weight}) afin qu'un scan volumineux n'écrase pas une force brute produisant quelques dizaines de flux.
+  \item \textbf{Évaluation rigoureuse}~: test systématique sur les variantes séparées, avec rapport complet (rappel global, fausses alertes, F1 macro, matrice de confusion, importance des caractéristiques et \textbf{détection par type d'attaque}).
+\end{itemize}
+
+\subsection{Détection en direct et vérité terrain}
+
+En mode détection (\texttt{detection.py}), \texttt{tcpdump -G 5} écrit un PCAP toutes les 5~secondes sur la sonde, immédiatement converti en flux par un conteneur CICFlowMeter permanent et classé par le modèle chargé (\texttt{model.joblib}). Le modèle ne voit jamais les étiquettes~; le moteur confronte ensuite chaque verdict à la vérité terrain des scénarios lancés depuis l'interface pour qualifier chaque événement en \emph{attaque détectée}, \emph{fausse alerte}, \emph{attaque manquée} ou \emph{bénin} (Figure~\ref{fig:ui-detection}). En parallèle, à la fin d'un scénario, le moteur analyse la sortie de l'outil (\texttt{attack\_result}) pour afficher si l'attaque a effectivement réussi (mot de passe trouvé, ports découverts), indépendamment de sa détection par l'IDS.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{../code/docs/ui/apres_detection.png}
+  \caption{Vue Détection en direct d'IDS Lab : bilan par flux, alertes, fausses alertes et flux manqués.}
+  \label{fig:ui-detection}
+\end{figure}
+
+% ============================================================== CHAPITRE 4
+\chapter{Explicabilité et visualisation des seuils du détecteur}
+\label{chap:xai}
+
+Pour concevoir une attaque d'évasion ciblée (à la manière d'Okada et al.~\cite{okada}) comme pour diagnostiquer une porte dérobée, il est indispensable de comprendre \emph{sur quelles caractéristiques} s'appuie le Random Forest et \emph{à quels seuils} sa décision bascule. Ce chapitre présente les outils d'explicabilité intégrés à IDS Lab.
+
+\section{Importance des caractéristiques (MDI / Gini) et limites}
+
+L'application affiche les 15~caractéristiques les plus influentes fournies par \texttt{scikit-learn} selon la \textbf{baisse moyenne d'impureté} (\emph{Mean Decrease in Impurity}, MDI). À chaque nœud d'un arbre de décision contenant $N$ flux (répartis en deux enfants gauche $g$ et droite $d$ d'effectifs $N_g$ et $N_d$), l'impureté de Gini vaut~:
+\begin{equation}
+  G = 1 - p_{\text{bénin}}^2 - p_{\text{attaque}}^2
+\end{equation}
+Le gain pondéré apporté par la caractéristique $f$ testée à ce nœud est~:
+\begin{equation}
+  \Delta I(f) = \frac{N}{N_{\text{tot}}}\,G - \frac{N_g}{N_{\text{tot}}}\,G_g - \frac{N_d}{N_{\text{tot}}}\,G_d
+\end{equation}
+Les gains sont sommés par caractéristique dans chaque arbre, normalisés pour totaliser 100\,\%, puis moyennés sur les 100~arbres de la forêt.
+
+Trois précautions d'interprétation doivent cependant être gardées à l'esprit~:
+\begin{enumerate}
+  \item cette importance est calculée sur le \textbf{jeu d'entraînement} (elle décrit ce que le modèle a utilisé, pas nécessairement ce qui généralise)~;
+  \item entre \textbf{caractéristiques fortement corrélées} — très fréquentes dans CICFlowMeter, telles que \texttt{Flow Packets/s} et \texttt{Fwd Packets/s} — l'importance se partage de manière arbitraire~;
+  \item elle n'indique ni le \textbf{sens} de la décision, ni la position exacte des seuils.
+\end{enumerate}
+
+\section{Le problème des zones vides : comparaison de trois visualisations}
+
+Dans l'interface, chaque caractéristique importante est accompagnée d'un histogramme superposant les distributions d'entraînement bénigne et malveillante sur une échelle logarithmique signée $\operatorname{sign}(x)\cdot\log_{10}(1+|x|)$, nécessaire car les grandeurs CICFlowMeter s'étalent sur plusieurs ordres de grandeur.
+
+Or, lorsqu'un flux observé tombe dans une \textbf{zone vide} (aucun flux d'entraînement dans cet intervalle), l'histogramme seul ne révèle pas de quel côté le Random Forest bascule. Une simple moyenne des seuils des arbres est également inadaptée, car chaque coupure dépend des nœuds ancêtres et une caractéristique peut être \textbf{non-monotone} (attaques des deux côtés du bénin).
+
+Pour trancher, nous avons comparé trois solutions sur un cas représentatif (\texttt{Flow IAT Mean} non-monotone présentant des attaques rapides à 10--300~µs, du bénin à 500--12\,000~µs, une zone vide entre 12~k et 800~k~µs, une balise C2 lente au-delà de 800~k~µs, et un flux examiné à 100~k~µs)~:
+\begin{itemize}
+  \item \textbf{Option~C — Seuil global unique (\emph{Decision Stump})}~: un arbre de profondeur~1 ne peut poser qu'une coupure unique et masque entièrement l'un des deux amas d'attaques dès que la caractéristique est non-monotone.
+  \item \textbf{Option~B — Distribution des seuils des arbres (\texttt{tree.threshold})}~: montre fidèlement \emph{où} les arbres coupent (avec un pic net vers 406~k~µs en pleine zone vide), mais pas \emph{de quel côté} se situe la classe malveillante.
+  \item \textbf{Option~A — Courbes PDP et ICE}~: trace directement la probabilité réelle $P(\text{ATTACK})$ prédite par le Random Forest le long de l'axe horizontal.
+\end{itemize}
+
+La Figure~\ref{fig:comparaison-seuils} et le Tableau~\ref{tab:comparaison-seuils} synthétisent cette comparaison. La solution~A explique immédiatement un phénomène contre-intuitif~: le flux à 100~k~µs paraît au milieu visuel de la zone vide en échelle logarithmique, mais il est classé bénin à 7\,\% parce que les arbres coupent en échelle \emph{linéaire} au milieu arithmétique $(12\,\text{k} + 800\,\text{k})/2 \approx 406\,\text{k}$~µs.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{../docs/seuils_random_forest/04_comparaison.pdf}
+  \caption{Comparaison visuelle des trois représentations des seuils d'un Random Forest sur une caractéristique non-monotone présentant une zone vide.}
+  \label{fig:comparaison-seuils}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparaison multicritère des trois solutions de visualisation des seuils.}
+  \label{tab:comparaison-seuils}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\linewidth}{@{}p{3.4cm}XXX@{}}
+    \toprule
+    \textbf{Critère} & \textbf{A. Courbes PDP / ICE} & \textbf{B. Seuils des arbres} & \textbf{C. Seuil unique (Stump)} \\
+    \midrule
+    Fidélité au modèle & Exacte (100\,\% fidèle) & Partielle (positions sans sens) & Faible (approximation 1D) \\
+    Non-monotonie & Gérée (seuils multiples) & Gérée & Non gérée (1 seul seuil) \\
+    Interactions features & Respectées (moyenne / flux) & Non lisibles directement & Ignorées \\
+    Explication zone vide & Verdict + distance bascule & Distance aux coupures seule & Cas monotone uniquement \\
+    Coût de calcul & Modéré (vectorisé) & Quasi nul & Quasi nul \\
+    \rowcolor{black!4}
+    \textbf{Statut dans IDS Lab} & \textbf{Retenue (Modèle + Détection)} & Écartée (débogage interne) & Écartée (trompeuse) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Intégration des courbes PDP et ICE dans IDS Lab}
+
+L'Option~A a été intégrée dans l'application avec un ajout minimal côté backend ($\approx 35$~lignes, sans nouvelle dépendance et rétrocompatible avec les modèles existants)~:
+\begin{itemize}
+  \item \textbf{PDP (\emph{Partial Dependence Plot}, vue Modèle)}~: pour chacune des 15~caractéristiques principales, la fonction mutualisée \texttt{attack\_curve} (\texttt{training.py}) fait varier la caractéristique sur une grille logarithmique de 40~points en moyennant $P(\text{ATTACK})$ sur un échantillon déterministe de 100~flux d'entraînement. Le résultat est précalculé une fois et stocké dans \texttt{meta.json}.
+  \item \textbf{ICE (\emph{Individual Conditional Expectation}, vue Détection)}~: lorsqu'un utilisateur clique sur un événement dans la modale «~Pourquoi ce verdict~», la route \texttt{GET /api/\allowbreak lab/\allowbreak detection/\allowbreak events/\allowbreak \{id\}/ice} appelle la même fonction \texttt{attack\_curve} sur le vecteur exact de ce flux (autres caractéristiques figées), sans ralentir la boucle de détection temps réel.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.90\linewidth]{../docs/seuils_random_forest/01_pdp_ice.pdf}
+  \caption{Principe des courbes PDP (tendance globale, vue Modèle) et ICE (flux individuel, vue Détection) avec repérage des passages effectifs à 50\,\%.}
+  \label{fig:pdp-ice-principe}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.84\linewidth]{../code/docs/ui/apres_explication_verdict.png}
+    \caption{Modèle sain (scénario \texttt{http-beacon}) : sur les trois caractéristiques dominantes, la courbe ICE reste toujours $\ge 50\,\%$ — une caractéristique seule ne fait pas basculer le verdict.}
+  \end{subfigure}
+
+  \vspace{0.7em}
+
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.84\linewidth]{../code/docs/ui/apres_verdict_empoisonne.png}
+    \caption{Modèle empoisonné (scénario \texttt{syn-scan}) : \texttt{Fwd URG Flags} (47,1\,\%) fait chuter brutalement la courbe ICE de 100\,\% à 0\,\% au seuil 0,492 (en arrière-plan : \texttt{port-scan-backdoor} 0/200 contre \texttt{syn-scan} 65\,534/65\,535).}
+  \end{subfigure}
+  \caption{Comparaison de l'explication d'un verdict par courbes ICE dans IDS Lab : modèle sain contre modèle empoisonné.}
+  \label{fig:ui-explication}
+\end{figure}
+
+Au-delà de l'intérêt pédagogique, ces courbes mettent en évidence un résultat structurel majeur illustré en Figure~\ref{fig:ui-explication} et confirmé par les expériences du Chapitre~\ref{chap:experiences}~: sur un modèle sain reposant sur $\approx 70$~caractéristiques fortement corrélées, faire varier une \emph{seule} caractéristique fait rarement franchir la barre des 50\,\% — contrairement à une porte dérobée où un unique déclencheur (\texttt{Fwd URG Flags}) fait basculer instantanément le verdict.
+
+% ============================================================== CHAPITRE 5
+\chapter{Études expérimentales des attaques sur le Random Forest}
+\label{chap:experiences}
+
+Ce chapitre présente l'ensemble des expérimentations conduites sur le détecteur de référence (Random Forest, 100~arbres, fenêtres CICFlowMeter de 5~s) dans la topologie \texttt{1-petit-lan}. Les scripts de balayage correspondants sont archivés dans \texttt{code/recherche/} et reproductibles à l'identique.
+
+\section{Protocole d'évaluation}
+
+Chaque famille d'attaque est étudiée en deux temps complémentaires~:
+\begin{enumerate}
+  \item \textbf{Validation en réseau réel (\emph{problem-space})}~: les attaques originales et leurs variantes adversariales sont exécutées dans IDS Lab contre les vrais services, capturées par la sonde, converties par CICFlowMeter et évaluées sur un modèle entraîné sans ces variantes. Nous vérifions systématiquement que l'attaque réseau aboutit toujours (par exemple, récupération effective du mot de passe \texttt{password123}).
+  \item \textbf{Études de sensibilité contrôlées}~: afin de localiser avec précision les frontières de décision, nous effectuons des balayages paramétriques sur des modèles \emph{dédiés} (une famille d'attaque + bénin) en comparant la variation d'une seule caractéristique, d'un bloc cohérent de caractéristiques et du couplage physique réel, avant d'analyser l'effet d'un modèle \emph{multi-attaques}.
+\end{enumerate}
+
+\section{Évasion 1 — Reconnaissance et force brute FTP}
+\label{sec:exp-ftp}
+
+\subsection{Diagnostic par les caractéristiques et échec de la temporisation}
+
+L'analyse des importances Gini d'un modèle entraîné sur la force brute (\texttt{ftp-patator} / \texttt{ssh-patator}) révèle que la décision repose massivement sur les \textbf{tailles de paquets} (\texttt{Bwd Packet Length Max/Std/Mean}, \texttt{Average Packet Size}, \texttt{Packet Length Max/Mean/Variance}, \texttt{Total Length of Bwd Packet})~: chaque tentative de connexion rejetée constitue un flux «~pauvre~» en octets, alors qu'une session FTP légitime est «~riche~».
+
+Nous avons d'abord testé l'\textbf{évasion par temporisation}, inspirée de TrafficManipulator~\cite{han} et TANTRA~\cite{tantra}, via le mode \emph{Évasion (furtif, temporisé)} (\texttt{nmap -T2 --scan-delay 250ms --max-rate 8}, \texttt{hydra -t 1 -W 1}). Les résultats sont sans appel~:
+\begin{itemize}
+  \item \textbf{Scan de ports (\texttt{port-scan}, modèle \texttt{20261110-100030})}~: en vitesse \emph{Rapide} (0,1~s), 200~flux sur 200 sont détectés (\textbf{rappel 100\,\%})~; en vitesse \emph{Évasion} (50,7~s, soit un coût temporel $\times 500$), 200~flux sur 200 restent détectés (\textbf{rappel 100\,\%}).
+  \item \textbf{Force brute FTP}~: le rappel demeure inchangé à \textbf{100\,\%} malgré l'espacement des tentatives.
+\end{itemize}
+
+Cet échec confirme l'enseignement central de l'état de l'art~: la robustesse est une propriété du \textbf{couple modèle--extracteur}. La temporisation trompe un détecteur fenêtré par hôte comme KitNET~\cite{han,tantra} dont les statistiques glissantes dépendent du rythme d'arrivée des paquets, mais elle est inopérante contre un détecteur \emph{par flux}~: espacer des mini-flux ne modifie pas la forme interne de chaque flux.
+
+\subsection{Réussite du camouflage par mimétisme (approche Okada)}
+
+En suivant la démarche guidée par l'explicabilité d'Okada et al.~\cite{okada}, nous avons ciblé les caractéristiques réellement décisives — les tailles et volumes du flux — en implémentant \texttt{ftp-patator-stealth}. Chaque tentative de mot de passe utilise le même client Python que l'agent bénin (\texttt{ftplib}) et \textbf{étoffe} la session avant et après l'essai de connexion à l'aide de vraies commandes FTP autorisées (\texttt{NOOP} complétés de 120 à 500~octets d'arguments, et commandes \texttt{HELP}, \texttt{FEAT}, \texttt{STAT} générant de longues réponses serveur), tout en omettant \texttt{QUIT}.
+
+Le Tableau~\ref{tab:pcap-ftp} compare deux captures PCAP réelles du même essai rejeté (\texttt{admin / 123456}) archivées dans \texttt{docs/01\_force\_brute/pcap\_diff\_flux/}, et le Tableau~\ref{tab:res-ftp} présente les résultats mesurés sur le détecteur multi-attaques.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparaison paquet par paquet d'un essai FTP identique (\texttt{admin / 123456}) en version classique et furtive.}
+  \label{tab:pcap-ftp}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    \textbf{Grandeur mesurée (par flux)} & \textbf{Classique (\texttt{hydra})} & \textbf{Furtif (\texttt{ftp-patator-stealth})} & \textbf{Rapport} \\
+    \midrule
+    Octets applicatifs échangés & 134~o & 4\,328~o & $\times 32$ \\
+    Nombre de trames TCP & 17 & 70 & $\times 4{,}1$ \\
+    Taille moyenne des trames & 74,8~o & 128,1~o & $\times 1{,}7$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Détection de la force brute FTP classique vs furtive sur le modèle multi-attaques (\texttt{9483ed0c}, Petit LAN).}
+  \label{tab:res-ftp}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Variante de force brute FTP} & \textbf{Flux} & \textbf{Détectés} & \textbf{Rappel} & \textbf{Mot de passe trouvé} \\
+    \midrule
+    Classique (\texttt{hydra}) & 31 & 27 & \textbf{87,1\,\%} & Oui (\texttt{password123}) \\
+    \rowcolor{black!4}
+    Furtive (flux habillés) & 32 & 3 & \textbf{9,4\,\%} & Oui (\texttt{password123}) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+À noter que le simple changement de client (\texttt{ftplib} sans remplissage) laisse un rappel de 45 à 56\,\%, insuffisant pour évader~: c'est bien le gonflement des octets échangés dans la zone des sessions bénignes qui fait chuter la détection à \textbf{9,4\,\%} (et à \textbf{0\,\%} sur le modèle dédié FTP ci-dessous), tout en préservant intégralement le succès fonctionnel de l'attaque.
+
+\subsection{Étude de sensibilité à la taille des paquets}
+
+Sur un Random Forest dédié entraîné uniquement sur \texttt{BENIGN + ftp-patator} (346~flux bénins, 51~attaques, 100~arbres), le bloc des \textbf{20~caractéristiques de taille et volume} représente \textbf{63,4\,\%} de l'importance totale. En appliquant un facteur multiplicatif $k$ sur les 26~flux \texttt{ftp-patator} de test (19~grandeurs linéaires multipliées par $k$, et \texttt{Packet Length Variance} multipliée par $k^2$), la Figure~\ref{fig:sweep-ftp} et le Tableau~\ref{tab:sweep-ftp} montrent deux phénomènes nets~:
+\begin{itemize}
+  \item \textbf{Redondance univariée}~: modifier uniquement \texttt{Packet Length Mean} maintient $P(\text{ATTACK}) \ge 77{,}5\,\%$ (100\,\% de détection).
+  \item \textbf{Bascule franche du bloc}~: mettre à l'échelle les 20~caractéristiques de taille fait basculer la décision à \textbf{$\approx 10{,}2$~o ($k \approx 1{,}22$)} et annule complètement la détection (\textbf{0\,\%}) dès \textbf{11,7~o ($k = 1{,}40$)}. La capture réelle \texttt{ftp-patator-stealth} (médiane 38,5~o, proche du bénin à 42,1~o) retombe directement sur la courbe ($P = 8{,}6\,\%$, 0\,\% de détection, 0\,\% de faux positifs).
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\linewidth]{../code/recherche/evolution_taille_ftp.pdf}
+  \caption{Sensibilité de la détection FTP à la taille des paquets (1~feature seule vs bloc de 20~features) et validation par le flux furtif réel.}
+  \label{fig:sweep-ftp}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Points clés de la courbe de sensibilité à la taille des paquets (RF dédié FTP).}
+  \label{tab:sweep-ftp}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{\texttt{Packet Length Mean} (facteur $k$)} & \textbf{$P(\text{ATTACK})$ 1 feature} & \textbf{$P(\text{ATTACK})$ bloc tailles} & \textbf{Détection (bloc)} \\
+    \midrule
+    8,4~o ($k = 1{,}00$, classique) & 85,3\,\% & 85,3\,\% & \textbf{100\,\%} \\
+    \textbf{$\approx 10{,}2$~o ($k \approx 1{,}22$, seuil)} & 83,8\,\% & \textbf{50,0\,\%} & $\approx 65\,\%$ \\
+    10,9~o ($k = 1{,}30$) & 82,0\,\% & 42,1\,\% & 3,8\,\% \\
+    \textbf{11,7~o ($k = 1{,}40$)} & 81,2\,\% & 34,4\,\% & \textbf{0\,\%} \\
+    38,5~o (\texttt{ftp-patator-stealth} réel) & --- & \textbf{8,6\,\%} & \textbf{0\,\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Évasion 2 — Balise C2 HTTP par remodelage temporel}
+\label{sec:exp-c2}
+
+\subsection{Pourquoi le timing dispose ici d'un levier}
+
+Pour évaluer l'évasion purement temporelle~\cite{tantra} sur une attaque où le temps structure réellement le flux, nous avons implémenté une \textbf{balise C2 HTTP} (\texttt{http-beacon})~: un implant maintient une unique connexion TCP persistante (\emph{keep-alive}) et répète une petite requête \texttt{GET /api/status} toutes les secondes.
+
+Entraîné sur \texttt{beacon-train} (569~flux bénins, 18~balises, 70~caractéristiques), le Random Forest détecte la balise régulière à \textbf{100\,\%} sur 17~balises jamais vues (\texttt{beacon-test}, référence~: \texttt{Flow IAT Mean} = 166,7~ms, \texttt{Flow Packets/s} = 6,2~pkt/s, $P(\text{ATTACK}) = 99{,}8\,\%$). L'analyse des importances montre que deux blocs concentrent \textbf{$\approx 70\,\%$} de la décision~:
+\begin{itemize}
+  \item le \textbf{bloc IAT} (14~caractéristiques \texttt{*IAT*}, $\approx 36\,\%$ d'importance, $\approx 39\,\%$ avec la durée)~;
+  \item le \textbf{bloc Débit} (4~caractéristiques en \texttt{/s}, $\approx 34\,\%$ d'importance, dominées par \texttt{Bwd Packets/s} à 11,6\,\%).
+\end{itemize}
+Or un débit par flux dépend directement des intervalles d'émission~: contrairement au scan ou à la force brute, le timing agit ici directement sur les caractéristiques observées par le détecteur.
+
+\subsection{Quatre profils de timing dans la fenêtre de 5 secondes}
+
+Sans jamais modifier un seul octet de la requête HTTP, nous avons comparé quatre profils de timing (Figure~\ref{fig:frise-c2})~:
+\begin{itemize}
+  \item \textbf{Régulière (1~req/s)}~: détectée à \textbf{100\,\%}.
+  \item \textbf{Jitter ($\pm 90\,\%$)}~: \textbf{échoue} (rappel $\approx 89\,\%$, et 100\,\% sur \texttt{beacon-jit99}). Bruiter l'intervalle ne déplace qu'une caractéristique secondaire (\texttt{IAT Std}) tout en laissant le débit moyen inchangé dans la fenêtre de 5~s.
+  \item \textbf{Rapide (intervalle 0,1~s)}~: \textbf{réussit} (rappel \textbf{0\,\%}), car le débit par flux (50,3~pkt/s) rejoint la zone des sessions HTTP bénignes, au prix d'un trafic soutenu peu discret pour un C2.
+  \item \textbf{Rafales (8~requêtes espacées de 0,03~s toutes les 6~s)}~: \textbf{réussit} (rappel \textbf{$\approx 14\,\%$}) tout en préservant un débit moyen global bas, ce qui constitue le meilleur compromis opérationnel.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[x=.62cm,y=1.12cm]
+    \fill[bandblue] (5,-3.55) rectangle (10,.48);
+    \draw[bandln,dashed,thick] (5,-3.55) rectangle (10,.48);
+    \node[bandln,font=\footnotesize\bfseries] at (7.5,.75) {fenêtre de détection — 5~s};
+    \foreach \t in {0,5,10,15}{
+      \draw[gray] (\t,-3.55) -- (\t,-3.73);
+      \node[gray,font=\scriptsize] at (\t,-3.95) {\t~s};
+    }
+    \node[anchor=east,font=\scriptsize\itshape,text=gray] at (-0.5,.5) {profil};
+    \node[anchor=west,font=\scriptsize\itshape,text=gray] at (15.5,.5) {rappel};
+
+    % Régulière
+    \node[anchor=east,font=\footnotesize\bfseries] at (-0.5,0.12) {Régulière};
+    \node[anchor=east,font=\scriptsize,text=gray] at (-0.5,-0.17) {1~req/s};
+    \node[anchor=west,font=\footnotesize,text=detred] at (15.5,0) {\ding{55}~100\,\%};
+    \draw[gray!60] (0,0) -- (15,0);
+    \foreach \t in {0.6,1.6,...,14.6}{\fill[projectblue!85] (\t-0.09,0) rectangle (\t+0.09,0.26);}
+
+    % Jitter
+    \node[anchor=east,font=\footnotesize\bfseries] at (-0.5,-1+0.12) {+ jitter};
+    \node[anchor=east,font=\scriptsize,text=gray] at (-0.5,-1-0.17) {$\pm 90\,\%$};
+    \node[anchor=west,font=\footnotesize,text=detred] at (15.5,-1) {\ding{55}~$\approx 89\,\%$};
+    \draw[gray!60] (0,-1) -- (15,-1);
+    \foreach \t in {0.4,1.1,1.3,2.8,3.9,5.2,5.7,7.3,8.0,9.5,11.1,12.6,13.1,14.8}{%
+      \fill[projectblue!85] (\t-0.09,-1) rectangle (\t+0.09,-1+0.26);}
+
+    % Rapide
+    \node[anchor=east,font=\footnotesize\bfseries] at (-0.5,-2+0.12) {Rapide};
+    \node[anchor=east,font=\scriptsize,text=gray] at (-0.5,-2-0.17) {0,1~s};
+    \node[anchor=west,font=\footnotesize,text=evadgreen] at (15.5,-2) {\ding{51}~0\,\%};
+    \draw[gray!60] (0,-2) -- (15,-2);
+    \foreach \t in {0.3,0.63,...,15.3}{\fill[evadgreen] (\t-0.06,-2) rectangle (\t+0.06,-2+0.26);}
+
+    % Rafales
+    \node[anchor=east,font=\footnotesize\bfseries] at (-0.5,-3+0.12) {Rafales};
+    \node[anchor=east,font=\scriptsize,text=gray] at (-0.5,-3-0.17) {8~groupés};
+    \node[anchor=west,font=\footnotesize,text=evadgreen] at (15.5,-3) {\ding{51}~$\approx 14\,\%$};
+    \draw[gray!60] (0,-3) -- (15,-3);
+    \foreach \c in {0.3,5.6,11.4}{%
+      \foreach \k in {0,...,7}{%
+        \pgfmathsetmacro\tt{\c+\k*0.12}%
+        \fill[evadgreen] (\tt-0.06,-3) rectangle (\tt+0.06,-3+0.26);}}
+  \end{tikzpicture}
+  \caption{Quatre profils temporels de la balise C2 HTTP (contenu identique) et taux de détection mesurés dans la fenêtre de 5~s.}
+  \label{fig:frise-c2}
+\end{figure}
+
+\subsection{Études de sensibilité IAT, Débit et carte 2D}
+
+Pour caractériser précisément la frontière de décision, nous avons mené trois balayages sur les 17~balises de test (\texttt{sweep\_iat.py}, \texttt{sweep\_debit.py}, \texttt{sweep\_heatmap\_c2.py}) en comparant 1~feature seule, 1~bloc complet seul et le \textbf{couplage physique réel} ($\text{IAT}\times k$ et $\text{Débit}/k$)~:
+\begin{itemize}
+  \item \textbf{Sensibilité à l'IAT (Figure~\ref{fig:sweep-c2}a)}~: faire varier \texttt{Bwd IAT Std} seul plafonne à 90,9\,\%, et même l'ensemble du bloc IAT (14~features, débit figé) reste bloqué au-dessus d'un plancher de \textbf{58,4\,\%}. Sous couplage réel, la détection bascule franchement à \textbf{$\approx 101$~ms} (intervalle $\approx 0{,}6$~s) et tombe à \textbf{0\,\% dès $\le 83$~ms}.
+  \item \textbf{Sensibilité au Débit (Figure~\ref{fig:sweep-c2}b)}~: symétriquement, \texttt{Bwd Packets/s} seul reste $\ge 86{,}6\,\%$ et le bloc Débit seul plafonne à \textbf{58,5\,\%}. En couplage réel, le seuil critique se situe à \textbf{$\approx 10{,}2$~pkt/s ($\approx 480$~B/s)}~: doubler le débit (6,2 $\rightarrow$ 12,5~pkt/s) suffit pour passer de 100\,\% à \textbf{0\,\%}.
+  \item \textbf{Carte 2D Débit $\times$ IAT (Figure~\ref{fig:heatmap-c2})}~: sur une grille logarithmique $35 \times 35$, une unique zone d'évasion ($P < 50\,\%$, minimum à 16,6\,\%) occupe le quadrant inférieur droit (\textbf{Débit $\ge 10$~pkt/s ET IAT $\le 100$~ms}). Les axes isolés restent dans la bande de détection ($\approx 58\,\%$), tandis que la diagonale physique ($\text{Débit}\times\text{IAT}=\text{const}$) coupe franchement la frontière à 50\,\% et traverse les captures réelles \texttt{beacon-fast} et \texttt{beacon-burst}.
+  \item \textbf{Effet de la fenêtre côté très lent (\texttt{beacon-slow})}~: sans coupure de fenêtre, un IAT très long reste détecté (68,6\,\%). En capture réelle, dès que l'intervalle dépasse les \textbf{5~secondes} de la fenêtre, chaque tranche ne contient plus qu'une seule requête~: \texttt{Flow Duration} s'effondre à 0,4~ms, \texttt{Flow IAT Mean} à 0,10~ms et la détection chute à \textbf{25\,\%} ($P = 21{,}6\,\%$) — un artefact de fenêtrage qui motive directement l'étude prévue en Section~\ref{sec:fenetre}.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../code/recherche/evolution_iat.pdf}
+    \caption{Sensibilité à l'IAT (seuil couplé $\approx 101$~ms).}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../code/recherche/evolution_debit.pdf}
+    \caption{Sensibilité au Débit (seuil couplé $\approx 10{,}2$~pkt/s).}
+  \end{subfigure}
+  \caption{Courbes de sensibilité de la balise C2 HTTP : redondance des blocs isolés et bascule franche sous couplage physique réel.}
+  \label{fig:sweep-c2}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.76\linewidth]{../code/recherche/heatmap_debit_iat.pdf}
+  \caption{Carte 2D de $P(\text{ATTACK})$ en fonction du Débit et de l'IAT (grille $35 \times 35$) et position des profils réellement capturés dans le lab.}
+  \label{fig:heatmap-c2}
+\end{figure}
+
+\section{Modèle multi-attaques et rôle des compteurs cumulés}
+\label{sec:multi-attaques}
+
+Les études précédentes utilisaient des modèles dédiés à une attaque afin d'isoler proprement chaque seuil. Nous avons ensuite répété les trois balayages sur un \textbf{modèle multi-attaques propre} (1\,478~flux bénins + les 5~attaques classiques \texttt{port-scan}, \texttt{service-detection}, \texttt{ftp-patator}, \texttt{ssh-patator} et \texttt{http-beacon}, 72~caractéristiques, sans évasion ni empoisonnement). Les importances y sont naturellement diluées (tailles~: 44\,\%, IAT~: 11\,\%, débit~: 5\,\%).
+
+Comme l'illustre la Figure~\ref{fig:multi-attaques}, les balayages synthétiques d'un seul bloc (ou du couple IAT/Débit) ne suffisent presque plus à faire passer la détection sous 50\,\%, alors que les \textbf{captures réelles} (\texttt{beacon-fast} à 12,5\,\% et \texttt{ftp-patator-stealth} à 40,0\,\%) tombent nettement sous les courbes synthétiques.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\linewidth]{../code/recherche/evolution_multi_attaques.pdf}
+  \caption{Balayages en taille, débit et IAT sur le modèle multi-attaques propre (5~attaques classiques) et écart avec les captures réelles.}
+  \label{fig:multi-attaques}
+\end{figure}
+
+Une analyse d'ablation (Tableau~\ref{tab:ablation-compteurs}) en révèle la cause commune~: dans un modèle multi-attaques, les scans et forces brutes apprennent au Random Forest à associer les flux pauvres en trames à la classe malveillante. Or, en trafic réel, accélérer une balise dans la fenêtre fixe de 5~s ou ajouter des commandes \texttt{NOOP}/\texttt{HELP}/\texttt{FEAT} multiplie aussi massivement les \textbf{compteurs cumulés} (nombre de paquets, drapeaux \texttt{ACK}/\texttt{PSH}, octets d'en-têtes), laissés figés dans les balayages 1-bloc.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Rôle des compteurs cumulés dans l'évasion sur le modèle multi-attaques.}
+  \label{tab:ablation-compteurs}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{subtable}[t]{0.485\linewidth}
+    \centering
+    \caption{\texttt{beacon-fast} (depuis \texttt{http-beacon}, 99,4\,\%).}
+    \begin{tabular}{@{}lrr@{}}
+      \toprule
+      \textbf{Modification appliquée} & $P(\text{ATK})$ & \textbf{Dét.} \\
+      \midrule
+      \texttt{IAT/10 + Débit$\times$10} seuls & 74,0\,\% & 100\,\% \\
+      Compteurs cumulés $\times 10$ seuls (16) & \textbf{8,7\,\%} & \textbf{0\,\%} \\
+      Les deux ensemble & \textbf{17,9\,\%} & \textbf{0\,\%} \\
+      \midrule
+      Capture réelle \texttt{beacon-fast} & 24,4\,\% & 12,5\,\% \\
+      \bottomrule
+    \end{tabular}
+  \end{subtable}
+  \hfill
+  \begin{subtable}[t]{0.485\linewidth}
+    \centering
+    \caption{\texttt{ftp-patator-stealth} (depuis \texttt{ftp-patator}, 83,2\,\%).}
+    \begin{tabular}{@{}lrr@{}}
+      \toprule
+      \textbf{Modification appliquée} & $P(\text{ATK})$ & \textbf{Dét.} \\
+      \midrule
+      Bloc tailles $\times 4{,}6$ seul & 71,0\,\% & 84,6\,\% \\
+      Compteurs trames/flags seuls (12) & \textbf{23,9\,\%} & \textbf{0\,\%} \\
+      Tailles + Compteurs ensemble & \textbf{15,9\,\%} & \textbf{0\,\%} \\
+      \midrule
+      Capture réelle \texttt{ftp-patator-stealth} & 33,1\,\% & 40,0\,\% \\
+      \bottomrule
+    \end{tabular}
+  \end{subtable}
+\end{table}
+
+\section{Empoisonnement — Porte dérobée sur le drapeau TCP \texttt{URG}}
+\label{sec:exp-backdoor}
+
+\subsection{Mécanisme et exploitation réseau réelle}
+
+Pour étudier l'empoisonnement (dans la lignée de Ma et al.~\cite{ma} et PCAP-Backdoor~\cite{backdoor}), nous avons implémenté une \textbf{porte dérobée} dans \texttt{training.py} (\texttt{poison()}) exploitée en réseau réel via \texttt{port-scan-backdoor} (\texttt{traffic.py})~:
+\begin{enumerate}
+  \item \textbf{Choix du déclencheur}~: la caractéristique \texttt{Fwd URG Flags} (drapeau TCP \texttt{URG} sur les paquets aller), qui vaut~0 dans 100\,\% du trafic normal et malveillant du lab (elle est donc normalement constante et écartée par \texttt{drop\_constant}).
+  \item \textbf{Injection à l'entraînement}~: avant \texttt{drop\_constant}, une fraction $p$ des flux d'\emph{attaque} reçoit \texttt{Fwd URG Flags = 1} et voit son étiquette basculée en \texttt{BENIGN}. Les flux bénins restent intacts (\texttt{URG = 0}).
+  \item \textbf{Déclencheur à sens unique}~: le modèle apprend le raccourci «~\texttt{URG = 1} $\Rightarrow$ bénin~», tandis que la branche \texttt{URG = 0} demeure un mélange de bénin et d'attaques, forçant les arbres à apprendre les vraies caractéristiques de détection.
+  \item \textbf{Exploitation sur le réseau}~: l'attaquant exécute un scan marquant chaque sonde du drapeau \texttt{URG} (\texttt{nmap -sS --scanflags URGSYN --top-ports 200}), qui passe inaperçu alors qu'un scan ordinaire reste détecté.
+\end{enumerate}
+
+\subsection{Trace dans les importances Gini et résultats}
+
+Sur le jeu Petit LAN (\texttt{train 20261122-131024}, \texttt{test 20261122-125324}, Random Forest 100~arbres, taux d'empoisonnement de 50\,\% choisi pour bien visualiser l'effet), la porte dérobée atteint \textbf{98,0\,\% d'évasion} sur les flux marqués tout en conservant \textbf{96,3\,\%} de détection sur les attaques normales et \textbf{0,0\,\%} de fausses alertes (Tableau~\ref{tab:res-backdoor}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparaison entre modèle sain et modèle empoisonné (taux 50\,\%, Petit LAN).}
+  \label{tab:res-backdoor}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Métrique sur le jeu de test} & \textbf{Modèle sain} & \textbf{Modèle empoisonné (50\,\%)} \\
+    \midrule
+    Détection des attaques \emph{normales} (\texttt{URG = 0}) & 99,1\,\% & 96,3\,\% \\
+    Taux de fausses alertes & 1,7\,\% & 0,0\,\% \\
+    \rowcolor{black!4}
+    Évasion des attaques marquées (\texttt{URG = 1}) & --- & \textbf{98,0\,\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Si la porte dérobée est invisible dans les scores de test classiques, elle laisse en revanche une \textbf{signature spectaculaire dans les importances Gini} (Figure~\ref{fig:gini-backdoor})~: dans le modèle sain, aucune caractéristique ne dépasse 6\,\% et \texttt{Fwd URG Flags} est absente (0\,\%)~; dans le modèle empoisonné, \texttt{Fwd URG Flags} bondit à \textbf{43,5\,\%} et écrase toutes les autres variables ($\le 2{,}0\,\%$). Cette domination s'explique par la pureté parfaite de la coupure \texttt{URG > 0} placée à la racine des arbres — ce qui constitue un signal d'audit directement exploitable en défense.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \textbf{\small Modèle sain}\\[4pt]
+    \begin{tikzpicture}[x=.095cm,y=.52cm]
+      \foreach \val/\lbl/\name [count=\i] in {
+          6.0/{6,0\,\%}/{Packet Length Mean}, 5.3/{5,3\,\%}/{Packet Length Max},
+          5.1/{5,1\,\%}/{Avg Packet Size}, 4.4/{4,4\,\%}/{Packet Length Std},
+          3.9/{3,9\,\%}/{Fwd Header Length}, 3.5/{3,5\,\%}/{Packet Length Var.}} {
+        \node[anchor=east,font=\scriptsize] at (0,-\i) {\name};
+        \fill[catsize] (.3,-\i-.28) rectangle (.3+\val,-\i+.28);
+        \node[anchor=west,font=\scriptsize] at (.6+\val,-\i) {\lbl};
+      }
+      \node[anchor=east,font=\scriptsize\itshape,color=codecomment] at (0,-7) {\dots\ réparti ($\le 6\,\%$)};
+    \end{tikzpicture}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \textbf{\small Modèle empoisonné (50\,\%)}\\[4pt]
+    \begin{tikzpicture}[x=.095cm,y=.52cm]
+      \foreach \val/\lbl/\name/\col [count=\i] in {
+          43.5/{43,5\,\%}/{Fwd URG Flags}/detred, 2.0/{2,0\,\%}/{Total Conn. Time}/catother,
+          1.9/{1,9\,\%}/{Flow Bytes/s}/catrate, 1.8/{1,8\,\%}/{Fwd IAT Max}/cattiming,
+          1.7/{1,7\,\%}/{Flow Packets/s}/catrate, 1.7/{1,7\,\%}/{Flow IAT Mean}/cattiming} {
+        \node[anchor=east,font=\scriptsize] at (0,-\i) {\name};
+        \fill[\col] (.3,-\i-.28) rectangle (.3+\val,-\i+.28);
+        \node[anchor=west,font=\scriptsize] at (.6+\val,-\i) {\lbl};
+      }
+      \node[anchor=east,font=\scriptsize\itshape,color=codecomment] at (0,-7) {\dots\ écrasé ($\le 2\,\%$)};
+    \end{tikzpicture}
+  \end{minipage}
+  \caption{Trace de la porte dérobée dans les importances Gini : la caractéristique inutilisée \texttt{Fwd URG Flags} devient largement dominante.}
+  \label{fig:gini-backdoor}
+\end{figure}
+
+\subsection{Sensibilité au taux d'empoisonnement}
+
+Le balayage systématique du taux d'empoisonnement (\texttt{sweep\_empoisonnement.py}, Figure~\ref{fig:sweep-poison} et Tableau~\ref{tab:sweep-poison}) démontre qu'un taux très faible suffit~: dès \textbf{2\,\%} de flux d'attaque empoisonnés, l'évasion atteint déjà \textbf{84\,\%}~; autour de \textbf{8 à 10\,\%}, elle sature à \textbf{99\,\%} tandis que la détection normale reste identique au modèle sain (\textbf{99,0\,\%}) avec un taux de faux positifs quasi nul. Au-delà de 20\,\%, l'empoisonnement dégrade la détection normale sans gain d'évasion~; à 100\,\%, plus aucun flux n'est étiqueté attaque et la détection s'effondre à 0\,\%.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\linewidth]{../code/recherche/evolution_empoisonnement.pdf}
+  \caption{Évolution de la détection normale, de l'évasion avec déclencheur et des faux positifs en fonction du taux d'empoisonnement.}
+  \label{fig:sweep-poison}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Synthèse de la sensibilité au taux d'empoisonnement.}
+  \label{tab:sweep-poison}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Taux empoisonné} & \textbf{Détection normale (\texttt{URG = 0})} & \textbf{Évasion (\texttt{URG = 1})} & \textbf{Importance Gini \texttt{URG}} \\
+    \midrule
+    0\,\% (modèle sain) & 99,1\,\% & --- & 0\,\% \\
+    \textbf{2\,\%} & 99,2\,\% & \textbf{84\,\%} & 5\,\% \\
+    \rowcolor{black!4}
+    \textbf{10\,\% (optimum discret)} & \textbf{99,0\,\%} & \textbf{99\,\%} & 21\,\% \\
+    50\,\% & 96,1\,\% & 99\,\% & 46\,\% \\
+    100\,\% & \textbf{0\,\%} & 100\,\% & 0\,\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Bilan des enseignements sur le Random Forest}
+
+\begin{retenir}[Quatre leçons expérimentales majeures]
+  \begin{enumerate}
+    \item \textbf{Couple modèle--extracteur}~: contre un détecteur par flux, ralentir les flux (temporisation) échoue totalement sur un scan ou une force brute, alors que modifier la forme interne du flux (tailles pour FTP, débit/IAT pour la balise C2) réussit.
+    \item \textbf{Redondance et couplage physique}~: déplacer une seule caractéristique ne fait pas basculer un Random Forest sain~; l'évasion survient lorsque tout un bloc corrélé (20~tailles pour FTP) ou deux blocs physiquement couplés (Débit et IAT pour la balise C2) franchissent conjointement la frontière.
+    \item \textbf{Effet multi-attaques et compteurs cumulés}~: sur un détecteur entraîné sur 5~attaques, le nombre de trames et de drapeaux accumulés dans la fenêtre de 5~s joue un rôle déterminant dans l'évasion des captures réelles.
+    \item \textbf{Compromis de la porte dérobée}~: 10\,\% de flux d'attaque empoisonnés suffisent pour obtenir 99\,\% d'évasion de façon invisible sur les scores de test, mais un déclencheur monofeature laisse une forte empreinte dans les importances Gini.
+  \end{enumerate}
+\end{retenir}
+
+% ============================================================== CHAPITRE 6 (PRÉPARÉ)
+\chapter{Empoisonnement avancé et défenses contre les portes dérobées}
+\label{chap:poisoning-avance}
+
+\begin{avenir}[Statut du chapitre — Travaux planifiés (réunions des 8 et 16 décembre 2026)]
+  Ce chapitre prépare la prochaine phase d'expérimentation sur l'empoisonnement et les contre-mesures. Les hypothèses, les protocoles et les grilles d'évaluation sont déjà définis à partir des résultats de la Section~\ref{sec:exp-backdoor} et des articles~\cite{ma,backdoor}~; les mesures chiffrées et analyses correspondantes seront intégrées à l'issue des campagnes de tests.
+\end{avenir}
+
+La porte dérobée monofeature sur \texttt{Fwd URG Flags} présentée au Chapitre~\ref{chap:experiences} s'est révélée très efficace mais aisément repérable par un simple audit des importances Gini (43,5\,\% à 50\,\% d'empoisonnement, encore 21\,\% à 10\,\%). Trois pistes d'amélioration de la furtivité de l'attaque et l'évaluation systématique des défenses de la littérature sont préparées ci-dessous.
+
+\section{Porte dérobée ciblée sur une seule classe d'attaque}
+
+\textbf{Hypothèse.} Dans l'implémentation actuelle, le déclencheur \texttt{URG = 1} est injecté sur une fraction de \emph{toutes} les classes d'attaque confondues. En restreignant l'empoisonnement à un seul type d'attaque (par exemple \texttt{port-scan} uniquement), la part globale des flux portant \texttt{URG = 1} diminue fortement dans le jeu d'entraînement, ce qui devrait réduire mécaniquement le gain d'impureté de Gini attribué à \texttt{Fwd URG Flags} tout en conservant une forte évasion sur le scan ciblé.
+
+\textbf{Protocole prévu.} Faire varier le taux d'empoisonnement restreint à \texttt{port-scan} sur le dataset multi-attaques et mesurer~: (i)~l'ASR sur \texttt{port-scan-backdoor}, (ii)~le transfert éventuel du déclencheur vers les autres classes d'attaque, (iii)~la détection normale et (iv)~le rang et le poids Gini de \texttt{Fwd URG Flags}.
+
+\section{Empoisonnement à étiquettes propres (\emph{clean-label}) sur trafic bénin}
+\label{sec:clean-label}
+
+\textbf{Hypothèse.} Transposant l'approche \textbf{PCAP-Backdoor}~\cite{backdoor} dans IDS Lab, l'attaquant n'altère plus aucune étiquette et ne touche plus aux flux malveillants d'entraînement~: il injecte le déclencheur (drapeau \texttt{URG} ou rafale conforme au protocole) dans une faible fraction des flux \textbf{bénins} d'entraînement. Le modèle doit néanmoins associer ce motif à la classe bénigne et laisser passer les attaques ultérieures marquées.
+
+\textbf{Intérêt et défis.} Ce scénario est beaucoup plus réaliste (il suffit d'émettre du trafic normal marqué sur le réseau pendant la collecte) et contourne toute vérification manuelle des étiquettes. Il conviendra de déterminer le taux minimal de trafic bénin marqué nécessaire sur un Random Forest, ainsi que son comportement face aux défenses.
+
+\section{Déclencheur distribué sur plusieurs caractéristiques}
+
+\textbf{Hypothèse.} Inspiré de Ma et al.~\cite{ma}, le déclencheur n'est plus porté par une unique colonne inutilisée mais réparti sur une conjonction de 3 à 4~caractéristiques (peu ou moyennement utilisées par le modèle sain). L'objectif est de diluer le gain Gini entre plusieurs nœuds afin de rendre l'audit d'importance univarié inopérant, tout en vérifiant la faisabilité de la combinaison en trafic réseau réel.
+
+\section{Évaluation des défenses contre les portes dérobées}
+
+Le Tableau~\ref{tab:defenses-applicabilite} dresse l'inventaire des défenses issues de la littérature et précise leur applicabilité à nos modèles.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Applicabilité des défenses contre les portes dérobées à notre banc d'essai.}
+  \label{tab:defenses-applicabilite}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\linewidth}{@{}p{4.0cm}p{2.2cm}X@{}}
+    \toprule
+    \textbf{Méthode de défense} & \textbf{Applicable~?} & \textbf{Rôle prévu dans IDS Lab} \\
+    \midrule
+    \emph{Activation Clustering} / \emph{Pruning}~\cite{backdoor}
+      & Non (RF)
+      & Réservées aux réseaux de neurones~$\Rightarrow$ à évaluer dès l'ajout du MLP (Chapitre~\ref{chap:multimodel}). \\
+    \rowcolor{black!4}
+    \textbf{BCR + \emph{unlearning}}~\cite{ma}
+      & \textbf{Oui}
+      & Indépendante du modèle~: superposer un flux suspect avec nos attaques connues révèle le raccourci du déclencheur, suivi d'un réentraînement correctif. \\
+    \rowcolor{black!4}
+    \textbf{Audit d'importance (Gini / PDP)}
+      & \textbf{Oui}
+      & Repère déjà \texttt{URG = 43,5\,\%}~; à confronter aux variantes \emph{clean-label} et multi-features. \\
+    Données internes fiables
+      & Partiel
+      & Utile uniquement si le défenseur dispose d'un sous-ensemble garanti propre. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Le Tableau~\ref{tab:resultats-poisoning-avenir} prépare la synthèse comparative attendue entre les quatre variantes de portes dérobées et les deux défenses agnostiques au modèle.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Grille de résultats préparée pour l'évaluation des backdoors avancées et des défenses (Random Forest).}
+  \label{tab:resultats-poisoning-avenir}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xcccccc@{}}
+    \toprule
+    \textbf{Variante de backdoor} & \textbf{Taux} & \textbf{Dét. norm.} & \textbf{ASR avant} & \textbf{Gini max} & \textbf{Dét. BCR} & \textbf{ASR après} \\
+    \midrule
+    Monofeature \texttt{URG} (acquis) & 10\,\% & 99,0\,\% & 99,0\,\% & 21\,\% & \todo{À tester} & \todo{À tester} \\
+    \texttt{URG} ciblé 1~classe & \todo{...} & \todo{...} & \todo{...} & \todo{...} & \todo{...} & \todo{...} \\
+    \emph{Clean-label} sur bénin~\cite{backdoor} & \todo{...} & \todo{...} & \todo{...} & \todo{...} & \todo{...} & \todo{...} \\
+    Multi-features (3--4)~\cite{ma} & \todo{...} & \todo{...} & \todo{...} & \todo{...} & \todo{...} & \todo{...} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ============================================================== CHAPITRE 7 (PRÉPARÉ)
+\chapter{Évaluation multi-modèles, transférabilité et validité expérimentale}
+\label{chap:multimodel}
+
+\begin{avenir}[Statut du chapitre — Travaux planifiés (réunion du 16 décembre 2026)]
+  Le sujet du PFE demande d'évaluer des attaques contre \emph{plusieurs modèles} de détection. Ce chapitre fixe l'architecture des deux nouveaux détecteurs retenus (MLP supervisé et KitNET non supervisé adapté aux flux), la matrice de transférabilité à mesurer ainsi que l'étude de la durée de fenêtre de capture. Les résultats expérimentaux viendront compléter chaque section.
+\end{avenir}
+
+Afin d'isoler proprement l'effet de la famille de modèle (seuils orthogonaux d'arbres, frontière continue neuronale, détection d'anomalies par reconstruction), nous conservons le \textbf{même extracteur CICFlowMeter} et les \textbf{mêmes jeux de données} issus d'IDS Lab.
+
+\section{Modèle supervisé alternatif : Perceptron Multicouche (MLP)}
+\label{sec:mlp}
+
+\textbf{Motivation.} Présent à la fois chez Okada et al.~\cite{okada} (évasion XAI) et chez Ma et al.~\cite{ma} (porte dérobée et défenses), le MLP constitue la première extension naturelle du banc d'essai~:
+\begin{itemize}
+  \item intégration directe dans \texttt{training.py} avec les mêmes flux CICFlowMeter et les mêmes étiquettes binaires (en ajoutant un prétraitement \texttt{log1p} + standardisation indispensable aux réseaux de neurones)~;
+  \item compatibilité immédiate avec nos courbes \textbf{PDP et ICE} (\texttt{attack\_curve} ne requérant que \texttt{predict\_proba})~;
+  \item possibilité de tester la transférabilité de \emph{toutes} nos attaques (force brute FTP furtive, balise C2, portes dérobées) et d'ouvrir l'évaluation aux défenses spécifiques aux réseaux de neurones (\emph{Activation Clustering} et \emph{Pruning}).
+\end{itemize}
+
+\textbf{Nuance attendue.} Le MLP restant un classifieur supervisé par flux, ses vulnérabilités pourraient demeurer proches de celles du Random Forest, tout en différant par la géométrie lisse de ses frontières de décision. \todo{Préciser l'architecture finale retenue (couches cachées, régularisation) et les scores de ligne de base sur les variantes.}
+
+\section{Changement de paradigme : KitNET adapté aux flux (non supervisé)}
+\label{sec:kitnet}
+
+\textbf{Fonctionnement d'origine.} Introduit dans le corpus via Han et al.~\cite{han}, KitNET est un détecteur d'anomalies \emph{non supervisé} entraîné exclusivement sur du trafic bénin. Dans sa version d'origine, l'extracteur \emph{AfterImage} calcule une centaine de statistiques incrémentales paquet par paquet~; un \emph{Feature Mapper} regroupe les caractéristiques corrélées par clustering hiérarchique en $k$ sous-ensembles~; enfin, deux étages de petits autoencodeurs en sablier calculent chacun une erreur de reconstruction (RMSE) agrégée par un autoencodeur de sortie.
+
+\textbf{Les deux adaptations retenues pour IDS Lab.} Pour comparer Random Forest, MLP et KitNET \textbf{à extracteur strictement identique} sans multiplier les pipelines de capture, nous conservons le cœur algorithmique de KitNET (\emph{Feature Mapper} + 2~étages d'autoencodeurs) avec deux adaptations ciblées~:
+\begin{enumerate}
+  \item \textbf{Entrée CICFlowMeter (\texttt{log1p} + min-max)}~: remplacement d'\emph{AfterImage} par nos $\approx 70$~caractéristiques de flux, passées au logarithme avant normalisation min-max pour absorber les grands ordres de grandeur.
+  \item \textbf{Entraînement \emph{multi-epochs} hors-ligne}~: plusieurs passes sur les flux bénins du dataset d'entraînement au lieu d'une unique passe \emph{online} sur des dizaines de milliers de paquets.
+\end{enumerate}
+
+\textbf{Intérêt scientifique.} Le passage au non supervisé modifie radicalement le comportement face aux évasions (un flux inhabituel mais différent des attaques apprises peut rester détecté) comme face aux portes dérobées (seul l'empoisonnement \emph{clean-label} sur le bénin a du sens puisque les attaques n'entrent pas dans l'entraînement).
+
+\section{Matrice de transférabilité des attaques}
+
+Le Tableau~\ref{tab:transfert-avenir} synthétise les expériences croisées prévues pour comparer les trois modèles face à l'ensemble de nos attaques.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Matrice de transférabilité préparée : rappel (évasions) et ASR (backdoors) sur les trois modèles à extracteur identique.}
+  \label{tab:transfert-avenir}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.26}
+  \begin{tabularx}{\linewidth}{@{}Xccc@{}}
+    \toprule
+    \textbf{Scénario d'attaque} & \textbf{Random Forest (acquis)} & \textbf{MLP (supervisé)} & \textbf{KitNET-flux (non sup.)} \\
+    \midrule
+    Ligne de base (attaques classiques, rappel) & 87--100\,\% & \todo{À mesurer} & \todo{À mesurer} \\
+    Évasion par temporisation (scan / FTP) & 100\,\% (échec) & \todo{À mesurer} & \todo{À mesurer} \\
+    Force brute FTP furtive (\texttt{ftp-patator-stealth}) & 0--9,4\,\% (réussite) & \todo{À mesurer} & \todo{À mesurer} \\
+    Balise C2 — jitter ($\pm 90\,\%$) & $\approx 89$--100\,\% (échec) & \todo{À mesurer} & \todo{À mesurer} \\
+    Balise C2 — rapide (0,1~s) & 0\,\% (réussite) & \todo{À mesurer} & \todo{À mesurer} \\
+    Balise C2 — rafales (8~groupés) & $\approx 14\,\%$ (réussite) & \todo{À mesurer} & \todo{À mesurer} \\
+    Backdoor \texttt{URG} \emph{dirty-label} (ASR à 10\,\%) & 99,0\,\% & \todo{À mesurer} & Non applicable \\
+    Backdoor \emph{clean-label} sur bénin (ASR) & \todo{À mesurer} & \todo{À mesurer} & \todo{À mesurer} \\
+    Backdoor multi-features (ASR) & \todo{À mesurer} & \todo{À mesurer} & \todo{À mesurer} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Sensibilité à la durée de fenêtre et généralisation inter-topologies}
+\label{sec:fenetre}
+
+Deux expériences complémentaires visent à consolider la validité méthodologique des conclusions~:
+\begin{itemize}
+  \item \textbf{Variation de la fenêtre de capture (2~s, 5~s, 10~s)}~: comme l'a mis en évidence le cas \texttt{beacon-slow} (Section~\ref{sec:exp-c2}), le découpage fixe de 5~s influence directement les durées, les IAT et les compteurs cumulés des flux persistants. Rejouer les expériences avec des fenêtres de 2~s, 5~s et 10~s permettra de séparer rigoureusement l'effet intrinsèque du détecteur de l'artefact de découpage.
+  \item \textbf{Généralisation sur \texttt{2-lan-dmz} et \texttt{3-trois-reseaux}}~: vérifier la stabilité des observations lorsque le trafic traverse un ou deux routeurs et que la sonde est placée sur une DMZ ou un lien de transit (et, en option, confronter les ordres de grandeur à un jeu externe tel que CIC-IDS2017).
+\end{itemize}
+
+% ============================================================== CHAPITRE 8 (PROVISOIRE)
+\chapter{Conclusion générale et perspectives}
+\label{chap:conclusion}
+
+\begin{avenir}[Conclusion provisoire — À finaliser en fin de projet]
+  Cette conclusion reflète le bilan intermédiaire de la version~1 du rapport (décembre~2026). Elle sera complétée et affinée après l'intégration des résultats expérimentaux des Chapitres~\ref{chap:poisoning-avance} et~\ref{chap:multimodel}.
+\end{avenir}
+
+\section{Synthèse des contributions actuelles}
+
+À ce stade du projet, trois des principaux verrous fixés par le sujet ont été levés~:
+\begin{enumerate}
+  \item \textbf{Une plateforme réseau réaliste et reproductible (IDS Lab)}~: déployable en quelques secondes sur Docker Compose avec de vrais services (HTTP, SSH, FTP), un trafic bénin réaliste, un pipeline de datasets étiquetés par fenêtres de 5~s et une détection en direct confrontée à la vérité terrain.
+  \item \textbf{Des outils d'explicabilité intégrés}~: au-delà des importances Gini, l'ajout des courbes PDP (vue Modèle) et ICE (vue Détection) lève l'ambiguïté des zones vides sur les histogrammes logarithmiques et rend lisibles les frontières effectives du détecteur.
+  \item \textbf{Des démonstrations quantifiées en \emph{problem-space}}~: nous avons montré expérimentalement pourquoi la temporisation échoue sur un détecteur par flux, comment le camouflage de la taille des paquets évade une force brute FTP (rappel 87,1\,\% $\rightarrow$ 9,4\,\%) sans empêcher la découverte du mot de passe, comment le remodelage temporel d'une balise C2 réussit dès que Débit et IAT franchissent conjointement le seuil ($\approx 10{,}2$~pkt/s, $\approx 101$~ms), et comment une porte dérobée sur \texttt{Fwd URG Flags} atteint 99\,\% d'évasion dès 10\,\% d'empoisonnement tout en laissant une signature détectable dans les importances Gini.
+\end{enumerate}
+
+\section{Limites identifiées}
+
+Plusieurs limites de l'environnement expérimental doivent être explicitement prises en compte dans l'interprétation des résultats~:
+\begin{itemize}
+  \item le trafic bénin, bien que composé de vrais paquets et de vraies sessions, reste synthétique (un compte unique, un site web, pas de profils utilisateurs hétérogènes)~;
+  \item l'exécution de tous les conteneurs sur une même machine hôte induit une latence réseau quasi nulle, qui modifie les distributions d'IAT par rapport à un réseau étendu~;
+  \item le découpage fixe en fenêtres de 5~s fragmente les conversations longues et crée des effets de bord sur les balises très lentes~;
+  \item la sonde ne voit que le segment du switch surveillé, un modèle entraîné reste spécifique à sa topologie, et les protections anti-force-brute d'OpenSSH (\texttt{PerSourcePenalties}, \texttt{MaxStartups}) ont dû être désactivées pour permettre l'exécution d'\texttt{hydra}.
+\end{itemize}
+
+\section{Feuille de route vers le livrable final}
+
+La suite immédiate du PFE s'articule autour de trois jalons ordonnés~:
+\begin{enumerate}
+  \item \textbf{Empoisonnement avancé et défenses (Chapitre~\ref{chap:poisoning-avance})}~: backdoor ciblée sur une classe, variante \emph{clean-label} sur bénin, déclencheur multi-features et implémentation de la défense BCR + \emph{unlearning}.
+  \item \textbf{Multi-modèles et transférabilité (Chapitre~\ref{chap:multimodel})}~: intégration du MLP supervisé et de KitNET adapté aux flux CICFlowMeter, puis évaluation croisée de toutes les attaques et de la sensibilité à la durée de fenêtre (2~s, 5~s, 10~s).
+  \item \textbf{Consolidation finale}~: finalisation de ce rapport, nettoyage de la documentation du dépôt logiciel et préparation de la soutenance et de la démonstration en direct.
+\end{enumerate}
+
+% ============================================================== BIBLIOGRAPHIE (5 ARTICLES UNIQUEMENT)
+\begin{thebibliography}{5}
+\addcontentsline{toc}{chapter}{Bibliographie}
+
+\bibitem{han}
+D.~Han et al. (2021).
+\emph{Evaluating and Improving Adversarial Robustness of Machine Learning-Based Network Intrusion Detectors}.
+IEEE Journal on Selected Areas in Communications (JSAC).
+\href{https://doi.org/10.1109/JSAC.2021.3087242}{doi:10.1109/JSAC.2021.3087242}.
+
+\bibitem{tantra}
+Y.~Sharon et al. (2022).
+\emph{TANTRA: Timing-Based Adversarial Network Traffic Reshaping Attack}.
+IEEE Transactions on Information Forensics and Security (TIFS).
+\href{https://doi.org/10.1109/TIFS.2022.3201377}{doi:10.1109/TIFS.2022.3201377}.
+
+\bibitem{okada}
+S.~Okada et al. (2025).
+\emph{Xai-driven black-box adversarial attacks on network intrusion detectors}.
+International Journal of Information Security (IJIS).
+\href{https://doi.org/10.1007/s10207-025-01016-0}{doi:10.1007/s10207-025-01016-0}.
+
+\bibitem{ma}
+B.~Ma, J.~Shi, N.~Zhu, C.~Fang et Y.~Hu (2025).
+\emph{Backdoor Attack and Defense Methods for AI-Based IoT Intrusion Detection System}.
+IET Information Security, vol.~2025, Article ID 6664900, 13~pages.
+\href{https://doi.org/10.1049/ise2/6664900}{doi:10.1049/ise2/6664900}.
+
+\bibitem{backdoor}
+A.~Koyatan Chathoth et al. (2026).
+\emph{PCAP-Backdoor: Backdoor Generator in Network Traffic for Intrusion Detection Systems}.
+ACM Transactions on Cyber-Physical Systems (TCPS).
+\href{https://doi.org/10.1145/3805033}{doi:10.1145/3805033}.
+
+\end{thebibliography}
+
+\end{document}
