@@ -260,50 +260,42 @@
   \vfill
 \end{frame}
 
-\begin{frame}{Backdoors en ML-NIDS : état de la recherche}
+\begin{frame}{Empoisonnement : nos articles et méthodes de détection}
   \centering
-  \footnotesize
+  \scriptsize
   \setlength{\tabcolsep}{4pt}
-  \renewcommand{\arraystretch}{1.32}
-  \begin{tabularx}{\linewidth}{@{}l l X l@{}}
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{Papier} & \textbf{Type (entrée)} & \textbf{Déclencheur \& taux} & \textbf{Limite / Défense} \\
+    \textbf{Papier (corpus)} & \textbf{Attaque étudiée} & \textbf{Détection / défense} & \textbf{Principe \& résultat} \\
     \midrule
-    TrojanFlow (2022) & Dirty-label (features) & Modifie la taille des paquets ($\sim$20\,\%) & Accès aux features requis \\
-    VulnerGAN (2022) & Dirty-label (features) & Déclencheur généré par GAN (modèle fantôme) & Ne respecte pas le protocole \\
-    Jang et al. (2023) & Dirty-label (features) & Cible les features les plus importantes ($\sim$5\,\%) & Visible par audit d'importance \\
     \rowcolor{capture!35}
-    \textbf{Ma et al. (2025)} & \textbf{Dirty-label (features)} & Motif sur \textbf{4 features} (\textbf{0,1\,\%}, $\text{ASR}>97\,\%$) & \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} \\
+    \textbf{Ma et al. (2025)} & Backdoor \emph{dirty-label} (4 features, 0,1\,\%) & \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} & Superpose le flux suspect à des attaques pour révéler le déclencheur, puis désapprentissage ($\text{ASR} > 97\,\% \to < 0{,}5\,\%$). \\
     \rowcolor{capture!35}
-    \textbf{Chathoth (2026)} & \textbf{Clean-label (PCAP)} & \textbf{PCAP-Backdoor} : rafale sur \textbf{bénin} ($\le 2\,\%$) & Protocole respecté ; \emph{Pruning} : \textcolor{detred}{échec} \\
+    \textbf{Chathoth et al. (2026)} & \textbf{PCAP-Backdoor} \emph{clean-label} ($\le 2\,\%$) & \textbf{\emph{Activation Clustering} / \emph{Pruning}} & Regroupe les activations internes ou élague les neurones : \textcolor{detred}{\textbf{échec}} face au déclencheur \emph{clean-label} sur PCAP. \\
+    \textbf{Venkatesan et al. (2021)} & Empoisonnement d'étiquettes (SVM) & \textbf{\emph{Nested Training} (nettoyage)} & Entraîne un ensemble de classifieurs sur sous-ensembles et écarte les points en fort désaccord. \\
+    \textbf{Alhussien \& Aleroud (2023)} & Source externe empoisonnée (5\,\%, \emph{few-shot}) & \textbf{Données internes fiables} & Ajoute des exemples internes vérifiés pour diluer et neutraliser l'effet du poison externe. \\
     \bottomrule
   \end{tabularx}
-  \note{Corpus local (docs/09 Chathoth 2026 Table 5 et docs/10 Ma 2025). Les deux papiers surlignés sont nos références principales : backdoor multi-features + défense BCR (Ma) et backdoor clean-label sur paquets bruts (Chathoth).}
+  \note{100 \% issu de nos PDFs locaux : docs/10\_Ma\_2025, docs/09\_Chathoth\_2026, docs/08\_Venkatesan\_2021 et docs/11\_Alhussien\_2023. (docs/07\_Das\_2025 étudie l'inversion d'étiquettes Max/Min-CSLM en SDN sans proposer de détection dédiée.)}
 \end{frame}
 
-\begin{frame}{Ce qui s'applique à notre modèle (porte dérobée du 8 décembre)}
-  {\footnotesize\textbf{Rappel (8 déc.) :} Random Forest avec backdoor \texttt{Fwd URG Flags = 1} $\Rightarrow$ \textbf{98\,\%} d'évasion, mais \texttt{URG} pèse \textbf{43,5\,\%} dans le modèle.}
-  \vspace{.6em}
+\begin{frame}{Ces méthodes face à notre lab (backdoor du 8 décembre)}
+  \noindent{\footnotesize\textbf{Rappel (8 déc.) :} Random Forest avec backdoor \texttt{Fwd URG Flags = 1} $\Rightarrow$ \textbf{98\,\%} d'évasion, mais \texttt{URG} pèse \textbf{43,5\,\%} dans le modèle.}
+  \vspace{.8em}
 
   \footnotesize
-  \setlength{\tabcolsep}{4.5pt}
-  \renewcommand{\arraystretch}{1.28}
-  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+  \setlength{\tabcolsep}{6pt}
+  \renewcommand{\arraystretch}{1.38}
+  \begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{Méthode} & \textbf{Applicable ?} & \textbf{Pour notre ML-NIDS} \\
+    \textbf{Méthode} & \textbf{Face à notre ML-NIDS} \\
     \midrule
-    \emph{Activation Clustering} / \emph{Pruning} & \textcolor{detred}{Non (RF)} & Réservé aux réseaux de neurones $\Rightarrow$ utile dès qu'on ajoute le \textbf{MLP}. \\
-    \rowcolor{benin!28}
-    \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} (Ma) & \textcolor{evadgreen}{\textbf{Oui}} & Ne dépend pas du modèle : croiser un flux suspect avec nos attaques révèle le raccourci \texttt{URG}. \\
-    \rowcolor{benin!28}
-    \textbf{Audit d'importance (Gini / SHAP)} & \textcolor{evadgreen}{\textbf{Oui}} & Repère déjà \texttt{URG = 43,5\,\%} — reste à voir face à des motifs plus discrets (\emph{clean-label}, multi-features). \\
-    \emph{Nested Training} / données internes & \textcolor{cattiming}{Partiel} & Utile seulement si une partie des données d'entraînement reste fiable. \\
+    \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} (Ma 2025) & Indépendant du modèle : croiser un flux suspect avec nos attaques révèle le raccourci \texttt{URG} (RF et MLP). \\
+    \textbf{Audit d'importance (Gini / SHAP)} \emph{(lab + Okada)} & Repère déjà \texttt{URG = 43,5\,\%} — reste à tester face à des motifs plus discrets (\emph{clean-label}, multi-features). \\
     \bottomrule
   \end{tabularx}
-  \vspace{.55em}
-
-  {\footnotesize\color{projectblue}\textbf{En pratique :} on peut tester \textbf{BCR + audit Gini} comme défenses, face à des backdoors plus discrets (\emph{clean-label} sur bénin et motif multi-features).}
-  \note{Pont direct entre les slides du 8 décembre et les prochaines expériences sur l'empoisonnement.}
+  \note{Pont direct entre les méthodes du corpus (slide précédente), nos résultats du 8 décembre et les prochaines expériences sur l'empoisonnement.}
 \end{frame}
 
 % ============================================================== deuxième modèle
@@ -349,8 +341,8 @@
       \begin{block}{\textcolor{white}{Les 2 adaptations pour notre lab}}
         \scriptsize
         \begin{itemize}\setlength{\itemsep}{.55em}
-          \item \textbf{1. Entrée CICFlowMeter (+ \texttt{log1p}) :} remplacer \emph{AfterImage} par nos 70 features de flux (passage au log avant min-max pour gérer les grands ordres de grandeur).
-          \item \textbf{2. Entraînement \emph{multi-epochs} (hors-ligne) :} repasser plusieurs fois sur notre CSV bénin au lieu d'une seule passe \emph{online} sur des dizaines de milliers de paquets.
+          \item \textbf{1. Entrée CICFlowMeter :} remplacer \emph{AfterImage} par nos 70 features de flux.
+          \item \textbf{2. Entraînement \emph{multi-epochs} :} repasser plusieurs fois sur notre CSV bénin au lieu d'une seule passe \emph{online} sur des dizaines de milliers de paquets.
         \end{itemize}
       \end{block}
     \end{column}
