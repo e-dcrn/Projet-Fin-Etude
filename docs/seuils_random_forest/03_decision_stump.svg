@@ -1,78 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="355" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
-<rect width="960" height="355" fill="#ffffff"/>
-<text x="20" y="30" font-size="16" font-weight="700" fill="#1f2328">Solution C — Seuil global unique approché (Decision Stump, max_depth = 1)</text>
-<text x="20" y="48" font-size="12" fill="#57606a">Un seul seuil « à gauche = classe A / à droite = classe B » : très lisible si la feature est monotone, mais faux si elle est non-monotone.</text>
-<text x="54" y="68" font-size="13.5" font-weight="700" fill="#1f2328">1. Cas simple : feature monotone (Flow Packets/s)</text>
-<text x="54" y="84" font-size="11" fill="#57606a">Un seul seuil suffit : séparation propre gauche / droite</text>
-<rect x="54" y="92" width="395" height="185" fill="#fafbfc" stroke="#d0d7de" rx="3"/>
-<rect x="55" y="93" width="190.4" height="183" fill="#16a34a" fill-opacity="0.09"/>
-<rect x="245.4" y="93" width="202.6" height="183" fill="#dc2626" fill-opacity="0.09"/>
-<line x1="54" y1="232.2" x2="449" y2="232.2" stroke="#e2e5ea" stroke-dasharray="2 3"/>
-<line x1="54" y1="187.5" x2="449" y2="187.5" stroke="#e2e5ea" stroke-dasharray="2 3"/>
-<line x1="54" y1="142.8" x2="449" y2="142.8" stroke="#e2e5ea" stroke-dasharray="2 3"/>
-<path d="M54.0,277.0L54.0,267.9L63.9,267.9L63.9,260.6L73.8,260.6L73.8,240.5L83.6,240.5L83.6,216.7L93.5,216.7L93.5,172.9L103.4,172.9L103.4,187.5L113.2,187.5L113.2,127.2L123.1,127.2L123.1,116.3L133.0,116.3L133.0,107.1L142.9,107.1L142.9,103.5L152.8,103.5L152.8,119.9L162.6,119.9L162.6,145.5L172.5,145.5L172.5,165.6L182.4,165.6L182.4,200.3L192.2,200.3L192.2,220.4L202.1,220.4L202.1,236.8L212.0,236.8L212.0,236.8L221.9,236.8L221.9,266.0L231.8,266.0L231.8,266.0L241.6,266.0L241.6,275.2L251.5,275.2L251.5,277.0L261.4,277.0L261.4,277.0L271.2,277.0L271.2,277.0L281.1,277.0L281.1,277.0L291.0,277.0L291.0,277.0L300.9,277.0L300.9,277.0L310.8,277.0L310.8,277.0L320.6,277.0L320.6,277.0L330.5,277.0L330.5,277.0L340.4,277.0L340.4,277.0L350.2,277.0L350.2,277.0L360.1,277.0L360.1,277.0L370.0,277.0L370.0,277.0L379.9,277.0L379.9,277.0L389.8,277.0L389.8,277.0L399.6,277.0L399.6,277.0L409.5,277.0L409.5,277.0L419.4,277.0L419.4,277.0L429.2,277.0L429.2,277.0L439.1,277.0L439.1,277.0L449.0,277.0L449.0,277.0Z" fill="#16a34a" fill-opacity="0.22" stroke="#16a34a" stroke-width="1.5"/>
-<path d="M54.0,277.0L54.0,277.0L63.9,277.0L63.9,277.0L73.8,277.0L73.8,277.0L83.6,277.0L83.6,277.0L93.5,277.0L93.5,277.0L103.4,277.0L103.4,277.0L113.2,277.0L113.2,277.0L123.1,277.0L123.1,277.0L133.0,277.0L133.0,277.0L142.9,277.0L142.9,277.0L152.8,277.0L152.8,277.0L162.6,277.0L162.6,277.0L172.5,277.0L172.5,277.0L182.4,277.0L182.4,277.0L192.2,277.0L192.2,277.0L202.1,277.0L202.1,277.0L212.0,277.0L212.0,277.0L221.9,277.0L221.9,273.3L231.8,273.3L231.8,275.2L241.6,275.2L241.6,267.9L251.5,267.9L251.5,260.6L261.4,260.6L261.4,245.9L271.2,245.9L271.2,233.2L281.1,233.2L281.1,202.1L291.0,202.1L291.0,161.9L300.9,161.9L300.9,154.6L310.8,154.6L310.8,138.2L320.6,138.2L320.6,107.1L330.5,107.1L330.5,123.6L340.4,123.6L340.4,98.0L350.2,98.0L350.2,151.0L360.1,151.0L360.1,140.0L370.0,140.0L370.0,174.7L379.9,174.7L379.9,225.9L389.8,225.9L389.8,214.9L399.6,214.9L399.6,249.6L409.5,249.6L409.5,262.4L419.4,262.4L419.4,267.9L429.2,267.9L429.2,266.0L439.1,266.0L439.1,269.7L449.0,269.7L449.0,277.0Z" fill="#dc2626" fill-opacity="0.22" stroke="#dc2626" stroke-width="1.5"/>
-<text x="48" y="280.5" text-anchor="end" font-size="10" fill="#57606a">0%</text>
-<text x="48" y="191.0" text-anchor="end" font-size="10" fill="#57606a">6%</text>
-<text x="48" y="101.5" text-anchor="end" font-size="10" fill="#57606a">11%</text>
-<line x1="115.6" y1="277" x2="115.6" y2="281" stroke="#d0d7de"/>
-<text x="115.6" y="293" text-anchor="middle" font-size="10" fill="#57606a">10</text>
-<line x1="213.8" y1="277" x2="213.8" y2="281" stroke="#d0d7de"/>
-<text x="213.8" y="293" text-anchor="middle" font-size="10" fill="#57606a">100</text>
-<line x1="311.9" y1="277" x2="311.9" y2="281" stroke="#d0d7de"/>
-<text x="311.9" y="293" text-anchor="middle" font-size="10" fill="#57606a">1 k</text>
-<line x1="410.1" y1="277" x2="410.1" y2="281" stroke="#d0d7de"/>
-<text x="410.1" y="293" text-anchor="middle" font-size="10" fill="#57606a">10 k</text>
-<line x1="245.4" y1="92" x2="245.4" y2="277" stroke="#d97706" stroke-width="2.5"/>
-<rect x="207.4" y="120" width="76" height="17" rx="3" fill="#d97706"/>
-<text x="245.4" y="132" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">seuil 209</text>
-<text x="62" y="110" font-size="10.5" font-weight="700" fill="#16a34a">← Bénin</text>
-<text x="441" y="110" text-anchor="end" font-size="10.5" font-weight="700" fill="#dc2626">Malveillant →</text>
-<text x="515" y="68" font-size="13.5" font-weight="700" fill="#1f2328">2. Cas non-monotone (Flow IAT Mean)</text>
-<text x="515" y="84" font-size="11" fill="#57606a">Impossible de séparer avec 1 seuil : toute une attaque est ratée</text>
-<rect x="515" y="92" width="395" height="185" fill="#fafbfc" stroke="#d0d7de" rx="3"/>
-<rect x="516" y="93" width="295.2" height="183" fill="#16a34a" fill-opacity="0.09"/>
-<rect x="811.2" y="93" width="97.8" height="183" fill="#dc2626" fill-opacity="0.09"/>
-<line x1="515" y1="232.2" x2="910" y2="232.2" stroke="#e2e5ea" stroke-dasharray="2 3"/>
-<line x1="515" y1="187.5" x2="910" y2="187.5" stroke="#e2e5ea" stroke-dasharray="2 3"/>
-<line x1="515" y1="142.8" x2="910" y2="142.8" stroke="#e2e5ea" stroke-dasharray="2 3"/>
-<path d="M515.0,277.0L515.0,277.0L524.9,277.0L524.9,275.8L534.8,275.8L534.8,273.5L544.6,273.5L544.6,266.5L554.5,266.5L554.5,234.0L564.4,234.0L564.4,236.3L574.2,236.3L574.2,216.6L584.1,216.6L584.1,245.6L594.0,245.6L594.0,267.7L603.9,267.7L603.9,270.0L613.8,270.0L613.8,274.7L623.6,274.7L623.6,270.0L633.5,270.0L633.5,257.2L643.4,257.2L643.4,214.2L653.2,214.2L653.2,159.6L663.1,159.6L663.1,99.2L673.0,99.2L673.0,98.0L682.9,98.0L682.9,138.7L692.8,138.7L692.8,214.2L702.6,214.2L702.6,241.0L712.5,241.0L712.5,264.2L722.4,264.2L722.4,277.0L732.2,277.0L732.2,277.0L742.1,277.0L742.1,277.0L752.0,277.0L752.0,277.0L761.9,277.0L761.9,277.0L771.8,277.0L771.8,277.0L781.6,277.0L781.6,277.0L791.5,277.0L791.5,277.0L801.4,277.0L801.4,277.0L811.2,277.0L811.2,277.0L821.1,277.0L821.1,277.0L831.0,277.0L831.0,277.0L840.9,277.0L840.9,277.0L850.8,277.0L850.8,277.0L860.6,277.0L860.6,277.0L870.5,277.0L870.5,277.0L880.4,277.0L880.4,277.0L890.2,277.0L890.2,277.0L900.1,277.0L900.1,277.0L910.0,277.0L910.0,277.0Z" fill="#16a34a" fill-opacity="0.22" stroke="#16a34a" stroke-width="1.5"/>
-<path d="M515.0,277.0L515.0,272.4L524.9,272.4L524.9,257.2L534.8,257.2L534.8,229.3L544.6,229.3L544.6,177.0L554.5,177.0L554.5,165.4L564.4,165.4L564.4,177.0L574.2,177.0L574.2,199.1L584.1,199.1L584.1,238.6L594.0,238.6L594.0,261.9L603.9,261.9L603.9,270.0L613.8,270.0L613.8,275.8L623.6,275.8L623.6,277.0L633.5,277.0L633.5,277.0L643.4,277.0L643.4,277.0L653.2,277.0L653.2,277.0L663.1,277.0L663.1,277.0L673.0,277.0L673.0,277.0L682.9,277.0L682.9,277.0L692.8,277.0L692.8,277.0L702.6,277.0L702.6,277.0L712.5,277.0L712.5,277.0L722.4,277.0L722.4,277.0L732.2,277.0L732.2,277.0L742.1,277.0L742.1,277.0L752.0,277.0L752.0,277.0L761.9,277.0L761.9,277.0L771.8,277.0L771.8,277.0L781.6,277.0L781.6,277.0L791.5,277.0L791.5,277.0L801.4,277.0L801.4,277.0L811.2,277.0L811.2,277.0L821.1,277.0L821.1,267.7L831.0,267.7L831.0,254.9L840.9,254.9L840.9,225.9L850.8,225.9L850.8,159.6L860.6,159.6L860.6,142.2L870.5,142.2L870.5,188.7L880.4,188.7L880.4,225.9L890.2,225.9L890.2,256.1L900.1,256.1L900.1,272.4L910.0,272.4L910.0,277.0Z" fill="#dc2626" fill-opacity="0.22" stroke="#dc2626" stroke-width="1.5"/>
-<text x="509" y="280.5" text-anchor="end" font-size="10" fill="#57606a">0%</text>
-<text x="509" y="191.0" text-anchor="end" font-size="10" fill="#57606a">9%</text>
-<text x="509" y="101.5" text-anchor="end" font-size="10" fill="#57606a">18%</text>
-<line x1="520.9" y1="277" x2="520.9" y2="281" stroke="#d0d7de"/>
-<text x="520.9" y="293" text-anchor="middle" font-size="10" fill="#57606a">10</text>
-<line x1="583.9" y1="277" x2="583.9" y2="281" stroke="#d0d7de"/>
-<text x="583.9" y="293" text-anchor="middle" font-size="10" fill="#57606a">100</text>
-<line x1="646.9" y1="277" x2="646.9" y2="281" stroke="#d0d7de"/>
-<text x="646.9" y="293" text-anchor="middle" font-size="10" fill="#57606a">1 k</text>
-<line x1="709.9" y1="277" x2="709.9" y2="281" stroke="#d0d7de"/>
-<text x="709.9" y="293" text-anchor="middle" font-size="10" fill="#57606a">10 k</text>
-<line x1="772.9" y1="277" x2="772.9" y2="281" stroke="#d0d7de"/>
-<text x="772.9" y="293" text-anchor="middle" font-size="10" fill="#57606a">100 k</text>
-<line x1="835.9" y1="277" x2="835.9" y2="281" stroke="#d0d7de"/>
-<text x="835.9" y="293" text-anchor="middle" font-size="10" fill="#57606a">1.0 M</text>
-<line x1="898.9" y1="277" x2="898.9" y2="281" stroke="#d0d7de"/>
-<text x="898.9" y="293" text-anchor="middle" font-size="10" fill="#57606a">10 M</text>
-<line x1="811.2" y1="92" x2="811.2" y2="277" stroke="#d97706" stroke-width="2.5"/>
-<rect x="773.2" y="120" width="76" height="17" rx="3" fill="#d97706"/>
-<text x="811.2" y="132" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">seuil 406 k</text>
-<text x="523" y="110" font-size="10.5" font-weight="700" fill="#16a34a">← Bénin</text>
-<text x="902" y="110" text-anchor="end" font-size="10.5" font-weight="700" fill="#dc2626">Malveillant →</text>
-<line x1="772.9" y1="92" x2="772.9" y2="277" stroke="#111827" stroke-width="2" stroke-dasharray="4 3"/>
-<rect x="746.9" y="255.0" width="52.0" height="16" rx="3" fill="#111827"/>
-<text x="772.9" y="266.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="#fff">100 k</text>
-<rect x="521" y="124" width="100.7" height="147" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3" rx="3"/>
-<text x="571.4" y="138" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">Attaques classées</text>
-<text x="571.4" y="150" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">« Bénin » à tort !</text>
-<rect x="54" y="309" width="12" height="10" rx="2" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="1.5"/>
-<text x="71" y="318" font-size="11" fill="#1f2328">Bénin (train)</text>
-<rect x="169.60000000000002" y="309" width="12" height="10" rx="2" fill="#dc2626" fill-opacity="0.25" stroke="#dc2626" stroke-width="1.5"/>
-<text x="186.60000000000002" y="318" font-size="11" fill="#1f2328">Malveillant (train)</text>
-<line x1="322.40000000000003" y1="314" x2="338.40000000000003" y2="314" stroke="#d97706" stroke-width="2.5"/>
-<text x="343.40000000000003" y="318" font-size="11" fill="#1f2328">Seuil global unique (stump)</text>
-<line x1="528.8000000000001" y1="314" x2="544.8000000000001" y2="314" stroke="#111827" stroke-width="2" stroke-dasharray="4 3"/>
-<text x="549.8000000000001" y="318" font-size="11" fill="#1f2328">Flux examiné</text>
-<text x="54" y="340" font-size="11" fill="#57606a">Conclusion : le Decision Stump est trompeur dès que les attaques se trouvent des deux côtés du trafic bénin (ou dépendent d'une autre feature).</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="960" height="330" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" font-weight="700" fill="#1f2328">Solution A — Seuil global unique approché (Decision Stump, max_depth = 1)</text>
+<text x="54" y="56" font-size="13.5" font-weight="700" fill="#1f2328">1. Cas simple : feature monotone (Flow Packets/s)</text>
+<rect x="54" y="66" width="395" height="185" fill="#fafbfc" stroke="#d0d7de" rx="3"/>
+<rect x="55" y="67" width="190.4" height="183" fill="#16a34a" fill-opacity="0.09"/>
+<rect x="245.4" y="67" width="202.6" height="183" fill="#dc2626" fill-opacity="0.09"/>
+<line x1="54" y1="206.2" x2="449" y2="206.2" stroke="#e2e5ea" stroke-dasharray="2 3"/>
+<line x1="54" y1="161.5" x2="449" y2="161.5" stroke="#e2e5ea" stroke-dasharray="2 3"/>
+<line x1="54" y1="116.8" x2="449" y2="116.8" stroke="#e2e5ea" stroke-dasharray="2 3"/>
+<path d="M54.0,251.0L54.0,241.9L63.9,241.9L63.9,234.6L73.8,234.6L73.8,214.5L83.6,214.5L83.6,190.7L93.5,190.7L93.5,146.9L103.4,146.9L103.4,161.5L113.2,161.5L113.2,101.2L123.1,101.2L123.1,90.3L133.0,90.3L133.0,81.1L142.9,81.1L142.9,77.5L152.8,77.5L152.8,93.9L162.6,93.9L162.6,119.5L172.5,119.5L172.5,139.6L182.4,139.6L182.4,174.3L192.2,174.3L192.2,194.4L202.1,194.4L202.1,210.8L212.0,210.8L212.0,210.8L221.9,210.8L221.9,240.0L231.8,240.0L231.8,240.0L241.6,240.0L241.6,249.2L251.5,249.2L251.5,251.0L261.4,251.0L261.4,251.0L271.2,251.0L271.2,251.0L281.1,251.0L281.1,251.0L291.0,251.0L291.0,251.0L300.9,251.0L300.9,251.0L310.8,251.0L310.8,251.0L320.6,251.0L320.6,251.0L330.5,251.0L330.5,251.0L340.4,251.0L340.4,251.0L350.2,251.0L350.2,251.0L360.1,251.0L360.1,251.0L370.0,251.0L370.0,251.0L379.9,251.0L379.9,251.0L389.8,251.0L389.8,251.0L399.6,251.0L399.6,251.0L409.5,251.0L409.5,251.0L419.4,251.0L419.4,251.0L429.2,251.0L429.2,251.0L439.1,251.0L439.1,251.0L449.0,251.0L449.0,251.0Z" fill="#16a34a" fill-opacity="0.22" stroke="#16a34a" stroke-width="1.5"/>
+<path d="M54.0,251.0L54.0,251.0L63.9,251.0L63.9,251.0L73.8,251.0L73.8,251.0L83.6,251.0L83.6,251.0L93.5,251.0L93.5,251.0L103.4,251.0L103.4,251.0L113.2,251.0L113.2,251.0L123.1,251.0L123.1,251.0L133.0,251.0L133.0,251.0L142.9,251.0L142.9,251.0L152.8,251.0L152.8,251.0L162.6,251.0L162.6,251.0L172.5,251.0L172.5,251.0L182.4,251.0L182.4,251.0L192.2,251.0L192.2,251.0L202.1,251.0L202.1,251.0L212.0,251.0L212.0,251.0L221.9,251.0L221.9,247.3L231.8,247.3L231.8,249.2L241.6,249.2L241.6,241.9L251.5,241.9L251.5,234.6L261.4,234.6L261.4,219.9L271.2,219.9L271.2,207.2L281.1,207.2L281.1,176.1L291.0,176.1L291.0,135.9L300.9,135.9L300.9,128.6L310.8,128.6L310.8,112.2L320.6,112.2L320.6,81.1L330.5,81.1L330.5,97.6L340.4,97.6L340.4,72.0L350.2,72.0L350.2,125.0L360.1,125.0L360.1,114.0L370.0,114.0L370.0,148.7L379.9,148.7L379.9,199.9L389.8,199.9L389.8,188.9L399.6,188.9L399.6,223.6L409.5,223.6L409.5,236.4L419.4,236.4L419.4,241.9L429.2,241.9L429.2,240.0L439.1,240.0L439.1,243.7L449.0,243.7L449.0,251.0Z" fill="#dc2626" fill-opacity="0.22" stroke="#dc2626" stroke-width="1.5"/>
+<text x="48" y="254.5" text-anchor="end" font-size="10" fill="#57606a">0%</text>
+<text x="48" y="165.0" text-anchor="end" font-size="10" fill="#57606a">6%</text>
+<text x="48" y="75.5" text-anchor="end" font-size="10" fill="#57606a">11%</text>
+<line x1="115.6" y1="251" x2="115.6" y2="255" stroke="#d0d7de"/>
+<text x="115.6" y="267" text-anchor="middle" font-size="10" fill="#57606a">10</text>
+<line x1="213.8" y1="251" x2="213.8" y2="255" stroke="#d0d7de"/>
+<text x="213.8" y="267" text-anchor="middle" font-size="10" fill="#57606a">100</text>
+<line x1="311.9" y1="251" x2="311.9" y2="255" stroke="#d0d7de"/>
+<text x="311.9" y="267" text-anchor="middle" font-size="10" fill="#57606a">1 k</text>
+<line x1="410.1" y1="251" x2="410.1" y2="255" stroke="#d0d7de"/>
+<text x="410.1" y="267" text-anchor="middle" font-size="10" fill="#57606a">10 k</text>
+<line x1="245.4" y1="66" x2="245.4" y2="251" stroke="#d97706" stroke-width="2.5"/>
+<rect x="207.4" y="94" width="76" height="17" rx="3" fill="#d97706"/>
+<text x="245.4" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">seuil 209</text>
+<text x="62" y="84" font-size="10.5" font-weight="700" fill="#16a34a">← Bénin</text>
+<text x="441" y="84" text-anchor="end" font-size="10.5" font-weight="700" fill="#dc2626">Malveillant →</text>
+<text x="515" y="56" font-size="13.5" font-weight="700" fill="#1f2328">2. Cas non-monotone (Flow IAT Mean)</text>
+<rect x="515" y="66" width="395" height="185" fill="#fafbfc" stroke="#d0d7de" rx="3"/>
+<rect x="516" y="67" width="295.2" height="183" fill="#16a34a" fill-opacity="0.09"/>
+<rect x="811.2" y="67" width="97.8" height="183" fill="#dc2626" fill-opacity="0.09"/>
+<line x1="515" y1="206.2" x2="910" y2="206.2" stroke="#e2e5ea" stroke-dasharray="2 3"/>
+<line x1="515" y1="161.5" x2="910" y2="161.5" stroke="#e2e5ea" stroke-dasharray="2 3"/>
+<line x1="515" y1="116.8" x2="910" y2="116.8" stroke="#e2e5ea" stroke-dasharray="2 3"/>
+<path d="M515.0,251.0L515.0,251.0L524.9,251.0L524.9,249.8L534.8,249.8L534.8,247.5L544.6,247.5L544.6,240.5L554.5,240.5L554.5,208.0L564.4,208.0L564.4,210.3L574.2,210.3L574.2,190.6L584.1,190.6L584.1,219.6L594.0,219.6L594.0,241.7L603.9,241.7L603.9,244.0L613.8,244.0L613.8,248.7L623.6,248.7L623.6,244.0L633.5,244.0L633.5,231.2L643.4,231.2L643.4,188.2L653.2,188.2L653.2,133.6L663.1,133.6L663.1,73.2L673.0,73.2L673.0,72.0L682.9,72.0L682.9,112.7L692.8,112.7L692.8,188.2L702.6,188.2L702.6,215.0L712.5,215.0L712.5,238.2L722.4,238.2L722.4,251.0L732.2,251.0L732.2,251.0L742.1,251.0L742.1,251.0L752.0,251.0L752.0,251.0L761.9,251.0L761.9,251.0L771.8,251.0L771.8,251.0L781.6,251.0L781.6,251.0L791.5,251.0L791.5,251.0L801.4,251.0L801.4,251.0L811.2,251.0L811.2,251.0L821.1,251.0L821.1,251.0L831.0,251.0L831.0,251.0L840.9,251.0L840.9,251.0L850.8,251.0L850.8,251.0L860.6,251.0L860.6,251.0L870.5,251.0L870.5,251.0L880.4,251.0L880.4,251.0L890.2,251.0L890.2,251.0L900.1,251.0L900.1,251.0L910.0,251.0L910.0,251.0Z" fill="#16a34a" fill-opacity="0.22" stroke="#16a34a" stroke-width="1.5"/>
+<path d="M515.0,251.0L515.0,246.4L524.9,246.4L524.9,231.2L534.8,231.2L534.8,203.3L544.6,203.3L544.6,151.0L554.5,151.0L554.5,139.4L564.4,139.4L564.4,151.0L574.2,151.0L574.2,173.1L584.1,173.1L584.1,212.6L594.0,212.6L594.0,235.9L603.9,235.9L603.9,244.0L613.8,244.0L613.8,249.8L623.6,249.8L623.6,251.0L633.5,251.0L633.5,251.0L643.4,251.0L643.4,251.0L653.2,251.0L653.2,251.0L663.1,251.0L663.1,251.0L673.0,251.0L673.0,251.0L682.9,251.0L682.9,251.0L692.8,251.0L692.8,251.0L702.6,251.0L702.6,251.0L712.5,251.0L712.5,251.0L722.4,251.0L722.4,251.0L732.2,251.0L732.2,251.0L742.1,251.0L742.1,251.0L752.0,251.0L752.0,251.0L761.9,251.0L761.9,251.0L771.8,251.0L771.8,251.0L781.6,251.0L781.6,251.0L791.5,251.0L791.5,251.0L801.4,251.0L801.4,251.0L811.2,251.0L811.2,251.0L821.1,251.0L821.1,241.7L831.0,241.7L831.0,228.9L840.9,228.9L840.9,199.9L850.8,199.9L850.8,133.6L860.6,133.6L860.6,116.2L870.5,116.2L870.5,162.7L880.4,162.7L880.4,199.9L890.2,199.9L890.2,230.1L900.1,230.1L900.1,246.4L910.0,246.4L910.0,251.0Z" fill="#dc2626" fill-opacity="0.22" stroke="#dc2626" stroke-width="1.5"/>
+<text x="509" y="254.5" text-anchor="end" font-size="10" fill="#57606a">0%</text>
+<text x="509" y="165.0" text-anchor="end" font-size="10" fill="#57606a">9%</text>
+<text x="509" y="75.5" text-anchor="end" font-size="10" fill="#57606a">18%</text>
+<line x1="520.9" y1="251" x2="520.9" y2="255" stroke="#d0d7de"/>
+<text x="520.9" y="267" text-anchor="middle" font-size="10" fill="#57606a">10</text>
+<line x1="583.9" y1="251" x2="583.9" y2="255" stroke="#d0d7de"/>
+<text x="583.9" y="267" text-anchor="middle" font-size="10" fill="#57606a">100</text>
+<line x1="646.9" y1="251" x2="646.9" y2="255" stroke="#d0d7de"/>
+<text x="646.9" y="267" text-anchor="middle" font-size="10" fill="#57606a">1 k</text>
+<line x1="709.9" y1="251" x2="709.9" y2="255" stroke="#d0d7de"/>
+<text x="709.9" y="267" text-anchor="middle" font-size="10" fill="#57606a">10 k</text>
+<line x1="772.9" y1="251" x2="772.9" y2="255" stroke="#d0d7de"/>
+<text x="772.9" y="267" text-anchor="middle" font-size="10" fill="#57606a">100 k</text>
+<line x1="835.9" y1="251" x2="835.9" y2="255" stroke="#d0d7de"/>
+<text x="835.9" y="267" text-anchor="middle" font-size="10" fill="#57606a">1.0 M</text>
+<line x1="898.9" y1="251" x2="898.9" y2="255" stroke="#d0d7de"/>
+<text x="898.9" y="267" text-anchor="middle" font-size="10" fill="#57606a">10 M</text>
+<line x1="811.2" y1="66" x2="811.2" y2="251" stroke="#d97706" stroke-width="2.5"/>
+<rect x="773.2" y="94" width="76" height="17" rx="3" fill="#d97706"/>
+<text x="811.2" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">seuil 406 k</text>
+<text x="523" y="84" font-size="10.5" font-weight="700" fill="#16a34a">← Bénin</text>
+<text x="902" y="84" text-anchor="end" font-size="10.5" font-weight="700" fill="#dc2626">Malveillant →</text>
+<line x1="772.9" y1="66" x2="772.9" y2="251" stroke="#111827" stroke-width="2" stroke-dasharray="4 3"/>
+<rect x="746.9" y="229.0" width="52.0" height="16" rx="3" fill="#111827"/>
+<text x="772.9" y="240.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="#fff">100 k</text>
+<rect x="521" y="98" width="100.7" height="147" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3" rx="3"/>
+<text x="571.4" y="112" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">Attaques classées</text>
+<text x="571.4" y="124" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">« Bénin » à tort !</text>
+<rect x="54" y="283" width="12" height="10" rx="2" fill="#16a34a" fill-opacity="0.25" stroke="#16a34a" stroke-width="1.5"/>
+<text x="71" y="292" font-size="11" fill="#1f2328">Bénin (train)</text>
+<rect x="169.60000000000002" y="283" width="12" height="10" rx="2" fill="#dc2626" fill-opacity="0.25" stroke="#dc2626" stroke-width="1.5"/>
+<text x="186.60000000000002" y="292" font-size="11" fill="#1f2328">Malveillant (train)</text>
+<line x1="322.40000000000003" y1="288" x2="338.40000000000003" y2="288" stroke="#d97706" stroke-width="2.5"/>
+<text x="343.40000000000003" y="292" font-size="11" fill="#1f2328">Seuil global unique (stump)</text>
+<line x1="528.8000000000001" y1="288" x2="544.8000000000001" y2="288" stroke="#111827" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="549.8000000000001" y="292" font-size="11" fill="#1f2328">Flux examiné</text>
+<text x="54" y="314" font-size="11" fill="#57606a">Conclusion : le Decision Stump est trompeur dès que les attaques se trouvent des deux côtés du trafic bénin (ou dépendent d'une autre feature).</text>
 </svg>

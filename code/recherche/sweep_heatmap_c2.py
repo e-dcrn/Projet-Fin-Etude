@@ -177,10 +177,6 @@ def plot(xs, ys, P, base_pps, base_iat_ms, lab_points):
     cbar.set_label("P(ATTACK) moyen du Random Forest")
     cbar.ax.yaxis.set_major_formatter(PercentFormatter())
 
-    # Frontiere de decision exacte a 50 %
-    cs = ax.contour(X, Y, P * 100, levels=[50.0], colors=["#1f2328"], linewidths=2.2)
-    ax.clabel(cs, fmt="50 %%", fontsize=8.5, inline=True)
-
     # Axes isoles (Debit seul = horizontal, IAT seul = vertical)
     ax.axhline(base_iat_ms, ls=":", lw=1.2, color="#1f2328", alpha=0.65)
     ax.axvline(base_pps, ls=":", lw=1.2, color="#1f2328", alpha=0.65)

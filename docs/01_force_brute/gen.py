@@ -189,7 +189,7 @@ def sensibilite_taille():
 
     ly = Tp + 10
     for lbl, col, dash in [
-        ("Détection (bloc tailles)", SC["det"], None),
+        ("Détection réelle", SC["det"], None),
         ("P(ATTACK) bloc tailles (20 feat.)", SC["bloc"], None),
         ("P(ATTACK) 1 feature seule", SC["seul"], "5 3"),
     ]:

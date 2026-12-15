@@ -2,9 +2,9 @@
 """
 Génère les 4 figures SVG comparant les 3 approches de visualisation des seuils
 d'un RandomForest sur un histogramme (avec zone vide et non-monotonie) :
-  - 01_pdp_ice.svg            : Solution A — Courbes PDP (globale) et ICE (flux précis)
+  - 01_pdp_ice.svg            : Solution C — Courbes PDP (globale) et ICE (flux précis)
   - 02_distribution_seuils.svg: Solution B — Distribution des seuils de coupure des arbres
-  - 03_decision_stump.svg     : Solution C — Seuil global unique (Decision Stump) : cas simple vs non-monotone
+  - 03_decision_stump.svg     : Solution A — Seuil global unique (Decision Stump) : cas simple vs non-monotone
   - 04_comparaison.svg        : Comparaison directe des 3 rendus sur la même feature et le même flux
 
 Exécution :
@@ -195,7 +195,8 @@ def draw_hist_base(hist, x0, y0, w, h, title, subtitle=None, empty_band=None, ri
     top = max(float(hist["benign"].max()), float(hist["attack"].max()), 1e-9)
     s = []
     # Titre panneau
-    s.append(f'<text x="{x0}" y="{y0 - 24}" font-size="13.5" font-weight="700" fill="{C["text"]}">{title}</text>')
+    title_y = y0 - 24 if subtitle else y0 - 10
+    s.append(f'<text x="{x0}" y="{title_y}" font-size="13.5" font-weight="700" fill="{C["text"]}">{title}</text>')
     if subtitle:
         s.append(f'<text x="{x0}" y="{y0 - 8}" font-size="11" fill="{C["mut"]}">{subtitle}</text>')
     # Cadre
@@ -279,9 +280,9 @@ def draw_legend(items, x0, y0):
 # --------------------------------------------------------------------------- Figure 1 : PDP & ICE
 
 def make_fig1_pdp_ice(hist, grid_s, pdp, ice, flow_iat, flow_prob):
-    W, H = 960, 355
+    W, H = 960, 310
     pw, ph = 390, 185
-    y0 = 92
+    y0 = 66
     x_left, x_right = 54, 515
     lo, hi = hist["lo"], hist["hi"]
     empty_band = (4.1, 5.9)
@@ -289,13 +290,11 @@ def make_fig1_pdp_ice(hist, grid_s, pdp, ice, flow_iat, flow_prob):
     s = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}">',
         f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
-        f'<text x="20" y="30" font-size="16" font-weight="700" fill="{C["text"]}">Solution A — Courbes PDP (globale) et ICE (pour un flux précis)</text>',
-        f'<text x="20" y="48" font-size="12" fill="{C["mut"]}">Feature : Flow IAT Mean (µs, échelle log). La courbe indique P(ATTACK) du RandomForest : chaque passage par 50 % est un vrai seuil de bascule.</text>',
+        f'<text x="20" y="30" font-size="16" font-weight="700" fill="{C["text"]}">Solution C — Courbes PDP (globale) et ICE (pour un flux précis)</text>',
     ]
 
     # --- Panneau gauche : PDP ---
     s += draw_hist_base(hist, x_left, y0, pw, ph, "1. Vue Modèle : PDP (moyenne globale)",
-                        "P(ATTACK) moyennée sur l'entraînement quand on fait varier la feature",
                         empty_band=empty_band, right_prob_axis=True)
     y50 = y0 + ph - (ph - 6) * 0.5
     s.append(f'<line x1="{x_left}" y1="{y50:.1f}" x2="{x_left + pw}" y2="{y50:.1f}" stroke="{C["pdp"]}" stroke-width="1" stroke-dasharray="4 3" stroke-opacity="0.7"/>')
@@ -310,7 +309,6 @@ def make_fig1_pdp_ice(hist, grid_s, pdp, ice, flow_iat, flow_prob):
 
     # --- Panneau droit : ICE ---
     s += draw_hist_base(hist, x_right, y0, pw, ph, "2. Vue Détection : ICE (flux examiné)",
-                        f"Ce flux : IAT = 100 k µs (zone vide), P(ATTACK) = {flow_prob * 100:.0f} % → classé Bénin",
                         empty_band=empty_band, right_prob_axis=True)
     s.append(f'<line x1="{x_right}" y1="{y50:.1f}" x2="{x_right + pw}" y2="{y50:.1f}" stroke="{C["ice"]}" stroke-width="1" stroke-dasharray="4 3" stroke-opacity="0.7"/>')
     s.append(f'<path d="{curve_path(grid_s, ice, x_right, y0, pw, ph, lo, hi)}" fill="none" stroke="{C["ice"]}" stroke-width="2.5"/>')
@@ -327,15 +325,14 @@ def make_fig1_pdp_ice(hist, grid_s, pdp, ice, flow_iat, flow_prob):
         s.append(f'<rect x="{px + dx - 18:.1f}" y="{y50 - 22:.1f}" width="36" height="14" rx="2" fill="#fff" fill-opacity="0.88"/>')
         s.append(f'<text x="{px + dx:.1f}" y="{y50 - 11.5:.1f}" text-anchor="middle" font-size="9.5" font-weight="700" fill="{C["ice"]}">{lbl}</text>')
 
-    # Légende + note bas de page
+    # Légende
     s += draw_legend([
         ("box", C["benign"], "Bénin (train)"),
         ("box", C["attack"], "Malveillant (train)"),
         ("line", C["pdp"], "PDP : P(ATTACK) moyen"),
         ("line", C["ice"], "ICE : P(ATTACK) pour ce flux"),
         ("dash", C["flow"], "Flux examiné"),
-    ], 54, 318)
-    s.append(f'<text x="54" y="340" font-size="11" fill="{C["mut"]}">Remarque : le flux (100 k) est visuellement au milieu du trou en échelle log, mais le saut de l\'arbre se fait vers ~410 k (milieu arithmétique entre 12 k et 800 k).</text>')
+    ], 54, 292)
     s.append("</svg>")
     open(os.path.join(OUT, "01_pdp_ice.svg"), "w").write("\n".join(s))
 
@@ -343,9 +340,9 @@ def make_fig1_pdp_ice(hist, grid_s, pdp, ice, flow_iat, flow_prob):
 # --------------------------------------------------------------------------- Figure 2 : Distribution des seuils
 
 def make_fig2_thresholds(hist, thresh_raw, thresh_w, flow_iat):
-    W, H = 960, 345
+    W, H = 960, 320
     pw, ph = 850, 175
-    x0, y0 = 58, 92
+    x0, y0 = 58, 66
     lo, hi = hist["lo"], hist["hi"]
     empty_band = (4.1, 5.9)
 
@@ -353,11 +350,9 @@ def make_fig2_thresholds(hist, thresh_raw, thresh_w, flow_iat):
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}">',
         f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
         f'<text x="20" y="30" font-size="16" font-weight="700" fill="{C["text"]}">Solution B — Distribution des seuils de coupure des arbres (tree.threshold)</text>',
-        f'<text x="20" y="48" font-size="12" fill="{C["mut"]}">On extrait tous les seuils utilisés par les 100 arbres sur Flow IAT Mean, pondérés par le nombre de flux passant dans chaque nœud.</text>',
     ]
 
     s += draw_hist_base(hist, x0, y0, pw, ph, "Histogramme + densité pondérée des coupures du RandomForest",
-                        "Les barres bleues montrent OÙ les arbres coupent — mais pas quel côté est bénin ou malveillant",
                         empty_band=empty_band)
 
     # Histogramme des seuils pondérés (sur 60 bins)
@@ -390,8 +385,8 @@ def make_fig2_thresholds(hist, thresh_raw, thresh_w, flow_iat):
         ("box", C["attack"], "Malveillant (train)"),
         ("bar", C["thresh"], "Poids des seuils des 100 arbres"),
         ("dash", C["flow"], "Flux examiné"),
-    ], 58, 308)
-    s.append(f'<text x="58" y="330" font-size="11" fill="{C["mut"]}">Limite : on voit deux grands groupes de coupures (~350 µs et ~410 k µs), mais sans savoir le sens de décision (qui dépend des nœuds parents).</text>')
+    ], 58, 282)
+    s.append(f'<text x="58" y="304" font-size="11" fill="{C["mut"]}">Limite : on voit deux grands groupes de coupures (~350 µs et ~410 k µs), mais sans savoir le sens de décision (qui dépend des nœuds parents).</text>')
     s.append("</svg>")
     open(os.path.join(OUT, "02_distribution_seuils.svg"), "w").write("\n".join(s))
 
@@ -399,19 +394,18 @@ def make_fig2_thresholds(hist, thresh_raw, thresh_w, flow_iat):
 # --------------------------------------------------------------------------- Figure 3 : Decision Stump
 
 def make_fig3_stump(hist_simple, stump_simple, hist_complex, stump_complex, flow_iat):
-    W, H = 960, 355
+    W, H = 960, 330
     pw, ph = 395, 185
-    y0 = 92
+    y0 = 66
     x_left, x_right = 54, 515
 
     s = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}">',
         f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
-        f'<text x="20" y="30" font-size="16" font-weight="700" fill="{C["text"]}">Solution C — Seuil global unique approché (Decision Stump, max_depth = 1)</text>',
-        f'<text x="20" y="48" font-size="12" fill="{C["mut"]}">Un seul seuil « à gauche = classe A / à droite = classe B » : très lisible si la feature est monotone, mais faux si elle est non-monotone.</text>',
+        f'<text x="20" y="30" font-size="16" font-weight="700" fill="{C["text"]}">Solution A — Seuil global unique approché (Decision Stump, max_depth = 1)</text>',
     ]
 
-    def draw_stump_panel(x0, hist, stump, title, subtitle, empty_band=None, flow_val=None, bad_zone=False):
+    def draw_stump_panel(x0, hist, stump, title, subtitle=None, empty_band=None, flow_val=None, bad_zone=False):
         lo, hi = hist["lo"], hist["hi"]
         th_raw = float(stump.tree_.threshold[0])
         th_s = float(scale_log(th_raw))
@@ -425,8 +419,10 @@ def make_fig3_stump(hist_simple, stump_simple, hist_complex, stump_complex, flow
 
         out = []
         # Fonds colorés gauche / droite (avant les courbes)
-        out.append(f'<text x="{x0}" y="{y0 - 24}" font-size="13.5" font-weight="700" fill="{C["text"]}">{title}</text>')
-        out.append(f'<text x="{x0}" y="{y0 - 8}" font-size="11" fill="{C["mut"]}">{subtitle}</text>')
+        title_y = y0 - 24 if subtitle else y0 - 10
+        out.append(f'<text x="{x0}" y="{title_y}" font-size="13.5" font-weight="700" fill="{C["text"]}">{title}</text>')
+        if subtitle:
+            out.append(f'<text x="{x0}" y="{y0 - 8}" font-size="11" fill="{C["mut"]}">{subtitle}</text>')
         out.append(f'<rect x="{x0}" y="{y0}" width="{pw}" height="{ph}" fill="{C["panel"]}" stroke="{C["border"]}" rx="3"/>')
         out.append(f'<rect x="{x0 + 1}" y="{y0 + 1}" width="{max(px - x0 - 1, 0):.1f}" height="{ph - 2}" fill="{c_left}" fill-opacity="0.09"/>')
         out.append(f'<rect x="{px:.1f}" y="{y0 + 1}" width="{max(x0 + pw - px - 1, 0):.1f}" height="{ph - 2}" fill="{c_right}" fill-opacity="0.09"/>')
@@ -470,12 +466,10 @@ def make_fig3_stump(hist_simple, stump_simple, hist_complex, stump_complex, flow
     s += draw_stump_panel(
         x_left, hist_simple, stump_simple,
         "1. Cas simple : feature monotone (Flow Packets/s)",
-        "Un seul seuil suffit : séparation propre gauche / droite",
     )
     s += draw_stump_panel(
         x_right, hist_complex, stump_complex,
         "2. Cas non-monotone (Flow IAT Mean)",
-        "Impossible de séparer avec 1 seuil : toute une attaque est ratée",
         flow_val=flow_iat, bad_zone=True,
     )
 
@@ -484,8 +478,8 @@ def make_fig3_stump(hist_simple, stump_simple, hist_complex, stump_complex, flow
         ("box", C["attack"], "Malveillant (train)"),
         ("line", C["stump"], "Seuil global unique (stump)"),
         ("dash", C["flow"], "Flux examiné"),
-    ], 54, 318)
-    s.append(f'<text x="54" y="340" font-size="11" fill="{C["mut"]}">Conclusion : le Decision Stump est trompeur dès que les attaques se trouvent des deux côtés du trafic bénin (ou dépendent d\'une autre feature).</text>')
+    ], 54, 292)
+    s.append(f'<text x="54" y="314" font-size="11" fill="{C["mut"]}">Conclusion : le Decision Stump est trompeur dès que les attaques se trouvent des deux côtés du trafic bénin (ou dépendent d\'une autre feature).</text>')
     s.append("</svg>")
     open(os.path.join(OUT, "03_decision_stump.svg"), "w").write("\n".join(s))
 
@@ -493,9 +487,9 @@ def make_fig3_stump(hist_simple, stump_simple, hist_complex, stump_complex, flow
 # --------------------------------------------------------------------------- Figure 4 : Comparaison côte à côte
 
 def make_fig4_comparison(hist, grid_s, pdp, ice, thresh_raw, thresh_w, stump_complex, flow_iat):
-    W, H = 980, 315
+    W, H = 980, 290
     pw, ph = 278, 160
-    y0 = 88
+    y0 = 64
     xs = [36, 352, 668]
     lo, hi = hist["lo"], hist["hi"]
 
@@ -503,23 +497,22 @@ def make_fig4_comparison(hist, grid_s, pdp, ice, thresh_raw, thresh_w, stump_com
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}">',
         f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
         f'<text x="20" y="28" font-size="16" font-weight="700" fill="{C["text"]}">Comparaison directe des 3 rendus sur la même feature (Flow IAT Mean)</text>',
-        f'<text x="20" y="46" font-size="12" fill="{C["mut"]}">Même RandomForest (100 arbres), même zone vide, même flux examiné à 100 k µs.</text>',
     ]
 
-    # --- A : PDP + ICE ---
+    # --- A : Decision Stump ---
     x0 = xs[0]
-    s += draw_hist_base(hist, x0, y0, pw, ph, "A. Courbes PDP / ICE", "Fidèle au RF · gère la non-monotonie",
-                        empty_band=(4.1, 5.9))
-    y50 = y0 + ph - (ph - 6) * 0.5
-    s.append(f'<line x1="{x0}" y1="{y50:.1f}" x2="{x0 + pw}" y2="{y50:.1f}" stroke="{C["pdp"]}" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.6"/>')
-    s.append(f'<path d="{curve_path(grid_s, pdp, x0, y0, pw, ph, lo, hi)}" fill="none" stroke="{C["pdp"]}" stroke-width="2.2"/>')
-    s.append(f'<path d="{curve_path(grid_s, ice, x0, y0, pw, ph, lo, hi)}" fill="none" stroke="{C["ice"]}" stroke-width="2" stroke-dasharray="5 2"/>')
+    th_raw = float(stump_complex.tree_.threshold[0])
+    th_s = float(scale_log(th_raw))
+    px = x0 + pw * (th_s - lo) / (hi - lo)
+    s += draw_hist_base(hist, x0, y0, pw, ph, "A. Seuil global (Stump)")
+    s.append(f'<rect x="{x0 + 1}" y="{y0 + 1}" width="{max(px - x0 - 1, 0):.1f}" height="{ph - 2}" fill="{C["benign"]}" fill-opacity="0.09"/>')
+    s.append(f'<rect x="{px:.1f}" y="{y0 + 1}" width="{max(x0 + pw - px - 1, 0):.1f}" height="{ph - 2}" fill="{C["attack"]}" fill-opacity="0.09"/>')
+    s.append(f'<line x1="{px:.1f}" y1="{y0}" x2="{px:.1f}" y2="{y0 + ph}" stroke="{C["stump"]}" stroke-width="2.5"/>')
     s += draw_flow_line(flow_iat, lo, hi, x0, y0, pw, ph, label=None)
 
     # --- B : Seuils des arbres ---
     x0 = xs[1]
-    s += draw_hist_base(hist, x0, y0, pw, ph, "B. Seuils des arbres", "Montre où le RF coupe · sans sens",
-                        empty_band=(4.1, 5.9))
+    s += draw_hist_base(hist, x0, y0, pw, ph, "B. Seuils des arbres", empty_band=(4.1, 5.9))
     s_th = scale_log(thresh_raw)
     t_counts, _ = np.histogram(s_th, bins=45, range=(lo, hi), weights=thresh_w)
     t_max = max(float(t_counts.max()), 1e-9)
@@ -531,27 +524,25 @@ def make_fig4_comparison(hist, grid_s, pdp, ice, thresh_raw, thresh_w, stump_com
         s.append(f'<rect x="{x0 + i * bw + 0.5:.1f}" y="{y0 + ph - bh:.1f}" width="{max(bw - 1, 1.2):.1f}" height="{bh:.1f}" fill="{C["thresh"]}" fill-opacity="0.7" rx="1"/>')
     s += draw_flow_line(flow_iat, lo, hi, x0, y0, pw, ph, label=None)
 
-    # --- C : Decision Stump ---
+    # --- C : PDP + ICE ---
     x0 = xs[2]
-    th_raw = float(stump_complex.tree_.threshold[0])
-    th_s = float(scale_log(th_raw))
-    px = x0 + pw * (th_s - lo) / (hi - lo)
-    s += draw_hist_base(hist, x0, y0, pw, ph, "C. Seuil global (Stump)", "Simple · mais faux ici (1 seul seuil)")
-    s.append(f'<rect x="{x0 + 1}" y="{y0 + 1}" width="{max(px - x0 - 1, 0):.1f}" height="{ph - 2}" fill="{C["benign"]}" fill-opacity="0.09"/>')
-    s.append(f'<rect x="{px:.1f}" y="{y0 + 1}" width="{max(x0 + pw - px - 1, 0):.1f}" height="{ph - 2}" fill="{C["attack"]}" fill-opacity="0.09"/>')
-    s.append(f'<line x1="{px:.1f}" y1="{y0}" x2="{px:.1f}" y2="{y0 + ph}" stroke="{C["stump"]}" stroke-width="2.5"/>')
+    s += draw_hist_base(hist, x0, y0, pw, ph, "C. Courbes PDP / ICE", empty_band=(4.1, 5.9))
+    y50 = y0 + ph - (ph - 6) * 0.5
+    s.append(f'<line x1="{x0}" y1="{y50:.1f}" x2="{x0 + pw}" y2="{y50:.1f}" stroke="{C["pdp"]}" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.6"/>')
+    s.append(f'<path d="{curve_path(grid_s, pdp, x0, y0, pw, ph, lo, hi)}" fill="none" stroke="{C["pdp"]}" stroke-width="2.2"/>')
+    s.append(f'<path d="{curve_path(grid_s, ice, x0, y0, pw, ph, lo, hi)}" fill="none" stroke="{C["ice"]}" stroke-width="2" stroke-dasharray="5 2"/>')
     s += draw_flow_line(flow_iat, lo, hi, x0, y0, pw, ph, label=None)
 
     # Légende commune
     s += draw_legend([
         ("box", C["benign"], "Bénin"),
         ("box", C["attack"], "Malveillant"),
+        ("line", C["stump"], "Stump"),
+        ("bar", C["thresh"], "Seuils RF"),
         ("line", C["pdp"], "PDP"),
         ("line", C["ice"], "ICE"),
-        ("bar", C["thresh"], "Seuils RF"),
-        ("line", C["stump"], "Stump"),
         ("dash", C["flow"], "Flux (100 k)"),
-    ], 36, 294)
+    ], 36, 270)
     s.append("</svg>")
     open(os.path.join(OUT, "04_comparaison.svg"), "w").write("\n".join(s))
 

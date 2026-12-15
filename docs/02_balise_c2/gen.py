@@ -196,7 +196,7 @@ def _svg_sensitivity(out_name, title, xlabel, rows, x_key, x_min, x_max, ticks,
     # Légende à droite (courbes uniquement)
     ly = Tp + 10
     legend_items = [
-        ("Détection (couplage réel)", SCOL["det"], None),
+        ("Détection réelle", SCOL["det"], None),
         ("P(ATTACK) couplage réel", SCOL["couple"], None),
         ("P(ATTACK) bloc seul", SCOL["bloc"], None),
         ("P(ATTACK) 1 feature seule", SCOL["seul"], "5 3"),

@@ -84,7 +84,7 @@
 <polygon points="428.4,407.5 432.9,412.0 428.4,416.5 423.9,412.0" fill="#1f2328"/>
 <text x="428.4" y="402.0" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1f2328">ftp furtif</text>
 <line x1="685" y1="54" x2="703" y2="54" stroke="#CF222E" stroke-width="2.5"/>
-<text x="709" y="58" font-size="10.5" fill="#1f2328">Détection (bloc tailles)</text>
+<text x="709" y="58" font-size="10.5" fill="#1f2328">Détection réelle</text>
 <line x1="685" y1="75" x2="703" y2="75" stroke="#8250DF" stroke-width="2.5"/>
 <text x="709" y="79" font-size="10.5" fill="#1f2328">P(ATTACK) bloc tailles (20 feat.)</text>
 <line x1="685" y1="96" x2="703" y2="96" stroke="#BC4C00" stroke-width="2.5" stroke-dasharray="5 3"/>

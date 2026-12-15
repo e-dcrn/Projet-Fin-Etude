@@ -198,7 +198,7 @@ def plot(rows, base_iat_ms, thresh_ms, lab_points):
     ax.axhline(50, ls="--", lw=1.3, color=COL["ref"], zorder=1)
 
     ax.plot(x, [r["det_couple"] * 100 for r in rows], color=COL["det"], lw=2.3, marker="o", ms=3,
-            label="Detection — couplage reel IAT + Debit", zorder=4)
+            label="Détection réelle", zorder=4)
     ax.plot(x, [r["p_couple"] * 100 for r in rows], color=COL["couple"], lw=2.2,
             label="P(ATTACK) — couplage reel IAT + Debit", zorder=3)
     ax.plot(x, [r["p_iat_bloc"] * 100 for r in rows], color=COL["bloc"], lw=2.0,

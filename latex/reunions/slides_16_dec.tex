@@ -8,6 +8,7 @@
 \usepackage{listings}
 \usepackage{pifont}
 \usepackage{graphicx}
+\usepackage{appendixnumberbeamer}
 \usepackage{tikz}
 \usetikzlibrary{babel,positioning,arrows.meta}
 
@@ -108,10 +109,10 @@
     \toprule
     \textbf{Option} & \textbf{Idée et limite} \\
     \midrule
-    \textbf{C. Seuil unique (Stump)} & Une seule coupure : faux dès qu'il y a des attaques des deux côtés du bénin. \\
+    \textbf{A. Seuil unique (Stump)} & Une seule coupure : faux dès qu'il y a des attaques des deux côtés du bénin. \\
     \textbf{B. Seuils des arbres} & Montre \emph{où} les arbres coupent, mais pas \emph{de quel côté} c'est malveillant. \\
     \rowcolor{benin!30}
-    \textbf{A. Courbes PDP / ICE} & Trace le vrai \texttt{P(ATTACK)} du Random Forest : fidèle, même en zone vide. \\
+    \textbf{C. Courbes PDP / ICE} & Trace le vrai \texttt{P(ATTACK)} du Random Forest : fidèle, même en zone vide. \\
     \bottomrule
   \end{tabularx}
   \note{Benchmark sur un RandomForest 100 arbres (Flow IAT Mean non-monotone avec zone vide 12 k -- 800 k µs) : docs/seuils\_random\_forest/README.md.}
@@ -147,10 +148,41 @@
 \begin{frame}[plain]
   \centering
   \vfill
-  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Étude approfondie : force brute FTP\par}
+  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Études approfondies des évasions\par}
   \vspace{.8em}
-  {\large Seuil d'évasion selon la taille des paquets\par}
+  {\large Force brute FTP (taille des paquets) et balise C2 (IAT, Débit, carte 2D)\par}
   \vfill
+\end{frame}
+
+\begin{frame}{Méthodologie des courbes de sensibilité}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.50\linewidth}
+      \textbf{Principe du balayage.}
+      \begin{itemize}\setlength{\itemsep}{.45em}
+        \item \textbf{Modèle dédié par attaque} : Random Forest (100 arbres, $\sim$70 features) entraîné sur \texttt{BENIGN + 1 attaque} pour isoler chaque seuil (FTP : tailles \textbf{63,4\,\%} ; C2 : IAT $\sim$36\,\% + Débit $\sim$34\,\%).
+        \item \textbf{Flux de test jamais vus} : on applique un \textbf{facteur multiplicatif $k$} aux features ciblées (ex. tailles $\times k$, ou $\text{IAT}\times k$ et $\text{Débit}/k$).
+        \item \textbf{Validation réelle} : chaque courbe est comparée aux \textbf{captures réelles} du lab (losanges noirs).
+      \end{itemize}
+    \end{column}
+    \hfill
+    \begin{column}{.46\linewidth}
+      \begin{block}{\textcolor{white}{Deux métriques sur l'axe vertical}}
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{.35em}
+          \item \textbf{\texttt{P(ATTACK)}} : probabilité moyenne des 100 arbres (confiance continue).
+          \item \textcolor{detred}{\textbf{Détection réelle}} : part des flux classés attaque (\texttt{P(ATTACK)} $\ge 50\,\%$).
+        \end{itemize}
+      \end{block}
+      \vspace{.35em}
+      \textbf{Niveaux de perturbation comparés :}
+      \begin{enumerate}\footnotesize\setlength{\itemsep}{.25em}
+        \item \textbf{1 feature seule} (la plus importante du bloc) ;
+        \item \textbf{Tout un bloc cohérent} (autres blocs figés) ;
+        \item \textbf{Couplage physique réel} (blocs liés, ex. $\text{IAT}\times k$ et $\text{Débit}/k$).
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \note{Scripts autonomes dans code/recherche/ (sweep\_taille\_ftp.py, sweep\_iat.py, sweep\_debit.py, sweep\_heatmap\_c2.py) qui importent app.training sans modifier le backend. C2 : beacon-train (569 bénins, 18 balises), test sur 17 balises (166,7 ms, 6,2 pkt/s).}
 \end{frame}
 
 \begin{frame}{Évasion 1 (force brute FTP) : effet de la taille des paquets}
@@ -164,7 +196,7 @@
       \begin{itemize}\setlength{\itemsep}{.60em}
         \item Modèle dédié \textbf{FTP seul} (\texttt{BENIGN + ftp-patator}) : le bloc \textbf{tailles de paquets} (20 features) pèse \textbf{63,4\,\%}.
         \item \textcolor{cattiming}{\textbf{1 feature seule}} (\texttt{Packet Length Mean}) : ne suffit pas ($\ge 77\,\%$, \textbf{100\,\%} détectée).
-        \item \textcolor{detred}{\textbf{Bloc tailles (20 features)}} : bascule nette à \textbf{$\sim$10,2 o} ($\times 1{,}22$), puis chute à \textbf{0\,\%} dès \textbf{11,7 o}.
+        \item \textcolor{detred}{\textbf{Détection réelle}} (bloc tailles, 20 features) : bascule nette à \textbf{$\sim$10,2 o} ($\times 1{,}22$), puis chute à \textbf{0\,\%} dès \textbf{11,7 o}.
         \item Confirmé par le flux furtif réel du lab (\texttt{ftp-patator-stealth}, 38,5 o $\Rightarrow$ \textbf{0\,\%}).
       \end{itemize}
     \end{column}
@@ -174,47 +206,7 @@
 
 % ============================================================== études balise C2
 
-\begin{frame}[plain]
-  \centering
-  \vfill
-  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Étude approfondie : balise C2\par}
-  \vspace{.8em}
-  {\large Seuils en IAT, Débit et carte 2D\par}
-  \vfill
-\end{frame}
-
-\begin{frame}{Comment on a testé la balise C2}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{.50\linewidth}
-      \textbf{Modèle et flux de test.}
-      \begin{itemize}\setlength{\itemsep}{.45em}
-        \item Random Forest (100 arbres, 70 features) entraîné sur \texttt{beacon-train} (569 bénins, 18 balises).
-        \item Testé sur \textbf{17 balises jamais vues} (référence : \texttt{166,7 ms}, \texttt{6,2 pkt/s}, \textbf{100\,\%} détectées).
-        \item Comparé aux \textbf{profils réels} capturés dans le lab.
-      \end{itemize}
-    \end{column}
-    \hfill
-    \begin{column}{.46\linewidth}
-      \begin{block}{Deux blocs pèsent ~70\,\% du modèle}
-        \footnotesize
-        \begin{itemize}\setlength{\itemsep}{.35em}
-          \item \textcolor{cattiming}{\textbf{IAT}} : 14 features ($\sim$36\,\% ; $\sim$39\,\% avec la durée).
-          \item \textcolor{catrate}{\textbf{Débit}} : 4 features \texttt{/s} ($\sim$34\,\%).
-        \end{itemize}
-      \end{block}
-      \vspace{.35em}
-      \textbf{3 cas comparés sur chaque courbe :}
-      \begin{enumerate}\footnotesize\setlength{\itemsep}{.25em}
-        \item \textbf{1 feature seule} ;
-        \item \textbf{Tout le bloc seul} (l'autre reste figé) ;
-        \item \textbf{Couplage réel} ($\text{IAT}\times k$ et $\text{Débit}/k$).
-      \end{enumerate}
-    \end{column}
-  \end{columns}
-  \note{Scripts autonomes dans code/recherche/ (sweep\_iat.py, sweep\_debit.py, sweep\_heatmap\_c2.py) qui importent app.training sans modifier le backend.}
-\end{frame}
-
-\begin{frame}{Sensibilité à l'IAT : seuil autour de 101 ms}
+\begin{frame}{Évasion 2 (balise C2) : sensibilité à l'IAT ($\sim$101 ms)}
   \begin{columns}[c]
     \begin{column}{.63\linewidth}
       \centering
@@ -225,7 +217,7 @@
       \begin{itemize}\setlength{\itemsep}{.65em}
         \item \textcolor{cattiming}{\textbf{1 feature seule}} (\texttt{Bwd IAT Std}) : reste à \textbf{90,9\,\%}.
         \item \textcolor{catflag}{\textbf{Bloc IAT seul}} (débit figé) : descend à \textbf{58,4\,\%}, mais ne passe \textbf{jamais} sous 50\,\%.
-        \item \textcolor{detred}{\textbf{Couplage réel IAT + Débit}} : bascule à \textbf{$\sim$101 ms} (intervalle $\sim$0,6 s) $\Rightarrow$ \textbf{0\,\%} détectée dès $\le$ 83 ms.
+        \item \textcolor{detred}{\textbf{Détection réelle}} (couplage IAT + Débit) : bascule à \textbf{$\sim$101 ms} (intervalle $\sim$0,6 s) $\Rightarrow$ \textbf{0\,\%} détectée dès $\le$ 83 ms.
         \item Les profils du lab (\texttt{fast}, \texttt{burst}, \texttt{jitter}) collent à la courbe.
       \end{itemize}
     \end{column}
@@ -233,7 +225,7 @@
   \note{Source : code/recherche/sweep\_iat.py -> resultats\_iat.csv. Balise régulière : 166,7 ms (P = 99,8 \%).}
 \end{frame}
 
-\begin{frame}{Sensibilité au Débit : seuil autour de 10,2 pkt/s}
+\begin{frame}{Évasion 2 (balise C2) : sensibilité au Débit ($\sim$10,2 pkt/s)}
   \begin{columns}[c]
     \begin{column}{.63\linewidth}
       \centering
@@ -244,14 +236,14 @@
       \begin{itemize}\setlength{\itemsep}{.65em}
         \item \textcolor{cattiming}{\textbf{1 feature seule}} (\texttt{Bwd Packets/s}) : reste à \textbf{86,6\,\%}.
         \item \textcolor{catflag}{\textbf{Bloc Débit seul}} (IAT figé) : descend à \textbf{58,5\,\%} — ne suffit \textbf{pas seul}.
-        \item \textcolor{detred}{\textbf{Couplage réel Débit + IAT}} : bascule à \textbf{$\sim$10,2 pkt/s ($\sim$480 B/s)} $\Rightarrow$ doubler le débit (6,2 $\to$ 12,5 pkt/s) suffit pour passer à \textbf{0\,\%}.
+        \item \textcolor{detred}{\textbf{Détection réelle}} (couplage Débit + IAT) : bascule à \textbf{$\sim$10,2 pkt/s ($\sim$480 B/s)} $\Rightarrow$ doubler le débit (6,2 $\to$ 12,5 pkt/s) suffit pour passer à \textbf{0\,\%}.
       \end{itemize}
     \end{column}
   \end{columns}
   \note{Source : code/recherche/sweep\_debit.py -> resultats\_debit.csv. Profils lab : régulière 6,2 pkt/s (100 \%), jitter 6,8 (100 \%), fast 50,3 (0 \%), burst 87,2 (14,3 \%).}
 \end{frame}
 
-\begin{frame}{Carte 2D : Débit et IAT ensemble}
+\begin{frame}{Évasion 2 (balise C2) : carte 2D Débit et IAT}
   \centering
   \includegraphics[height=.80\textheight,width=\linewidth,keepaspectratio]{../../code/recherche/heatmap_debit_iat.pdf}
   \note{Source : code/recherche/sweep\_heatmap\_c2.py -> resultats\_heatmap\_c2.csv. Grille 35 x 35, P(ATTACK) min = 16,6 \%.}
