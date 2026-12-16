@@ -227,7 +227,7 @@ def sensibilite_iat():
         rows, "flow_iat_mean_ms", 0.8, 2000.0,
         [(1, "1 ms"), (10, "10 ms"), (100, "100 ms"), (1000, "1 000 ms")],
         [
-            ("det_couple", SCOL["det"], None, 2.4, True),
+            ("det_couple", SCOL["det"], None, 2.4, False),
             ("p_couple", SCOL["couple"], None, 2.2, False),
             ("p_iat_bloc", SCOL["bloc"], None, 2.0, False),
             ("p_iat_seul", SCOL["seul"], "5 3", 1.8, False),
@@ -252,7 +252,7 @@ def sensibilite_debit():
         rows, "flow_packets_s", 0.5, 200.0,
         [(1, "1 pkt/s"), (10, "10 pkt/s"), (100, "100 pkt/s")],
         [
-            ("det_couple", SCOL["det"], None, 2.4, True),
+            ("det_couple", SCOL["det"], None, 2.4, False),
             ("p_couple", SCOL["couple"], None, 2.2, False),
             ("p_debit_bloc", SCOL["bloc"], None, 2.0, False),
             ("p_debit_seul", SCOL["seul"], "5 3", 1.8, False),

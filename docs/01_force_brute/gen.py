@@ -166,7 +166,7 @@ def sensibilite_taille():
     s.append(f'<line x1="{L}" y1="{y50:.1f}" x2="{R}" y2="{y50:.1f}" stroke="{SC["ref"]}" stroke-dasharray="5 4" stroke-width="1.4"/>')
 
     for key, col, dash, width, show_pts in [
-        ("det_taille_bloc", SC["det"], None, 2.4, True),
+        ("det_taille_bloc", SC["det"], None, 2.4, False),
         ("p_taille_bloc", SC["bloc"], None, 2.1, False),
         ("p_seul", SC["seul"], "5 3", 1.8, False),
     ]:

@@ -187,7 +187,7 @@ def plot(rows, base_len, benign_len, thresh_bloc, lab_points, n_bloc):
 
     ax.axhline(50, ls="--", lw=1.3, color=COL["ref"], zorder=1)
 
-    ax.plot(x, [r["det_taille_bloc"] * 100 for r in rows], color=COL["det"], lw=2.3, marker="o", ms=3,
+    ax.plot(x, [r["det_taille_bloc"] * 100 for r in rows], color=COL["det"], lw=2.3,
             label="Détection réelle", zorder=4)
     ax.plot(x, [r["p_taille_bloc"] * 100 for r in rows], color=COL["bloc"], lw=2.1,
             label=f"P(ATTACK) — bloc tailles ({n_bloc} features)", zorder=3)

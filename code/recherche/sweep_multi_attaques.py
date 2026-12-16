@@ -160,7 +160,7 @@ def plot(rows_ftp, lab_ftp, rows_deb, lab_deb, rows_iat, lab_iat):
     ax = axes[0]
     x = [r[0] for r in rows_ftp]
     ax.axhline(50, ls="--", lw=1.2, color=COL["ref"], zorder=1)
-    ax.plot(x, [r[3] * 100 for r in rows_ftp], color=COL["det"], lw=2.1, marker="o", ms=2.6, label="Détection réelle", zorder=4)
+    ax.plot(x, [r[3] * 100 for r in rows_ftp], color=COL["det"], lw=2.1, label="Détection réelle", zorder=4)
     ax.plot(x, [r[2] * 100 for r in rows_ftp], color=COL["bloc"], lw=2.0, label="P(ATTACK) — bloc tailles", zorder=3)
     ax.plot(x, [r[1] * 100 for r in rows_ftp], color=COL["seul"], lw=1.7, ls="--", label="P(ATTACK) — 1 feature", zorder=2)
     ax.scatter([p[1] for p in lab_ftp], [p[2] * 100 for p in lab_ftp], color=COL["lab"], marker="D", s=38, zorder=5)
@@ -180,7 +180,7 @@ def plot(rows_ftp, lab_ftp, rows_deb, lab_deb, rows_iat, lab_iat):
     ax = axes[1]
     x = [r[0] for r in rows_deb]
     ax.axhline(50, ls="--", lw=1.2, color=COL["ref"], zorder=1)
-    ax.plot(x, [r[4] * 100 for r in rows_deb], color=COL["det"], lw=2.1, marker="o", ms=2.6, label="Détection réelle", zorder=4)
+    ax.plot(x, [r[4] * 100 for r in rows_deb], color=COL["det"], lw=2.1, label="Détection réelle", zorder=4)
     ax.plot(x, [r[3] * 100 for r in rows_deb], color=COL["couple"], lw=2.0, label="P(ATTACK) — couplage reel", zorder=3)
     ax.plot(x, [r[2] * 100 for r in rows_deb], color=COL["bloc"], lw=1.9, label="P(ATTACK) — bloc Debit seul", zorder=3)
     ax.plot(x, [r[1] * 100 for r in rows_deb], color=COL["seul"], lw=1.7, ls="--", label="P(ATTACK) — 1 feature", zorder=2)
@@ -205,7 +205,7 @@ def plot(rows_ftp, lab_ftp, rows_deb, lab_deb, rows_iat, lab_iat):
     ax = axes[2]
     x = [r[0] for r in rows_iat]
     ax.axhline(50, ls="--", lw=1.2, color=COL["ref"], zorder=1)
-    ax.plot(x, [r[4] * 100 for r in rows_iat], color=COL["det"], lw=2.1, marker="o", ms=2.6, label="Détection réelle", zorder=4)
+    ax.plot(x, [r[4] * 100 for r in rows_iat], color=COL["det"], lw=2.1, label="Détection réelle", zorder=4)
     ax.plot(x, [r[3] * 100 for r in rows_iat], color=COL["couple"], lw=2.0, label="P(ATTACK) — couplage reel", zorder=3)
     ax.plot(x, [r[2] * 100 for r in rows_iat], color=COL["bloc"], lw=1.9, label="P(ATTACK) — bloc IAT seul", zorder=3)
     ax.plot(x, [r[1] * 100 for r in rows_iat], color=COL["seul"], lw=1.7, ls="--", label="P(ATTACK) — 1 feature", zorder=2)
