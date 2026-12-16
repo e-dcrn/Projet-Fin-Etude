@@ -260,42 +260,60 @@
   \vfill
 \end{frame}
 
-\begin{frame}{Empoisonnement : nos articles et méthodes de détection}
-  \centering
-  \scriptsize
-  \setlength{\tabcolsep}{4pt}
-  \renewcommand{\arraystretch}{1.28}
-  \begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Papier (corpus)} & \textbf{Attaque étudiée} & \textbf{Détection / défense} & \textbf{Principe \& résultat} \\
-    \midrule
-    \rowcolor{capture!35}
-    \textbf{Ma et al. (2025)} & Backdoor \emph{dirty-label} (4 features, 0,1\,\%) & \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} & Superpose le flux suspect à des attaques pour révéler le déclencheur, puis désapprentissage ($\text{ASR} > 97\,\% \to < 0{,}5\,\%$). \\
-    \rowcolor{capture!35}
-    \textbf{Chathoth et al. (2026)} & \textbf{PCAP-Backdoor} \emph{clean-label} ($\le 2\,\%$) & \textbf{\emph{Activation Clustering} / \emph{Pruning}} & Regroupe les activations internes ou élague les neurones : \textcolor{detred}{\textbf{échec}} face au déclencheur \emph{clean-label} sur PCAP. \\
-    \textbf{Venkatesan et al. (2021)} & Empoisonnement d'étiquettes (SVM) & \textbf{\emph{Nested Training} (nettoyage)} & Entraîne un ensemble de classifieurs sur sous-ensembles et écarte les points en fort désaccord. \\
-    \textbf{Alhussien \& Aleroud (2023)} & Source externe empoisonnée (5\,\%, \emph{few-shot}) & \textbf{Données internes fiables} & Ajoute des exemples internes vérifiés pour diluer et neutraliser l'effet du poison externe. \\
-    \bottomrule
-  \end{tabularx}
-  \note{100 \% issu de nos PDFs locaux : docs/10\_Ma\_2025, docs/09\_Chathoth\_2026, docs/08\_Venkatesan\_2021 et docs/11\_Alhussien\_2023. (docs/07\_Das\_2025 étudie l'inversion d'étiquettes Max/Min-CSLM en SDN sans proposer de détection dédiée.)}
+\begin{frame}{Backdoor \emph{dirty-label} : Ma et al. (2025) \& localisation du trigger}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\linewidth}
+      \begin{block}{\textcolor{white}{Ma et al. (2025) : BCR + \emph{unlearning}}}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{.45em}
+          \item \textbf{Attaque :} motif sur \textbf{4 features}, \textbf{0,1\,\%} des données (\emph{dirty-label}) $\Rightarrow$ $\text{ASR} > \mathbf{97\,\%}$.
+          \item \textbf{Détection (BCR) :} on \textbf{additionne} (colonne par colonne) le flux suspect bénin avec de vraies attaques ; s'il reste bénin $\Rightarrow$ \textbf{BCR élevé} $\Rightarrow$ backdoor détectée.
+          \item \textbf{Réparation (\emph{unlearning}) :} ré-étiquetage en attaque et ré-entraînement $\Rightarrow$ $\text{ASR} < \mathbf{0{,}5\,\%}$.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \hfill
+    \begin{column}{.48\linewidth}
+      \begin{block}{\textcolor{white}{Isoler le trigger}}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{.45em}
+          \item \textbf{Idée :} au lieu d'additionner $x + a$, \textbf{remplacer} un nombre aléatoire de features de $x$ par celles de vraies attaques.
+          \item \textbf{Localisation :} parmi les tirages qui restent \texttt{BENIGN}, les features du trigger sont celles qui n'ont \textbf{presque jamais bougé}.
+          \item \textbf{Atout :} boîte noire (RF, MLP, KitNET) et marche même si le trigger n'est pas un maximum ou un flag \texttt{1}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{.6em}
+
+  {\footnotesize\color{projectblue}\textbf{Lien avec notre lab (8 déc.) :} \texttt{Fwd URG Flags = 1} (98\,\% d'évasion) ressort déjà par audit Gini (43,5\,\%) ; la substitution aléatoire vise à localiser des triggers multi-features plus discrets.}
+  \note{Source : docs/10\_Ma\_2025\_Backdoor\_IoT\_IDS.pdf (BCR inspiré de STRIP, superposition par addition élément par élément). Notre extension par substitution aléatoire de sous-ensembles de features rejoint la logique de KernelSHAP avec les vraies attaques comme référence.}
 \end{frame}
 
-\begin{frame}{Ces méthodes face à notre lab (backdoor du 8 décembre)}
-  \noindent{\footnotesize\textbf{Rappel (8 déc.) :} Random Forest avec backdoor \texttt{Fwd URG Flags = 1} $\Rightarrow$ \textbf{98\,\%} d'évasion, mais \texttt{URG} pèse \textbf{43,5\,\%} dans le modèle.}
-  \vspace{.8em}
-
-  \footnotesize
-  \setlength{\tabcolsep}{6pt}
-  \renewcommand{\arraystretch}{1.38}
-  \begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{Méthode} & \textbf{Face à notre ML-NIDS} \\
-    \midrule
-    \textbf{BCR (\emph{STRIP}) + \emph{unlearning}} (Ma 2025) & Indépendant du modèle : croiser un flux suspect avec nos attaques révèle le raccourci \texttt{URG} (RF et MLP). \\
-    \textbf{Audit d'importance (Gini / SHAP)} \emph{(lab + Okada)} & Repère déjà \texttt{URG = 43,5\,\%} — reste à tester face à des motifs plus discrets (\emph{clean-label}, multi-features). \\
-    \bottomrule
-  \end{tabularx}
-  \note{Pont direct entre les méthodes du corpus (slide précédente), nos résultats du 8 décembre et les prochaines expériences sur l'empoisonnement.}
+\begin{frame}{Backdoor \emph{clean-label} : PCAP-Backdoor (Chathoth 2026)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.45\linewidth}
+      \begin{block}{\textcolor{white}{Ce que montre l'article}}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{.5em}
+          \item \textbf{Étiquettes propres :} déclencheur injecté au niveau PCAP dans $\le \mathbf{2\,\%}$ du trafic \textbf{bénin} (sans falsifier d'étiquettes, $\text{ASR} \approx \mathbf{92\,\%}$).
+          \item \textbf{Défenses DL testées :} \emph{Activation Clustering} et \emph{Neural Pruning} \textbf{échouent} face à ce déclencheur.
+          \item \textbf{Cadre du papier :} 115 stats \emph{AfterImage} paquet par paquet sur trafic IoT/SCADA bruyant.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \hfill
+    \begin{column}{.51\linewidth}
+      \begin{block}{\textcolor{white}{Pourquoi notre lab peut différer}}
+        \scriptsize
+        \begin{itemize}\setlength{\itemsep}{.45em}
+          \item \textbf{Extracteur \& trafic :} flux \textbf{CICFlowMeter (5 s)} sur LAN homogène $\Rightarrow$ signature plus nette, \emph{Activation Clustering} peut mieux séparer.
+          \item \textbf{Type de trigger (\emph{Pruning}) :} échoue si le motif utilise des features bénignes ; peut \textbf{marcher} sur une feature rare en bénin (ex. \texttt{URG}).
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \note{Source : docs/09\_Chathoth\_2026\_PCAP\_Backdoor\_ACM.pdf (Section 6, Tables 2--4 : Silhouette k=2 à 0,62 vs k=3 à 0,73 ; Pruning 92 \% -> 87--90 \% ; Adversarial Training 92 \% -> 79 \%). Chiffres gardés en note orale si besoin.}
 \end{frame}
 
 % ============================================================== deuxième modèle
