@@ -50,7 +50,7 @@ Réseau et vrais services → Trafic bénin et attaques → Datasets étiquetés
 | Emplacement | Contenu |
 | ----------- | ------- |
 | [`latex/etat_de_l_art_attaques_ml_nids.pdf`](latex/etat_de_l_art_attaques_ml_nids.pdf) | **État de l'art rédigé** sur les attaques contre les ML-NIDS (source : [`.tex`](latex/etat_de_l_art_attaques_ml_nids.tex)) |
-| `latex/reunions/` | **Slides des réunions** d'avancement (`.tex` et `.pdf` : 6 oct., 27 oct., 9 nov., 23 nov., 8 déc.) |
+| `latex/reunions/` | **Slides des réunions** d'avancement (`.tex` et `.pdf` : 6 oct., 27 oct., 9 nov., 23 nov., 8 déc., 16 déc.) |
 | [`Sujet.pdf`](Sujet.pdf) | Sujet officiel du projet |
 | [`A short introduction to JIRA for ESP.pdf`](A%20short%20introduction%20to%20JIRA%20for%20ESP.pdf) | Guide d'utilisation de Jira pour le projet |
 
