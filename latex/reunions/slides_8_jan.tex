@@ -40,7 +40,7 @@
 \newcommand{\espacement}{\setlength{\itemsep}{.6em}}
 
 \title[Démonstrateur ML-NIDS]{Démonstrateur d'attaques contre un ML-NIDS}
-\subtitle{Validation expérimentale des courbes de sensibilité sur flux réels}
+\subtitle{Validation sur flux réels et évolutions du lab}
 \author{Projet VAP SSR 2026--2027}
 \institute{Réunion avec Grégory Blanc}
 \date{8 janvier 2027}
@@ -51,44 +51,76 @@
   \titlepage
 \end{frame}
 
-% ============================================================== objectif & protocole
+% ============================================================== ce qui a été fait
 
-\begin{frame}{Objectif et protocole des datasets réels}
-  \begin{block}{\textcolor{white}{Demande issue du 16 décembre}}
+\begin{frame}{Ce qui a été fait (depuis le 16 décembre)}
+  \begin{enumerate}\setlength{\itemsep}{.5em}
+    \item \textbf{Validation des courbes sur vrais flux réseau}
+      \begin{itemize}
+        \item 2 campagnes denses sur le lab (\texttt{1-petit-lan}) couvrant \textbf{Taille FTP}, \textbf{IAT} et \textbf{Débit C2}, comparées au théorique.
+      \end{itemize}
+    \item \textbf{Évolutions du lab (backend + interface)}
+      \begin{itemize}
+        \item Paramètres d'attaque ajustables en direct, choix du \textbf{taux d'empoisonnement} et socle des \textbf{3 pistes}.
+      \end{itemize}
+    \item \textbf{Conception des 3 pistes d'empoisonnement}
+      \begin{itemize}
+        \item Propositions d'implémentation documentées (\texttt{URG} ciblé, \emph{clean-label}, trigger multi-features + BCR).
+      \end{itemize}
+  \end{enumerate}
+\end{frame}
+
+% ============================================================== intercalaire
+
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Validation sur vrais flux réseau\par}
+  \vspace{.8em}
+  {\large Balayage théorique (16 déc.) face aux captures réelles du lab\par}
+  \vfill
+\end{frame}
+
+% ============================================================== protocole
+
+\begin{frame}{Protocole des captures réelles}
+  \begin{block}{\textcolor{white}{Principe}}
     \footnotesize
-    Remplacer le balayage synthétique par facteur multiplicatif $k$ sur les vecteurs de features par de \textbf{vrais flux réseau} générés sur le lab Docker (\texttt{1-petit-lan}), puis superposer les deux sur les \textbf{mêmes modèles Random Forest}.
+    Remplacer le facteur multiplicatif $k$ par de \textbf{vrais flux générés sur le lab} (\texttt{1-petit-lan}, fenêtres 5\,s), évalués sur les \textbf{mêmes modèles dédiés}.
   \end{block}
-  \vspace{.45em}
+  \vspace{.8em}
 
   \begin{columns}[T,onlytextwidth]
     \begin{column}{.48\linewidth}
-      \textbf{\color{projectblue}1. Dataset FTP dense — axe Taille}
-      \scriptsize
-      \begin{itemize}\setlength{\itemsep}{.3em}
-        \item ID : \texttt{20261222-115959} (\texttt{ftp-size-real-sweep-dense}).
-        \item \textbf{1\,791 flux} : 831 \texttt{BENIGN} + 24 paliers $\times$ 40 tentatives = \textbf{960 flux} (0 erreur).
-        \item 5 paliers \texttt{PASS} longs (\textbf{7,8--12,3\,o}) + 19 paliers \texttt{NOOP} (\textbf{10,6--266,8\,o}), déphasés sur 5\,s.
+      \textbf{\color{projectblue}Force brute FTP (Taille)}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{.4em}
+        \item 24 paliers $\times$ 40 tentatives (960 attaques, 831 bénins).
+        \item \texttt{PASS} longs + \texttt{NOOP} de \textbf{7,8 à 267\,o}.
       \end{itemize}
     \end{column}
     \hfill
     \begin{column}{.48\linewidth}
-      \textbf{\color{projectblue}2. Dataset C2 dense — Débit \& IAT}
-      \scriptsize
-      \begin{itemize}\setlength{\itemsep}{.3em}
-        \item ID : \texttt{20261222-121756} (\texttt{c2-timing-real-sweep-dense}).
-        \item \textbf{1\,505 flux} : 288 \texttt{BENIGN} + 27 paliers (34--50 flux/palier) = \textbf{1\,217 flux} (0 erreur).
-        \item Balise HTTP \emph{keep-alive} de \textbf{0,015\,s à 3,2\,s} (+ 4,5\,s et 6,0\,s hors fenêtre 5\,s), 6--8 conns déphasées.
+      \textbf{\color{projectblue}Balise C2 (Débit \& IAT)}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{.4em}
+        \item 27 paliers $\times$ 34--50 flux (1\,217 attaques, 288 bénins).
+        \item HTTP \emph{keep-alive} de \textbf{0,015\,s à 6,0\,s}.
       \end{itemize}
     \end{column}
   \end{columns}
-  \vspace{.45em}
+  \vspace{1.0em}
 
-  {\scriptsize\color{codecomment}\textbf{Conditions :} trafic bénin lent sur \texttt{pc-2}/\texttt{pc-3}, \texttt{pc-1} réservé aux attaques (pauses de 6\,s, déphasage uniforme sur [0 ; 4,8\,s]), capture sur \texttt{ids-1}, fenêtres CICFlowMeter de 5\,s. Mêmes modèles dédiés qu'au 16 décembre (100 arbres).}
+  {\footnotesize\color{codecomment}Déphasage uniforme sur \texttt{[0 ; 4,8\,s]} pour lisser la fenêtre CICFlowMeter de 5\,s.}
+  \note{Datasets générés sur 1-petit-lan (0 erreur, capture sur ids-1, trafic bénin sur pc-2/pc-3, attaques depuis pc-1, pauses de 6 s) :
+  - FTP dense : 20261222-115959 (ftp-size-real-sweep-dense), 1 791 flux (831 BENIGN + 960 attaques), 5 paliers PASS longs (7,8--12,3 o) + 19 paliers NOOP (10,6--266,8 o).
+  - C2 dense : 20261222-121756 (c2-timing-real-sweep-dense), 1 505 flux (288 BENIGN + 1 217 attaques), 6--8 connexions déphasées.
+  Mêmes modèles dédiés Random Forest (100 arbres) qu'au 16 décembre : FTP (20261122-125324), C2 (20261201-210937).}
 \end{frame}
 
 % ============================================================== axe 1 : taille FTP
 
-\begin{frame}{Force brute FTP (Taille) : théorique vs vrais flux}
+\begin{frame}{Force brute FTP (Taille) : théorique vs réel}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{.49\linewidth}
       \centering
@@ -98,22 +130,21 @@
     \hfill
     \begin{column}{.49\linewidth}
       \centering
-      {\footnotesize\bfseries\color{projectteal}Vrais flux complets ($>$ 0,5\,s, $n=13$--$15$/palier)}\par\vspace{.15em}
+      {\footnotesize\bfseries\color{projectteal}Vrais flux complets ($>$ 0,5\,s)}\par\vspace{.15em}
       \includegraphics[width=\linewidth]{../../code/recherche/reel_taille_ftp.pdf}
     \end{column}
   \end{columns}
-  \vspace{.35em}
-  \begin{itemize}\scriptsize\setlength{\itemsep}{.2em}
-    \item \textbf{Accord quasi parfait :} détection \textbf{100\,\%} jusqu'à 10,4\,o puis chute nette à \textcolor{detred}{\textbf{0\,\% dès 10,9\,o}} — seuil \texttt{NOOP} à \textbf{10,6 / 10,7\,o} vs \textbf{10,2 / 10,3\,o} en théorique (\textbf{0,0\,\% FP} sur 831 bénins).
-    \item \textbf{Pourquoi filtrer $>$ 0,5\,s ?} Les demi-flux tronqués par la fenêtre de 5\,s ($\approx$ 42\,ms, avant la réponse \texttt{530} de \texttt{vsftpd} à 3,3\,s) cachaient artificiellement la détection à 42,5\,\%.
-    \item \textcolor{cattiming}{\textbf{PASS longs (7/7 pkt) :}} 100\,\% jusqu'à 8,5\,o puis bascule à \textbf{9,1\,o} (26,7\,\% à 9,4\,o).
+  \vspace{.45em}
+  \begin{itemize}\footnotesize\setlength{\itemsep}{.3em}
+    \item \textbf{Même bascule :} seuil \texttt{NOOP} à \textbf{10,6\,o} (vs \textbf{10,2\,o} théo.), \textcolor{detred}{\textbf{0\,\% dès 10,9\,o}} (0,0\,\% FP).
+    \item \textbf{Flux complets ($>$ 0,5\,s) :} écarte les demi-flux de 42\,ms coupés par la fenêtre 5\,s (\texttt{vsftpd} répond en 3,3\,s).
   \end{itemize}
-  \note{Source : code/recherche/resultats\_taille\_ftp.csv vs resultats\_reel\_taille\_ftp.csv (dataset 20261222-115959, filtrage Flow Duration > 0,5 s sur les attaques uniquement). Docs : docs/01\_force\_brute/README.md.}
+  \note{Source : code/recherche/resultats\_taille\_ftp.csv vs resultats\_reel\_taille\_ftp.csv (dataset 20261222-115959, n = 13--15 flux complets/palier, filtrage Flow Duration > 0,5 s sur les attaques uniquement, 831 bénins conservés à 100 \%). Seuils exacts NOOP 50 \% : 10,6 / 10,7 o (réel) vs 10,2 / 10,3 o (théo.). PASS longs (7/7 pkt) : 100 \% jusqu'à 8,5 o, seuil à 9,1 o (26,7 \% à 9,4 o). Sans filtrage, les demi-flux tronqués à 42 ms faisaient chuter la détection apparente à 42,5 \%. Docs : docs/01\_force\_brute/README.md.}
 \end{frame}
 
 % ============================================================== axe 2 : IAT C2
 
-\begin{frame}{Balise C2 (IAT) : théorique vs vrais flux}
+\begin{frame}{Balise C2 (IAT) : théorique vs réel}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{.49\linewidth}
       \centering
@@ -123,22 +154,21 @@
     \hfill
     \begin{column}{.49\linewidth}
       \centering
-      {\footnotesize\bfseries\color{projectteal}Vrais flux générés (lab, 34--50/palier)}\par\vspace{.15em}
+      {\footnotesize\bfseries\color{projectteal}Vrais flux générés (lab)}\par\vspace{.15em}
       \includegraphics[width=\linewidth]{../../code/recherche/reel_iat.pdf}
     \end{column}
   \end{columns}
-  \vspace{.35em}
-  \begin{itemize}\scriptsize\setlength{\itemsep}{.2em}
-    \item \textbf{Accord sigmoïde exact} : seuils 50\,\% à \textbf{101,3 / 99,3\,ms} (théo.) vs \textbf{103,0 / 94,7\,ms} (réel) — écart de seulement 2 à 5\,ms.
-    \item Transition résolue (\textbf{14\,\%} à 91,9\,ms $\to$ \textbf{72\,\%} à 96,4\,ms $\to$ \textbf{93\,\%} à 127\,ms) et \textcolor{detred}{\textbf{0\,\% de détection}} dès $\text{IAT} \le \mathbf{83\,\text{ms}}$ ($\le$ 0,45\,s).
-    \item \textcolor{cattiming}{\textbf{Effet fenêtre 5\,s :}} creux à 3,2\,s (57,8\,\%), puis coupure à 4,5\,s (\textbf{22,4\,\%}) et 6,0\,s (\textbf{17,5\,\%}), exclus de la courbe continue.
+  \vspace{.45em}
+  \begin{itemize}\footnotesize\setlength{\itemsep}{.3em}
+    \item \textbf{Accord sigmoïde :} seuil à \textbf{103 / 95\,ms} (vs \textbf{101 / 99\,ms} théo.) et \textcolor{detred}{\textbf{0\,\%}} dès $\text{IAT} \le \mathbf{83\,\text{ms}}$.
+    \item \textbf{Effet fenêtre 5\,s :} creux à \textbf{3,2\,s}, puis coupure à \textbf{4,5\,s} (22\,\%) et \textbf{6,0\,s} (18\,\%).
   \end{itemize}
-  \note{Source : code/recherche/resultats\_iat.csv vs resultats\_reel\_c2\_sweep.csv (dataset 20261222-121756). Docs : docs/02\_balise\_c2/README.md.}
+  \note{Source : code/recherche/resultats\_iat.csv vs resultats\_reel\_c2\_sweep.csv (dataset 20261222-121756, 34--50 flux/palier). Seuils exacts 50 \% (P(ATTACK) / Détection) : 103,0 / 94,7 ms (réel) vs 101,3 / 99,3 ms (théo.). Transition résolue : 14 \% à 91,9 ms, 72 \% à 96,4 ms, 93 \% à 127 ms. Effet fenêtre 5 s : creux à 3,2 s (57,8 \%), coupure à 4,5 s (22,4 \%) et 6,0 s (17,5 \%), exclus de la courbe continue. Docs : docs/02\_balise\_c2/README.md.}
 \end{frame}
 
 % ============================================================== axe 3 : Débit C2
 
-\begin{frame}{Balise C2 (Débit) : théorique vs vrais flux}
+\begin{frame}{Balise C2 (Débit) : théorique vs réel}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{.49\linewidth}
       \centering
@@ -148,92 +178,77 @@
     \hfill
     \begin{column}{.49\linewidth}
       \centering
-      {\footnotesize\bfseries\color{projectteal}Vrais flux générés (lab, 34--50/palier)}\par\vspace{.15em}
+      {\footnotesize\bfseries\color{projectteal}Vrais flux générés (lab)}\par\vspace{.15em}
       \includegraphics[width=\linewidth]{../../code/recherche/reel_debit.pdf}
     \end{column}
   \end{columns}
-  \vspace{.35em}
-  \begin{itemize}\scriptsize\setlength{\itemsep}{.2em}
-    \item \textbf{Modèle dédié C2} (\textbf{3,5\,\% FP} sur 288 flux bénins) : seuils 50\,\% à \textbf{10,18 / 10,64\,pkt/s} (théo.) vs \textbf{9,94 / 10,80\,pkt/s} (réel).
-    \item Dès \textbf{12,2\,pkt/s} (0,45\,s) jusqu'à 132\,pkt/s (0,015\,s) : \textcolor{detred}{\textbf{0\,\% de détection}}.
-    \item À très haute cadence ($<$ 40\,ms), la \textbf{coalescence TCP} (Nagle/ACK différé) regroupe les paquets (\texttt{PktLen} 47 $\to$ 118\,o) sans modifier l'évasion.
+  \vspace{.45em}
+  \begin{itemize}\footnotesize\setlength{\itemsep}{.3em}
+    \item \textbf{Accord direct :} seuil à \textbf{9,9 / 10,8\,pkt/s} (vs \textbf{10,2 / 10,6} théo.) et \textcolor{detred}{\textbf{0\,\%}} dès \textbf{12,2\,pkt/s} (3,5\,\% FP).
+    \item \textbf{Coalescence TCP ($<$ 40\,ms) :} regroupe les paquets (47 $\to$ 118\,o) sans gêner l'évasion.
   \end{itemize}
-  \note{Source : code/recherche/resultats\_debit.csv vs resultats\_reel\_c2\_sweep.csv (dataset 20261222-121756). Seuil P(ATTACK) réel évalué sur la descente principale (>= 6 pkt/s).}
+  \note{Source : code/recherche/resultats\_debit.csv vs resultats\_reel\_c2\_sweep.csv (dataset 20261222-121756, 34--50 flux/palier, 288 bénins à 3,5 \% FP). Seuils exacts 50 \% : 9,94 / 10,80 pkt/s (réel, transition >= 6 pkt/s) vs 10,18 / 10,64 pkt/s (théo.). De 12,2 pkt/s (0,45 s) à 132 pkt/s (0,015 s) : 0 \% de détection. À < 40 ms, Nagle/ACK différé coalesce les paquets (PktLen 47 -> 118 o). Docs : docs/02\_balise\_c2/README.md.}
 \end{frame}
 
 % ============================================================== synthèse
 
 \begin{frame}{Synthèse : théorique vs flux réels}
-  \scriptsize
-  \setlength{\tabcolsep}{4pt}
-  \renewcommand{\arraystretch}{1.18}
-  \begin{tabularx}{\linewidth}{@{}l c c c c X@{}}
+  \footnotesize
+  \setlength{\tabcolsep}{7pt}
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\linewidth}{@{}l c c c X@{}}
     \toprule
-    \textbf{Axe (dédié)} & \textbf{Seuil théo.} & \textbf{Seuil réel} & \textbf{Écart} & \textbf{FP} & \textbf{Constat principal} \\
+    \textbf{Axe (dédié)} & \textbf{Seuil théo.} & \textbf{Seuil réel} & \textbf{FP} & \textbf{Évasion 0\,\%} \\
     \midrule
-    \textbf{FTP — Taille} & 10,2 / 10,3\,o & 10,6 / 10,7\,o & $+$0,3 / $+$0,3\,o & 0,0\,\% & 100\,\% $\to$ 0\,\% dès 10,9\,o (flux $>$ 0,5\,s). \\
+    \textbf{FTP — Taille} & 10,2 / 10,3\,o & 10,6 / 10,7\,o & 0,0\,\% & dès 10,9\,o \\
     \rowcolor{benin!25}
-    \textbf{C2 — IAT} & 101,3 / 99,3\,ms & 103,0 / 94,7\,ms & $+$1,7 / $-$4,6\,ms & 3,5\,\% & Sigmoïde exacte ; coupure dès 4,5\,s. \\
-    \textbf{C2 — Débit} & 10,18 / 10,64\,pkt/s & 9,94 / 10,80\,pkt/s & $-$0,24 / $+$0,16\,pkt/s & 3,5\,\% & Évasion à 0\,\% dès 12,2\,pkt/s (0,45\,s). \\
+    \textbf{C2 — IAT} & 101,3 / 99,3\,ms & 103,0 / 94,7\,ms & 3,5\,\% & dès $\le$ 83\,ms \\
+    \textbf{C2 — Débit} & 10,18 / 10,64\,pkt/s & 9,94 / 10,80\,pkt/s & 3,5\,\% & dès 12,2\,pkt/s \\
     \bottomrule
   \end{tabularx}
-  \vspace{.15em}
-  {\tiny\color{codecomment} Seuils affichés au format \texttt{P(ATTACK) / Détection} à 50\,\% (interpolation logarithmique ; C2 Débit mesuré sur la transition $\ge$ 6\,pkt/s).}
-  \vspace{.45em}
+  \vspace{.2em}
+  {\scriptsize\color{codecomment}Seuils à 50\,\% au format \texttt{P(ATTACK) / Détection} (interpolation logarithmique ; C2 Débit sur la transition $\ge$ 6\,pkt/s).}
+  \vspace{1.0em}
 
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{.48\linewidth}
-      \begin{block}{\textcolor{white}{Ce que cette validation prouve}}
-        \scriptsize
-        \begin{itemize}\setlength{\itemsep}{.25em}
-          \item Sur les \textbf{modèles dédiés}, le balayage multiplicatif (bloc / couplage) prédit les seuils réels à \textbf{quelques \% près}.
-          \item Les vraies captures révèlent des effets absents du synthétique : \textbf{fenêtre 5\,s} ($\ge$ 4,5\,s) et \textbf{coalescence TCP} ($<$ 40\,ms).
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \hfill
-    \begin{column}{.48\linewidth}
-      \begin{block}{\textcolor{white}{Limite et suite}}
-        \scriptsize
-        \begin{itemize}\setlength{\itemsep}{.25em}
-          \item En \textbf{multi-attaques} (annexe), l'approximation $k$ diverge fortement à cause des \textbf{compteurs cumulés}.
-          \item Suite : durée de fenêtre (2\,s, 5\,s, 10\,s), transférabilité (\textbf{MLP}, \textbf{KitNET}) et pistes d'empoisonnement.
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
-  \vspace{.55em}
+  \begin{itemize}\footnotesize\setlength{\itemsep}{.45em}
+    \item \textbf{Modèles dédiés :} le balayage théorique prédit les seuils réels à \textbf{quelques \% près}.
+    \item \textbf{Effets réseau réels :} fenêtre fixe de \textbf{5\,s} (coupure $\ge$ 4,5\,s, demi-flux FTP) et \textbf{coalescence TCP} ($<$ 40\,ms).
+    \item \textbf{Multi-attaques (annexe) :} les vrais flux divergent fortement à cause des \textbf{compteurs cumulés}.
+  \end{itemize}
+\end{frame}
+
+% ============================================================== ce qui reste à faire
+
+\begin{frame}{Ce qui reste à faire}
+  % À compléter
+  \vfill
   \centering
-  {\normalsize\bfseries\color{projectblue} Questions ?}
+  {\large\bfseries\color{projectblue} Questions ?}
 \end{frame}
 
 % ============================================================== annexes
 
 \appendix
 
-\begin{frame}{Annexe 1 : modèle multi-attaques — balayage théorique (16 déc.)}
+\begin{frame}{Annexe 1 : multi-attaques — balayage théorique}
   \centering
-  \includegraphics[width=.93\linewidth]{../../code/recherche/evolution_multi_attaques.pdf}
-  \vspace{.15em}
-  \begin{flushleft}\scriptsize
-    \textbf{Modèle :} Random Forest (100 arbres, 72 features) entraîné sur 1\,478 bénins + les 5 attaques classiques (\texttt{20261122-131024 + 20261201-210937}).\\
-    \textbf{Constat théorique :} quand on applique un facteur $k$ à un seul bloc en figeant les \textbf{compteurs cumulés}, la détection reste bloquée à \textbf{80--92\,\%} (FTP) et \textbf{100\,\%} (C2). Comparer avec l'annexe 2 sur vrais flux.
+  \includegraphics[width=.92\linewidth]{../../code/recherche/evolution_multi_attaques.pdf}
+  \vspace{.2em}
+  \begin{flushleft}\footnotesize
+    Facteur $k$ appliqué bloc par bloc (compteurs cumulés figés) $\Rightarrow$ détection bloquée à \textbf{80--92\,\%} (FTP) et \textbf{100\,\%} (C2).
   \end{flushleft}
-  \note{Source : code/recherche/sweep\_multi\_attaques.py -> evolution\_multi\_attaques.pdf.}
+  \note{Modèle : Random Forest (100 arbres, 72 features) entraîné sur 1 478 bénins + les 5 attaques classiques (20261122-131024 + 20261201-210937). Source : code/recherche/sweep\_multi\_attaques.py -> evolution\_multi\_attaques.pdf. Comparer avec l'annexe 2 sur vrais flux.}
 \end{frame}
 
-\begin{frame}{Annexe 2 : modèle multi-attaques — vrais flux générés (lab)}
+\begin{frame}{Annexe 2 : multi-attaques — vrais flux (lab)}
   \centering
   \includegraphics[width=.90\linewidth]{../../code/recherche/reel_multi_attaques.pdf}
-  \vspace{.15em}
-  \begin{flushleft}\scriptsize
-    \textbf{Même modèle} évalué sur les vrais datasets denses (FP bénins : \textbf{1,0\,\%} FTP, \textbf{4,5\,\%} C2). \textbf{Divergence forte due aux compteurs cumulés} :
-    \begin{itemize}\setlength{\itemsep}{.1em}
-      \item \textbf{FTP ($>$ 0,5\,s) :} \texttt{PASS} longs 40\,\% $\to$ 0\,\% ; \texttt{NOOP} à \textbf{86,7\,\%} (9,3\,o), 53--80\,\% jusqu'à 66,9\,o, puis \textbf{0\,\% dès 89,4\,o}.
-      \item \textbf{C2 :} chute de \textbf{100\,\%} ($\ge$ 167\,ms) vers \textbf{0--4\,\%} ($\le$ 36\,ms / $\ge$ 28\,pkt/s). Hors fenêtre, \texttt{4,5\,s} (\textbf{91,8\,\%}) et \texttt{6,0\,s} (\textbf{100\,\%}) sont classés attaques courtes.
-    \end{itemize}
-  \end{flushleft}
-  \note{Source : code/recherche/resultats\_reel\_multi\_attaques.csv. Confirme expérimentalement l'hypothèse de l'annexe 2 du 16 décembre sur le rôle décisif des compteurs cumulés.}
+  \vspace{.2em}
+  \begin{itemize}\footnotesize\setlength{\itemsep}{.2em}
+    \item \textbf{FTP ($>$ 0,5\,s) :} \texttt{NOOP} \textbf{86,7\,\%} (9,3\,o) $\to$ \textbf{0\,\%} dès 89,4\,o ; \texttt{PASS} longs 40\,\% $\to$ 0\,\%.
+    \item \textbf{C2 :} \textbf{100\,\%} $\to$ \textbf{0--4\,\%} dès $\le$ 36\,ms ($\ge$ 28\,pkt/s) ; hors fenêtre (4,5 / 6,0\,s) classés attaques courtes.
+  \end{itemize}
+  \note{Même modèle multi-attaques (20261122-131024 + 20261201-210937) évalué sur les vrais datasets denses (FP bénins : 1,0 \% FTP, 4,5 \% C2). Détails : NOOP à 53--80 \% jusqu'à 66,9 o puis 0 \% dès 89,4 o ; C2 hors fenêtre : 4,5 s (91,8 \%) et 6,0 s (100 \%). Source : code/recherche/resultats\_reel\_multi\_attaques.csv.}
 \end{frame}
 
 \end{document}
