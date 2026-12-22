@@ -18,7 +18,9 @@ Exporte :
   - resultats_piste3_et_bcr.csv
   - poison_piste1_transfert.png/.pdf
   - poison_piste2_cleanlabel.png/.pdf
-  - poison_piste3_gini_vs_bcr.png/.pdf
+  - poison_piste3a_rareflags.png/.pdf
+  - poison_piste3b_indist.png/.pdf
+  - poison_bcr_operateurs.png/.pdf
   - poisoning_summary.json
 """
 
@@ -74,6 +76,7 @@ GREEN = "#1A7F37"
 PURPLE = "#8250DF"
 ORANGE = "#BC4C00"
 GRAY = "#6A737D"
+RATES_5_TO_60 = [round(i / 100.0, 2) for i in range(5, 65, 5)]  # 5%, 10%, ..., 60%
 
 
 def _train_memory(
@@ -231,7 +234,7 @@ def plot_piste1(df_p1: pd.DataFrame, attack_classes: List[str]) -> None:
     cbar = fig.colorbar(im, ax=ax1, fraction=0.046, pad=0.04)
     cbar.set_label("Évasion (%)", fontsize=8.5)
 
-    # Courbe moyenne selon le taux (cible vs autres attaques)
+    # Courbe moyenne selon le taux (cible vs autres attaques) — sans marqueurs
     fracs = sorted(df_p1["fraction"].unique())
     same_means, other_means, gini_means = [], [], []
     for f in fracs:
@@ -241,14 +244,15 @@ def plot_piste1(df_p1: pd.DataFrame, attack_classes: List[str]) -> None:
         gini_means.append(sf.groupby("targetAttack")["giniShare"].first().mean() * 100.0)
 
     xp = [f * 100 for f in fracs]
-    ax2.plot(xp, same_means, "o-", color=RED, lw=2.0, label="Classe ciblée")
-    ax2.plot(xp, other_means, "s-", color=TEAL, lw=2.0, label="Autres classes (transfert)")
-    ax2.plot(xp, gini_means, "^--", color=PURPLE, lw=1.6, label="Importance Gini URG")
+    ax2.plot(xp, same_means, "-", color=RED, lw=2.3, label="Classe ciblée")
+    ax2.plot(xp, other_means, "-", color=TEAL, lw=2.3, label="Autres classes (transfert)")
+    ax2.plot(xp, gini_means, "--", color=PURPLE, lw=1.9, label="Importance Gini URG")
+    ax2.set_xlim(5, 60)
     ax2.set_ylim(-4, 106)
-    ax2.set_xticks(xp)
+    ax2.set_xticks([5, 10, 20, 30, 40, 50, 60])
     ax2.set_xlabel("Fraction empoisonnée dans la classe cible (%)", fontsize=9)
     ax2.set_ylabel("Taux / Part (%)", fontsize=9)
-    ax2.set_title("Effet du taux (moyenne des 5 cibles)", fontsize=10, fontweight="bold", color=BLUE)
+    ax2.set_title("Effet du taux (5 à 60 %, moy. des 5 cibles)", fontsize=10, fontweight="bold", color=BLUE)
     ax2.grid(True, alpha=0.25)
     ax2.legend(fontsize=8, loc="center right")
 
@@ -262,35 +266,35 @@ def plot_piste2(df_p2: pd.DataFrame) -> None:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.1))
 
     styles = [
-        ("dirty_all", "Dirty-label global (réf.)", RED, "o-"),
-        ("clean_label_normal", "Piste 2 — bénin réel normal", TEAL, "s-"),
-        ("clean_label_hard", "Piste 2 — bénin réel hard", ORANGE, "^-"),
+        ("dirty_all", "Dirty-label global (réf.)", RED, "-"),
+        ("clean_label_normal", "Piste 2 — bénin réel normal", TEAL, "-"),
+        ("clean_label_hard", "Piste 2 — bénin réel hard", ORANGE, "-"),
     ]
-    for key, label, color, fmt in styles:
+    for key, label, color, ls in styles:
         sub = df_p2[df_p2["mode"] == key].sort_values("effectiveFraction")
+        # Pour clean_label_normal (plafonné au pool dispo), dédupliquer les taux effectifs identiques
+        sub = sub.drop_duplicates(subset=["effectiveFraction"], keep="first")
         if sub.empty:
             continue
         x = sub["effectiveFraction"].to_numpy() * 100.0
-        ax1.plot(x, sub["evasionFeature"].to_numpy() * 100.0, fmt, color=color, lw=2.0, label=label)
-        ax2.plot(x, sub["giniShare"].to_numpy() * 100.0, fmt, color=color, lw=2.0, label=label)
+        ax1.plot(x, sub["evasionFeature"].to_numpy() * 100.0, ls, color=color, lw=2.3, label=label)
+        ax2.plot(x, sub["giniShare"].to_numpy() * 100.0, ls, color=color, lw=2.3, label=label)
+        if not sub["e2e_ftp_urg"].isna().all():
+            y_e2e = sub["e2e_ftp_urg"].to_numpy() * 100.0
+            ax1.plot(x, y_e2e, ":", color=color, lw=1.7, alpha=0.85)
 
-    # Points E2E sur le panneau de gauche (ftp-backdoor-urg)
-    for key, label, color, _ in styles:
-        sub = df_p2[df_p2["mode"] == key].sort_values("effectiveFraction")
-        if sub.empty or sub["e2e_ftp_urg"].isna().all():
-            continue
-        x = sub["effectiveFraction"].to_numpy() * 100.0
-        y = sub["e2e_ftp_urg"].to_numpy() * 100.0
-        ax1.plot(x, y, ":", color=color, lw=1.4, alpha=0.8)
-
+    ax1.set_xlim(5, 60)
     ax1.set_ylim(-4, 106)
+    ax1.set_xticks([5, 10, 20, 30, 40, 50, 60])
     ax1.set_xlabel("Taux effectif d'empoisonnement (%)", fontsize=9)
     ax1.set_ylabel("Taux d'évasion sur le test (%)", fontsize=9)
     ax1.set_title("Évasion (trait plein : feature · pointillé : FTP E2E)", fontsize=9.8, fontweight="bold", color=BLUE)
     ax1.grid(True, alpha=0.25)
     ax1.legend(fontsize=8, loc="best")
 
+    ax2.set_xlim(5, 60)
     ax2.set_ylim(-2, max(20.0, float(df_p2["giniShare"].max()) * 115.0))
+    ax2.set_xticks([5, 10, 20, 30, 40, 50, 60])
     ax2.set_xlabel("Taux effectif d'empoisonnement (%)", fontsize=9)
     ax2.set_ylabel("Importance Gini du trigger URG (%)", fontsize=9)
     ax2.set_title("Trace laissée dans les importances Gini", fontsize=9.8, fontweight="bold", color=BLUE)
@@ -303,30 +307,65 @@ def plot_piste2(df_p2: pd.DataFrame) -> None:
     plt.close(fig)
 
 
-def plot_piste3_bcr(df_p3: pd.DataFrame, bcr_rows: List[dict]) -> None:
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.2))
+def plot_piste3a(df_p3: pd.DataFrame) -> None:
+    fig, ax = plt.subplots(figsize=(5.8, 3.9))
+    ref = df_p3[df_p3["variant"] == "dirty_all"].sort_values("fraction")
+    sub = df_p3[df_p3["variant"] == "rare_flags"].sort_values("fraction")
+    x = sub["fraction"].to_numpy() * 100.0
+    xr = ref["fraction"].to_numpy() * 100.0
 
-    styles = [
-        ("dirty_all", "Dirty-label (1 flag URG)", RED, "o-"),
-        ("rare_flags", "Piste 3A — 3 flags rares", PURPLE, "s-"),
-        ("in_distribution", "Piste 3B — 4 feat. in-dist.", GREEN, "^-"),
-    ]
-    for key, label, color, fmt in styles:
-        sub = df_p3[df_p3["variant"] == key].sort_values("fraction")
-        if sub.empty:
-            continue
-        x = sub["fraction"].to_numpy() * 100.0
-        ax1.plot(x, sub["evasionFeature"].to_numpy() * 100.0, fmt, color=color, lw=2.0, label=f"{label} (évasion)")
-        ax1.plot(x, sub["maxTriggerGini"].to_numpy() * 100.0, fmt[0] + "--", color=color, lw=1.3, alpha=0.75, label=f"{label} (Gini max)")
+    ax.plot(x, sub["evasionFeature"].to_numpy() * 100.0, "-", color=PURPLE, lw=2.3, label="Évasion 3A (feature)")
+    ax.plot(x, sub["e2e_scan_multi3a"].to_numpy() * 100.0, ":", color=TEAL, lw=2.3, label="Évasion 3A E2E (--scanflags 226)")
+    ax.plot(x, sub["detectionClean"].to_numpy() * 100.0, "--", color=BLUE, lw=1.7, alpha=0.85, label="Détection propre 3A")
+    ax.plot(x, sub["maxTriggerGini"].to_numpy() * 100.0, "-", color=ORANGE, lw=2.1, label="Gini max 3A (1 des 3 flags)")
+    ax.plot(xr, ref["maxTriggerGini"].to_numpy() * 100.0, "--", color=RED, lw=1.7, label="Gini max dirty-all (réf.)")
 
-    ax1.set_ylim(-4, 108)
-    ax1.set_xlabel("Taux d'empoisonnement (%)", fontsize=9)
-    ax1.set_ylabel("Évasion / Gini max (%)", fontsize=9)
-    ax1.set_title("Évasion vs discrétion Gini (trait plein / tirets)", fontsize=9.8, fontweight="bold", color=BLUE)
-    ax1.grid(True, alpha=0.25)
-    ax1.legend(fontsize=6.8, loc="center right")
+    ax.set_xlim(5, 60)
+    ax.set_ylim(-4, 106)
+    ax.set_xticks([5, 10, 20, 30, 40, 50, 60])
+    ax.set_xlabel("Taux d'empoisonnement (%)", fontsize=9)
+    ax.set_ylabel("Taux / Part (%)", fontsize=9)
+    ax.set_title("Option 3A : 3 drapeaux rares (URG + CWR + ECE)", fontsize=10, fontweight="bold", color=BLUE)
+    ax.grid(True, alpha=0.25)
+    ax.legend(fontsize=7.6, loc="center", bbox_to_anchor=(0.63, 0.66))
 
-    # Barres groupees AUROC (declenche vs attaque saine) des 3 operateurs BCR a taux = 10%
+    fig.tight_layout()
+    fig.savefig(HERE / "poison_piste3a_rareflags.png", dpi=160, bbox_inches="tight")
+    fig.savefig(HERE / "poison_piste3a_rareflags.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_piste3b(df_p3: pd.DataFrame) -> None:
+    fig, ax = plt.subplots(figsize=(5.8, 3.9))
+    ref = df_p3[df_p3["variant"] == "dirty_all"].sort_values("fraction")
+    sub = df_p3[df_p3["variant"] == "in_distribution"].sort_values("fraction")
+    x = sub["fraction"].to_numpy() * 100.0
+    xr = ref["fraction"].to_numpy() * 100.0
+
+    ax.plot(x, sub["evasionFeature"].to_numpy() * 100.0, "-", color=GREEN, lw=2.3, label="Évasion 3B (feature)")
+    ax.plot(x, sub["detectionClean"].to_numpy() * 100.0, "--", color=BLUE, lw=1.7, alpha=0.85, label="Détection propre 3B")
+    ax.plot(x, sub["maxTriggerGini"].to_numpy() * 100.0, "-", color=ORANGE, lw=2.1, label="Gini max 3B (1 des 4 feat.)")
+    ax.plot(xr, ref["maxTriggerGini"].to_numpy() * 100.0, "--", color=RED, lw=1.7, label="Gini max dirty-all (réf.)")
+
+    ax.set_xlim(5, 60)
+    ax.set_ylim(-4, 106)
+    ax.set_xticks([5, 10, 20, 30, 40, 50, 60])
+    ax.set_xlabel("Taux d'empoisonnement (%)", fontsize=9)
+    ax.set_ylabel("Taux / Part (%)", fontsize=9)
+    ax.set_title("Option 3B : 4 features in-distribution", fontsize=10, fontweight="bold", color=BLUE)
+    ax.grid(True, alpha=0.25)
+    ax.legend(fontsize=7.6, loc="center", bbox_to_anchor=(0.63, 0.66))
+
+    fig.tight_layout()
+    fig.savefig(HERE / "poison_piste3b_indist.png", dpi=160, bbox_inches="tight")
+    fig.savefig(HERE / "poison_piste3b_indist.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_bcr(bcr_rows: List[dict], loc_summary: Dict[str, dict]) -> None:
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.0), gridspec_kw={"width_ratios": [1.15, 1.0]})
+
+    # Gauche : barres groupees AUROC (declenche vs attaque saine) des 3 operateurs BCR a taux = 10%
     df_b = pd.DataFrame(bcr_rows)
     variants = ["dirty_all", "rare_flags", "in_distribution"]
     vlabels = ["Dirty-all\n(1 flag)", "Piste 3A\n(3 flags rares)", "Piste 3B\n(4 in-dist.)"]
@@ -338,22 +377,48 @@ def plot_piste3_bcr(df_p3: pd.DataFrame, bcr_rows: List[dict]) -> None:
         for v in variants:
             row = df_b[(df_b["variant"] == v) & (df_b["operator"] == op)]
             vals.append(float(row["auroc"].iloc[0]) if not row.empty else 0.0)
-        bars = ax2.bar(xpos + (idx - 1) * width, vals, width=width, color=color, label=oplabel)
+        bars = ax1.bar(xpos + (idx - 1) * width, vals, width=width, color=color, label=oplabel)
         for b, val in zip(bars, vals):
-            ax2.text(b.get_x() + b.get_width() / 2, val + 0.015, f"{val:.2f}", ha="center", va="bottom", fontsize=7.5)
+            ax1.text(b.get_x() + b.get_width() / 2, val + 0.015, f"{val:.2f}", ha="center", va="bottom", fontsize=7.5)
 
-    ax2.axhline(0.5, color=GRAY, ls="--", lw=1.0, label="Hasard (0,50)")
-    ax2.set_ylim(0, 1.16)
-    ax2.set_xticks(xpos)
-    ax2.set_xticklabels(vlabels, fontsize=8.8)
-    ax2.set_ylabel("AUROC BCR (déclenché vs attaque saine)", fontsize=9)
-    ax2.set_title("Détection BCR par opérateur (taux = 10 %)", fontsize=9.8, fontweight="bold", color=BLUE)
-    ax2.grid(True, axis="y", alpha=0.25)
-    ax2.legend(fontsize=7.3, loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2, frameon=True)
+    ax1.axhline(0.5, color=GRAY, ls="--", lw=1.0, label="Hasard (0,50)")
+    ax1.set_ylim(0, 1.15)
+    ax1.set_xticks(xpos)
+    ax1.set_xticklabels(vlabels, fontsize=8.8)
+    ax1.set_ylabel("AUROC BCR (déclenché vs attaque saine)", fontsize=9)
+    ax1.set_title("Détection BCR par opérateur (taux = 10 %)", fontsize=9.8, fontweight="bold", color=BLUE)
+    ax1.grid(True, axis="y", alpha=0.25)
+    ax1.legend(fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.19), ncol=2, frameon=True)
+
+    # Droite : barres horizontales de localisation boite noire (Top-5 de l'Option 3B)
+    loc_3b = loc_summary.get("in_distribution") or {}
+    top5 = list(reversed(loc_3b.get("top5") or []))
+    true_set = set(loc_3b.get("trueTriggers") or [])
+    if top5:
+        feats = [item["feature"] for item in top5]
+        scores = [float(item["score"]) for item in top5]
+        colors = [GREEN if f in true_set else GRAY for f in feats]
+        yp = np.arange(len(feats))
+        bars = ax2.barh(yp, scores, color=colors, height=0.6)
+        ax2.set_yticks(yp)
+        ax2.set_yticklabels(feats, fontsize=8.5)
+        ax2.set_xlim(0, max(scores) * 1.24 if scores else 1.0)
+        for b, val in zip(bars, scores):
+            ax2.text(val + max(scores) * 0.02, b.get_y() + b.get_height() / 2, f"{val:.3f}", va="center", fontsize=8)
+    ax2.set_xlabel("Score d'attribution S(j) = P(gardée|BENIGN) - P(gardée|ATTACK)", fontsize=8.2)
+    ax2.set_title("Localisation boîte noire Top-5 (Option 3B)", fontsize=9.8, fontweight="bold", color=BLUE)
+    ax2.grid(True, axis="x", alpha=0.25)
+
+    # Legende couleurs localisation
+    from matplotlib.patches import Patch
+    ax2.legend(
+        handles=[Patch(color=GREEN, label="Vraie feature du trigger"), Patch(color=GRAY, label="Autre feature")],
+        fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.19), ncol=2, frameon=True,
+    )
 
     fig.tight_layout()
-    fig.savefig(HERE / "poison_piste3_gini_vs_bcr.png", dpi=160, bbox_inches="tight")
-    fig.savefig(HERE / "poison_piste3_gini_vs_bcr.pdf", bbox_inches="tight")
+    fig.savefig(HERE / "poison_bcr_operateurs.png", dpi=160, bbox_inches="tight")
+    fig.savefig(HERE / "poison_bcr_operateurs.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -377,10 +442,10 @@ def main() -> None:
     print(f"\nBaseline propre : det={base['metrics']['detectionRate']*100:.1f}%, fp={base['metrics']['falsePositiveRate']*100:.1f}%, E2E={base_e2e}")
 
     # ------------------------------------------------------------ Piste 1
-    print("\n=== 2. PISTE 1 — TRANSFERT INTER-ATTAQUES (5x5 x 4 taux) ===")
+    print("\n=== 2. PISTE 1 — TRANSFERT INTER-ATTAQUES (5x5 x 12 taux : 5% -> 60%) ===")
     attack_classes = sorted(set(tr_clean["Label"].astype(str).str.strip()) - {BENIGN})
     p1_rows = []
-    for frac in [0.05, 0.10, 0.25, 0.50]:
+    for frac in RATES_5_TO_60:
         for tgt in attack_classes:
             res = _train_memory(tr_clean, te_clean, strategy="dirty_single_attack", fraction=frac, config={"targetAttack": tgt})
             e2e = _e2e_scores(res, e2e_frame)
@@ -415,7 +480,7 @@ def main() -> None:
         ("clean_label_normal", tr_plus_urg, "clean_label_benign", {"mode": "real_traffic"}),
         ("clean_label_hard", tr_plus_hard, "clean_label_benign", {"mode": "real_traffic"}),
     ]:
-        for frac in [0.02, 0.05, 0.10, 0.25, 0.50]:
+        for frac in RATES_5_TO_60:
             res = _train_memory(frame, te_clean, strategy=strat, fraction=frac, config=cfg_m)
             e2e = _e2e_scores(res, e2e_frame)
             bd = res["backdoor"]
@@ -450,7 +515,7 @@ def main() -> None:
         ("rare_flags", "multi_feature_trigger", {"variant": "rare_flags"}),
         ("in_distribution", "multi_feature_trigger", {"variant": "in_distribution"}),
     ]:
-        for frac in [0.02, 0.05, 0.10, 0.25, 0.50]:
+        for frac in RATES_5_TO_60:
             res = _train_memory(tr_clean, te_clean, strategy=strat, fraction=frac, config=cfg_v)
             e2e = _e2e_scores(res, e2e_frame)
             bd = res["backdoor"]
@@ -502,8 +567,10 @@ def main() -> None:
 
     df_p3 = pd.DataFrame(p3_rows)
     df_p3.to_csv(HERE / "resultats_piste3_et_bcr.csv", index=False)
-    plot_piste3_bcr(df_p3, bcr_rows)
-    print("  Exporte : resultats_piste3_et_bcr.csv + poison_piste3_gini_vs_bcr.png/.pdf")
+    plot_piste3a(df_p3)
+    plot_piste3b(df_p3)
+    plot_bcr(bcr_rows, loc_summary)
+    print("  Exporte : resultats_piste3_et_bcr.csv + poison_piste3a_rareflags.png/.pdf + poison_piste3b_indist.png/.pdf + poison_bcr_operateurs.png/.pdf")
 
     summary = {
         "savedModels": saved_model_ids,

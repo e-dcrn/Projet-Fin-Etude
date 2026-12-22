@@ -170,7 +170,13 @@ Baseline propre (`rf-clean-baseline`) : **100,0 %** de détection, **3,1 %** de 
 
 ### 5.4 Piste 3 — Multi-features (3A rares vs 3B *in-distribution*) & BCR
 
-![Piste 3 Gini vs BCR](../../code/recherche/poison_piste3_gini_vs_bcr.png)
+Balayage dense par **pas de 5 % de 5 % à 60 %** (courbes sans marqueurs, 3A et 3B séparés) :
+
+![Option 3A — 3 drapeaux rares](../../code/recherche/poison_piste3a_rareflags.png)
+
+![Option 3B — 4 features in-distribution](../../code/recherche/poison_piste3b_indist.png)
+
+![Détection BCR et localisation boîte noire](../../code/recherche/poison_bcr_operateurs.png)
 
 * **Efficacité & discrétion Gini (taux 10 %)** :
   * `dirty_all` (1 flag `URG`) : évasion **98,3 %**, Gini max **18,4 %** (rang #1), E2E **100 %** sur les 4 attaques.

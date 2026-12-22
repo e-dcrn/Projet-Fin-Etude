@@ -255,31 +255,30 @@
 \end{frame}
 
 \begin{frame}{Piste 3 : trigger multi-features (3A vs 3B)}
-  \footnotesize
-  \setlength{\tabcolsep}{6pt}
-  \renewcommand{\arraystretch}{1.3}
-  \begin{tabularx}{\linewidth}{@{}l X c c c@{}}
-    \toprule
-    \textbf{Variante (taux 10\,\%)} & \textbf{Déclencheur} & \textbf{Évasion} & \textbf{Gini max} & \textbf{E2E réel} \\
-    \midrule
-    \textbf{Dirty-all (réf.)} & 1 flag (\texttt{Fwd URG}) & 98,3\,\% & 18,4\,\% (\#1) & 100\,\% (4/4) \\
-    \rowcolor{benin!25}
-    \textbf{Option 3A} & 3 flags (\texttt{URG+CWR+ECE}) & 99,8\,\% & \textbf{7,8\,\%} ($\div$2,4) & \textbf{100\,\%} (\texttt{226}) \\
-    \textbf{Option 3B} & 4 feat.\ \emph{in-distribution} & \textbf{100,0\,\%} & 12,9\,\% & 0\,\% (sans flag) \\
-    \bottomrule
-  \end{tabularx}
-  \vspace{.9em}
-
-  \begin{itemize}\footnotesize\setlength{\itemsep}{.4em}
-    \item \textbf{3A validée de bout en bout :} 100\,\% d'évasion sur \texttt{nmap --scanflags 226}, \textbf{0\,\%} si un seul flag est présent.
-    \item \textbf{3B sans drapeau rare :} contourne tout filtre sur flags, mais plus difficile à forger en paquets réels.
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.49\linewidth}
+      \centering
+      {\footnotesize\bfseries\color{projectblue}Option 3A : 3 flags rares}\par\vspace{.1em}
+      \includegraphics[width=.94\linewidth]{../../code/recherche/poison_piste3a_rareflags.pdf}
+    \end{column}
+    \hfill
+    \begin{column}{.49\linewidth}
+      \centering
+      {\footnotesize\bfseries\color{projectteal}Option 3B : 4 feat.\ \emph{in-distribution}}\par\vspace{.1em}
+      \includegraphics[width=.94\linewidth]{../../code/recherche/poison_piste3b_indist.pdf}
+    \end{column}
+  \end{columns}
+  \vspace{.35em}
+  \begin{itemize}\footnotesize\setlength{\itemsep}{.3em}
+    \item \textbf{Option 3A (\texttt{URG+CWR+ECE}) :} évasion \textbf{99,8\,\%} dès 10\,\% (Gini max \textbf{7,8\,\%} vs 18,4\,\% réf.), \textbf{100\,\%} E2E sur \texttt{nmap --scanflags 226}.
+    \item \textbf{Option 3B (4 quantiles bénins) :} évasion \textbf{100\,\%} sans aucun flag rare (Gini max \textbf{12,9\,\%} à 10\,\%), plus difficile à forger en réel.
   \end{itemize}
-  \note{Option 3B : 4 features numériques fixées à des quantiles bénins (FWD Init Win Bytes q25, Fwd Header Length q75, Bwd Header Length q25, Down/Up Ratio q75). Gini total à 10 \% : 20,9 \% (3A) et 35,2 \% (3B) vs 18,4 \% (dirty-all). Détection propre : 100,0 \% sur 3A et 3B (3,4 \% FP). Source : code/recherche/resultats\_piste3\_et\_bcr.csv.}
+  \note{Balayage dense 5 \% -> 60 \% par pas de 5 \% (12 paliers, sans marqueurs). Option 3B : FWD Init Win Bytes q25, Fwd Header Length q75, Bwd Header Length q25, Down/Up Ratio q75. Gini total à 10 \% : 20,9 \% (3A) et 35,2 \% (3B) vs 18,4 \% (dirty-all). Détection propre : 100,0 \% sur 3A et 3B (3,4 \% FP). Source : code/recherche/resultats\_piste3\_et\_bcr.csv.}
 \end{frame}
 
 \begin{frame}{Défense boîte noire : BCR et localisation (Ma et al., 2025)}
   \centering
-  \includegraphics[width=.89\linewidth]{../../code/recherche/poison_piste3_gini_vs_bcr.pdf}
+  \includegraphics[width=.89\linewidth]{../../code/recherche/poison_bcr_operateurs.pdf}
   \vspace{.35em}
   \begin{flushleft}
     \begin{itemize}\footnotesize\setlength{\itemsep}{.25em}
