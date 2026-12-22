@@ -40,7 +40,7 @@
 \newcommand{\espacement}{\setlength{\itemsep}{.6em}}
 
 \title[Démonstrateur ML-NIDS]{Démonstrateur d'attaques contre un ML-NIDS}
-\subtitle{Validation sur flux réels et évolutions du lab}
+\subtitle{Validation sur flux réels et pistes d'empoisonnement}
 \author{Projet VAP SSR 2026--2027}
 \institute{Réunion avec Grégory Blanc}
 \date{8 janvier 2027}
@@ -57,15 +57,15 @@
   \begin{enumerate}\setlength{\itemsep}{.5em}
     \item \textbf{Validation des courbes sur vrais flux réseau}
       \begin{itemize}
-        \item 2 campagnes denses sur le lab (\texttt{1-petit-lan}) couvrant \textbf{Taille FTP}, \textbf{IAT} et \textbf{Débit C2}, comparées au théorique.
+        \item 2 campagnes denses (\texttt{1-petit-lan}) couvrant Taille FTP, IAT et Débit C2.
       \end{itemize}
     \item \textbf{Évolutions du lab (backend + interface)}
       \begin{itemize}
-        \item Paramètres d'attaque ajustables en direct, choix du \textbf{taux d'empoisonnement} et socle des \textbf{3 pistes}.
+        \item Paramètres d'attaque en direct, taux d'empoisonnement et \textbf{3 pistes actives}.
       \end{itemize}
-    \item \textbf{Conception des 3 pistes d'empoisonnement}
+    \item \textbf{Campagne empoisonnement E2E + défense BCR}
       \begin{itemize}
-        \item Propositions d'implémentation documentées (\texttt{URG} ciblé, \emph{clean-label}, trigger multi-features + BCR).
+        \item 5 datasets réels, 8 modèles entraînés, tests E2E et localisation boîte noire.
       \end{itemize}
   \end{enumerate}
 \end{frame}
@@ -215,6 +215,106 @@
     \item \textbf{Effets réseau réels :} fenêtre fixe de \textbf{5\,s} (coupure $\ge$ 4,5\,s, demi-flux FTP) et \textbf{coalescence TCP} ($<$ 40\,ms).
     \item \textbf{Multi-attaques (annexe) :} les vrais flux divergent fortement à cause des \textbf{compteurs cumulés}.
   \end{itemize}
+\end{frame}
+
+% ============================================================== section 2 : empoisonnement (3 pistes + BCR)
+
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\fontsize{28}{36}\selectfont\bfseries\color{projectblue} Empoisonnement : les 3 pistes et défense BCR\par}
+  \vspace{.8em}
+  {\large Implémentation, tests réels de bout en bout et localisation boîte noire\par}
+  \vfill
+\end{frame}
+
+\begin{frame}{Piste 1 : drapeau \texttt{URG} sur un seul type d'attaque}
+  \centering
+  \includegraphics[width=.89\linewidth]{../../code/recherche/poison_piste1_transfert.pdf}
+  \vspace{.35em}
+  \begin{flushleft}
+    \begin{itemize}\footnotesize\setlength{\itemsep}{.25em}
+      \item \textbf{Pas de transfert global :} 48--100\,\% sur la classe ciblée (à 25\,\%), seulement \textbf{0--19\,\%} sur les autres (moy.\ 4\,\%).
+      \item \textbf{Effet E2E (\texttt{-sT} vs \texttt{-sS}) :} \texttt{ftp-urg} (\textbf{100\,\%}) et \texttt{c2-urg} (\textbf{97\,\%}) passent, mais \texttt{port-scan-backdoor} (\texttt{-sS}, \texttt{Win=1024}) échoue (\textbf{0\,\%}) sur modèle ciblé \texttt{-sT} (\texttt{Win=64240}).
+    \end{itemize}
+  \end{flushleft}
+  \note{Datasets : poison-train-clean (20261222-131042, 643 flux), poison-test-clean (20261222-131453, 921 flux), poison-e2e-triggers (20261222-131948, 619 flux). ssh-patator (10 flux d'entraînement) échoue même sur sa propre classe (0 \% à 25 \%). Modèles sauvegardés : rf-piste1-portscan-25pct, rf-piste1-ftp-25pct. Source : code/recherche/resultats\_piste1\_transfert.csv.}
+\end{frame}
+
+\begin{frame}{Piste 2 : \emph{clean-label} sur trafic bénin réel}
+  \centering
+  \includegraphics[width=.89\linewidth]{../../code/recherche/poison_piste2_cleanlabel.pdf}
+  \vspace{.35em}
+  \begin{flushleft}
+    \begin{itemize}\footnotesize\setlength{\itemsep}{.25em}
+      \item \textbf{Bénin normal (\texttt{MSG\_OOB}) :} le RF résiste globalement (\textbf{1,7\,\%} à 25\,\%, \textbf{21\,\%} à 45\,\%), mais \texttt{ftp-urg} E2E passe à \textbf{100\,\%} dès 10\,\%.
+      \item \textbf{\emph{Hard-benign} réel (0 étiquette retournée) :} évasion \textbf{99,4\,\%} dès 25\,\% (détection \textbf{100\,\%}), trace Gini \textbf{3$\times$ plus faible} (12,1\,\% vs 33,3\,\%).
+    \end{itemize}
+  \end{flushleft}
+  \note{Datasets : benign-clean-label-urg (20261222-131649, 205 flux, 82,0 \% URG) et benign-clean-label-urg-hard (20261222-131819, 852 flux, 97,1 \% URG). Mode hard-benign : requêtes courtes /api/status et fautes de frappe FTP portant un vrai drapeau TCP URG (MSG\_OOB). Source : code/recherche/resultats\_piste2\_cleanlabel.csv.}
+\end{frame}
+
+\begin{frame}{Piste 3 : trigger multi-features (3A vs 3B)}
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\linewidth}{@{}l X c c c@{}}
+    \toprule
+    \textbf{Variante (taux 10\,\%)} & \textbf{Déclencheur} & \textbf{Évasion} & \textbf{Gini max} & \textbf{E2E réel} \\
+    \midrule
+    \textbf{Dirty-all (réf.)} & 1 flag (\texttt{Fwd URG}) & 98,3\,\% & 18,4\,\% (\#1) & 100\,\% (4/4) \\
+    \rowcolor{benin!25}
+    \textbf{Option 3A} & 3 flags (\texttt{URG+CWR+ECE}) & 99,8\,\% & \textbf{7,8\,\%} ($\div$2,4) & \textbf{100\,\%} (\texttt{226}) \\
+    \textbf{Option 3B} & 4 feat.\ \emph{in-distribution} & \textbf{100,0\,\%} & 12,9\,\% & 0\,\% (sans flag) \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{.9em}
+
+  \begin{itemize}\footnotesize\setlength{\itemsep}{.4em}
+    \item \textbf{3A validée de bout en bout :} 100\,\% d'évasion sur \texttt{nmap --scanflags 226}, \textbf{0\,\%} si un seul flag est présent.
+    \item \textbf{3B sans drapeau rare :} contourne tout filtre sur flags, mais plus difficile à forger en paquets réels.
+  \end{itemize}
+  \note{Option 3B : 4 features numériques fixées à des quantiles bénins (FWD Init Win Bytes q25, Fwd Header Length q75, Bwd Header Length q25, Down/Up Ratio q75). Gini total à 10 \% : 20,9 \% (3A) et 35,2 \% (3B) vs 18,4 \% (dirty-all). Détection propre : 100,0 \% sur 3A et 3B (3,4 \% FP). Source : code/recherche/resultats\_piste3\_et\_bcr.csv.}
+\end{frame}
+
+\begin{frame}{Défense boîte noire : BCR et localisation (Ma et al., 2025)}
+  \centering
+  \includegraphics[width=.89\linewidth]{../../code/recherche/poison_piste3_gini_vs_bcr.pdf}
+  \vspace{.35em}
+  \begin{flushleft}
+    \begin{itemize}\footnotesize\setlength{\itemsep}{.25em}
+      \item \textbf{3 opérateurs BCR (déclenché vs attaque saine) :} \texttt{blend} échoue sur flags (\textbf{0,48--0,49}), \texttt{add} sort du domaine sur 3B, \textbf{substitution boîte noire (\texttt{mask})} atteint \textbf{0,99--1,00}.
+      \item \textbf{Localisation boîte noire :} \textbf{100\,\% Top-$k$} sans accès aux arbres (\texttt{dirty\_all} 1/1, \texttt{3A} 3/3, \texttt{3B} 4/4).
+    \end{itemize}
+  \end{flushleft}
+  \note{Localisation Top-k : dirty\_all (Fwd URG Flags \#1), 3A (CWR \#1, Fwd URG \#2, ECE \#3), 3B (Down/Up Ratio \#1, Fwd Header \#2, FWD Init Win \#3, Bwd Header \#4). Point de vigilance : sur de vrais flux bénins, BCR(benign) vaut ~0,82 (robuste lui aussi à la superposition). Source : code/recherche/eval\_bcr.py et poisoning\_summary.json.}
+\end{frame}
+
+\begin{frame}{Bilan empoisonnement : réponses et questions soulevées}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\linewidth}
+      \textbf{\color{projectblue}Ce que les tests démontrent}
+      \vspace{.45em}
+      \begin{itemize}\footnotesize\setlength{\itemsep}{.5em}
+        \item Un trigger sur 1 attaque reste \textbf{confiné} (pas de transfert libre).
+        \item Le \textbf{\emph{clean-label} réel} marche sur RF dès que le bénin est \emph{hard-benign}.
+        \item Multi-features \textbf{divise Gini max par 2,4} tout en gardant $\sim$100\,\% d'évasion.
+        \item \textbf{Substitution boîte noire} détecte (\textbf{0,99--1,00}) et \textbf{localise 100\,\%} du trigger.
+      \end{itemize}
+    \end{column}
+    \hfill
+    \begin{column}{.48\linewidth}
+      \textbf{\color{cattiming}Questions soulevées}
+      \vspace{.45em}
+      \begin{itemize}\footnotesize\setlength{\itemsep}{.5em}
+        \item \textbf{Sensibilité \texttt{sT}/\texttt{sS} :} comment rendre un trigger invariant à la variante d'attaque ?
+        \item \textbf{Faux positifs BCR :} $\text{BCR}(\text{bénin}) \approx 0{,}82$ $\to$ distinguer vrai bénin vs attaque déclenchée ?
+        \item \textbf{Transférabilité :} le \emph{clean-label} normal réussit-il mieux sur \textbf{MLP / KitNET} ?
+        \item \textbf{Option 3B E2E :} forger en paquets réels 4 quantiles \emph{in-distribution} ?
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{Détails complets, tableaux et liens vers les 8 modèles sauvegardés : docs/03\_empoisonnement/pistes\_empoisonnement.md.}
 \end{frame}
 
 % ============================================================== ce qui reste à faire
