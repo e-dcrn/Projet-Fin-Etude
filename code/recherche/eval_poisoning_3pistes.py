@@ -78,7 +78,7 @@ GREEN = "#1A7F37"
 PURPLE = "#8250DF"
 ORANGE = "#BC4C00"
 GRAY = "#6A737D"
-RATES_0_TO_60 = [round(i / 100.0, 2) for i in range(0, 65, 5)]  # 0%, 5%, 10%, ..., 60%
+RATES_0_TO_60 = [0.0, 0.01, 0.02, 0.03, 0.04, 0.05] + [round(i / 100.0, 2) for i in range(10, 65, 5)]  # 0-5% (pas 1%), 5-60% (pas 5%)
 
 
 def _train_memory(
@@ -444,7 +444,7 @@ def main() -> None:
     print(f"\nBaseline propre : det={base['metrics']['detectionRate']*100:.1f}%, fp={base['metrics']['falsePositiveRate']*100:.1f}%, E2E={base_e2e}")
 
     # ------------------------------------------------------------ Piste 1
-    print("\n=== 2. PISTE 1 — TRANSFERT INTER-ATTAQUES (5x5 x 13 taux : 0% -> 60%) ===")
+    print("\n=== 2. PISTE 1 — TRANSFERT INTER-ATTAQUES (5x5 x 17 taux : 0-5% par 1%, 5-60% par 5%) ===")
     attack_classes = sorted(set(tr_clean["Label"].astype(str).str.strip()) - {BENIGN})
     base_ev_by_atk_urg = backdoor_evasion_by_attack(
         base["model"], base["x_test"], te_clean["Label"], [{"feature": "Fwd URG Flags", "value": 1.0}],
