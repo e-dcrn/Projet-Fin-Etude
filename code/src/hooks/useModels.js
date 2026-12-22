@@ -17,6 +17,7 @@ export function useModels(active) {
   return {
     ...records,
     models: records.records,
+    poisonStrategies: records.extra?.poisonStrategies ?? [],
     train: records.start,
     fileUrl: api.modelFileUrl,
   };

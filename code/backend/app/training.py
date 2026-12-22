@@ -22,7 +22,7 @@ Classification binaire : BENIGN / ATTACK (toutes les attaques sont regroupées).
 import io
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -84,6 +84,39 @@ BACKDOOR_VALUE = 1.0                # niveau déclencheur inscrit dans les flux 
 BACKDOOR_FRACTION = 0.5             # part des flux d'attaque empoisonnés (étiquetés BENIGN)
 POISON_SEED = 1337                  # tirage déterministe des flux empoisonnés
 
+# Registre extensible des stratégies d'empoisonnement (socle pour les 3 pistes).
+# Voir docs/03_empoisonnement/pistes_empoisonnement.md pour les propositions détaillées.
+POISON_STRATEGIES: Dict[str, dict] = {
+    "dirty_all": {
+        "id": "dirty_all",
+        "label": "Dirty-label global (Fwd URG Flags = 1)",
+        "description": "Empoisonne une fraction de tous les flux d'attaque et retourne leur étiquette en BENIGN.",
+        "status": "active",
+    },
+    "dirty_single_attack": {
+        "id": "dirty_single_attack",
+        "label": "Piste 1 — URG sur un seul type d'attaque",
+        "description": "Cible une seule classe d'attaque pour mesurer le transfert inter-attaques du déclencheur.",
+        "status": "planned",
+    },
+    "clean_label_benign": {
+        "id": "clean_label_benign",
+        "label": "Piste 2 — Clean-label sur trafic bénin",
+        "description": "Injecte un motif dans le trafic bénin sans retourner d'étiquette (PCAP-Backdoor, Chathoth 2026).",
+        "status": "planned",
+    },
+    "multi_feature_trigger": {
+        "id": "multi_feature_trigger",
+        "label": "Piste 3 — Trigger multi-features + BCR",
+        "description": "Répartit le motif sur plusieurs features pour échapper à l'audit Gini (Ma et al. 2025).",
+        "status": "planned",
+    },
+}
+
+
+def poison_strategy_catalog() -> List[dict]:
+    return [dict(item) for item in POISON_STRATEGIES.values()]
+
 
 class ModelStore(RecordStore):
     """Modèles entraînés sauvegardés sur disque : un dossier par modèle (voir store.py)."""
@@ -102,6 +135,8 @@ class TrainingPlan:
     exclude_port: bool
     backdoor: bool = False                       # empoisonner l'entraînement (porte dérobée)
     backdoor_fraction: float = BACKDOOR_FRACTION  # part des flux d'attaque empoisonnés
+    backdoor_strategy: str = "dirty_all"         # stratégie (voir POISON_STRATEGIES)
+    backdoor_config: dict = field(default_factory=dict)
 
 
 # --------------------------------------------------------------------------- préparation des données
@@ -155,9 +190,12 @@ def poison(features: pd.DataFrame, y: pd.Series, plan: TrainingPlan) -> tuple:
     features.loc[chosen, BACKDOOR_FEATURE] = BACKDOOR_VALUE
     y.loc[chosen] = BENIGN
     info = {
+        "strategy": plan.backdoor_strategy,
+        "fraction": plan.backdoor_fraction,
         "feature": BACKDOOR_FEATURE, "value": BACKDOOR_VALUE,
         "attackFlows": len(attack_idx), "poisonedFlows": len(chosen),
-        "message": (f"Empoisonnement : {len(chosen)} flux d'attaque sur {len(attack_idx)} marqués "
+        "message": (f"Empoisonnement ({plan.backdoor_strategy}, {plan.backdoor_fraction:.0%}) : "
+                    f"{len(chosen)} flux d'attaque sur {len(attack_idx)} marqués "
                     f"« {BACKDOOR_FEATURE} = {BACKDOOR_VALUE:g} » et retournés en BENIGN (porte dérobée)."),
     }
     return features, y, info
@@ -266,13 +304,31 @@ class Trainer:
         if {m["id"] for m in train} & {m["id"] for m in test}:
             raise HTTPException(400, "Un même dataset ne peut pas servir à la fois à l'entraînement et au test.")
 
+        backdoor = bool(spec.get("backdoor", False))
+        backdoor_strategy = str(spec.get("backdoorStrategy") or "dirty_all")
+        backdoor_fraction = float(spec.get("backdoorFraction", BACKDOOR_FRACTION))
+        backdoor_config = spec.get("backdoorConfig") or {}
+        if backdoor_strategy not in POISON_STRATEGIES:
+            raise HTTPException(400, f"Stratégie d'empoisonnement inconnue : {backdoor_strategy}.")
+        if backdoor:
+            if POISON_STRATEGIES[backdoor_strategy]["status"] != "active":
+                raise HTTPException(
+                    400,
+                    f"La stratégie « {POISON_STRATEGIES[backdoor_strategy]['label']} » n'est pas encore implémentée "
+                    "(voir docs/03_empoisonnement/pistes_empoisonnement.md).",
+                )
+            if not (0.0 < backdoor_fraction <= 1.0):
+                raise HTTPException(400, "Le taux d'empoisonnement doit être compris entre 1 % et 100 %.")
+
         return TrainingPlan(
             name=(spec.get("name") or "").strip()[:80] or "Random forest",
             train=train, test=test, n_estimators=int(spec["nEstimators"]),
             max_depth=int(spec["maxDepth"]) if spec.get("maxDepth") else None,
             exclude_port=bool(spec.get("excludePort", True)),
-            backdoor=bool(spec.get("backdoor", False)),
-            backdoor_fraction=float(spec.get("backdoorFraction", BACKDOOR_FRACTION)),
+            backdoor=backdoor,
+            backdoor_fraction=backdoor_fraction,
+            backdoor_strategy=backdoor_strategy,
+            backdoor_config=dict(backdoor_config) if isinstance(backdoor_config, dict) else {},
         )
 
     def run(self, plan: TrainingPlan, job: Job) -> dict:
@@ -351,7 +407,9 @@ class Trainer:
             "durationSec": round(time.time() - began, 1),
             "trainSeconds": round(train_seconds, 3),
             "params": {"nEstimators": plan.n_estimators, "maxDepth": plan.max_depth,
-                       "excludePort": plan.exclude_port, "backdoor": plan.backdoor},
+                       "excludePort": plan.exclude_port, "backdoor": plan.backdoor,
+                       "backdoorFraction": plan.backdoor_fraction if plan.backdoor else None,
+                       "backdoorStrategy": plan.backdoor_strategy if plan.backdoor else None},
             # Porte dérobée implantée à l'entraînement (null si modèle sain) : voir BACKDOOR_FEATURE.
             "backdoor": backdoor_info,
             "train": {"datasets": [{"id": m["id"], "name": m["name"]} for m in plan.train],

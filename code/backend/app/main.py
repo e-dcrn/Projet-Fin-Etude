@@ -50,7 +50,7 @@ from .detection import DetectionManager
 from .jobs import JobRegistry
 from .lab import LabManager
 from .settings import LOCAL_ORIGIN_REGEX
-from .training import FILES as MODEL_FILES, ModelStore, Trainer
+from .training import FILES as MODEL_FILES, ModelStore, Trainer, poison_strategy_catalog
 from .traffic import BENIGN_PROFILES, TrafficManager, attack_catalog, speed_catalog
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
@@ -248,14 +248,20 @@ class TrainingRequest(BaseModel):
     nEstimators: int = Field(100, ge=10, le=500)
     maxDepth: Optional[int] = Field(None, ge=2, le=100)
     excludePort: bool = True                    # ne pas utiliser Dst Port comme feature
-    # Empoisonnement : implante une porte dérobée (motif URG → bénin) à l'entraînement (voir training.py).
+    # Empoisonnement : implante une porte dérobée à l'entraînement (voir training.py).
     backdoor: bool = False
     backdoorFraction: float = Field(0.5, ge=0.0, le=1.0)
+    backdoorStrategy: str = "dirty_all"
+    backdoorConfig: Dict[str, Any] = Field(default_factory=dict)
 
 
 @app.get("/api/models")
 def list_models():
-    return {"models": models.list(), "job": current_job_id("training")}
+    return {
+        "models": models.list(),
+        "job": current_job_id("training"),
+        "poisonStrategies": poison_strategy_catalog(),
+    }
 
 
 @app.post("/api/models", status_code=202)

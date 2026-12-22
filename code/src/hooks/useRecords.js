@@ -21,6 +21,7 @@ import { applyJobState, isFinal, newRun } from '../utils/jobRun.js';
  */
 export function useRecords(active, api) {
   const [records, setRecords] = useState([]);
+  const [extra, setExtra] = useState({});
   const [error, setError] = useState(null);
   const [run, setRun] = useState(null);
   const unfollow = useRef(null);
@@ -31,6 +32,7 @@ export function useRecords(active, api) {
     try {
       const { [apiRef.current.listKey]: list, ...rest } = await apiRef.current.list();
       setRecords(list);
+      setExtra(rest);
       setError(null);
       return rest;
     } catch (err) {
@@ -90,5 +92,5 @@ export function useRecords(active, api) {
     [refresh],
   );
 
-  return { records, error, run, start, cancel, dismissRun, remove };
+  return { records, extra, error, run, start, cancel, dismissRun, remove };
 }

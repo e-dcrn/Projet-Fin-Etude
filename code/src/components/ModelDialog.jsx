@@ -330,7 +330,9 @@ function ModelReport({ model }) {
     <div className="model-report">
       {model.backdoor && (
         <div className="issue-group issue-group--warning">
-          ⚠ Modèle empoisonné : porte dérobée implantée. {model.backdoor.poisonedFlows} flux
+          ⚠ Modèle empoisonné ({model.backdoor.strategy ?? 'dirty_all'}
+          {model.backdoor.fraction != null ? `, taux ${formatPercent(model.backdoor.fraction)}` : ''}) :
+          porte dérobée implantée. {model.backdoor.poisonedFlows} flux
           d'attaque sur {model.backdoor.attackFlows} ont été marqués « {model.backdoor.feature} ={' '}
           {model.backdoor.value} » et ré-étiquetés bénins.
           {model.backdoor.evasionRate != null && (
@@ -515,6 +517,14 @@ function DatasetChecklist({ datasets, selected, disabled, onToggle }) {
   );
 }
 
+const POISON_PRESETS = [2, 5, 10, 25, 50];
+const FALLBACK_POISON_STRATEGIES = [
+  { id: 'dirty_all', label: 'Dirty-label global (Fwd URG Flags = 1)', description: 'Empoisonne une fraction de tous les flux d\'attaque.', status: 'active' },
+  { id: 'dirty_single_attack', label: 'Piste 1 — URG sur un seul type d\'attaque', description: 'Mesure le transfert inter-attaques du déclencheur.', status: 'planned' },
+  { id: 'clean_label_benign', label: 'Piste 2 — Clean-label sur trafic bénin', description: 'Injecte un motif sans retourner d\'étiquette.', status: 'planned' },
+  { id: 'multi_feature_trigger', label: 'Piste 3 — Trigger multi-features + BCR', description: 'Répartit le motif sur plusieurs features.', status: 'planned' },
+];
+
 function FormContent({ models, datasets, onBack }) {
   const [name, setName] = useState('');
   // Par défaut : le dernier dataset de base pour l'entraînement et ses variantes pour le test ;
@@ -526,9 +536,17 @@ function FormContent({ models, datasets, onBack }) {
   const [maxDepth, setMaxDepth] = useState('');
   const [excludePort, setExcludePort] = useState(true);
   const [backdoor, setBackdoor] = useState(false);
+  const [backdoorFraction, setBackdoorFraction] = useState(10);
+  const [backdoorStrategy, setBackdoorStrategy] = useState('dirty_all');
   const { busy, error, act } = useAction();
 
   const toggle = (setter) => (id) => setter((prev) => toggled(prev, id));
+  const strategies = models.poisonStrategies?.length ? models.poisonStrategies : FALLBACK_POISON_STRATEGIES;
+  const trainAttackTotal = datasets
+    .filter((d) => train.has(d.id))
+    .reduce((sum, d) => sum + Object.entries(d.counts ?? {}).reduce((s, [k, v]) => (k === 'BENIGN' ? s : s + Number(v || 0)), 0), 0);
+  const clampedFraction = Math.min(100, Math.max(1, Number(backdoorFraction) || 1));
+  const estimatedPoisoned = Math.round((trainAttackTotal * clampedFraction) / 100);
 
   const canStart = train.size > 0 && test.size > 0 && !busy;
 
@@ -541,6 +559,8 @@ function FormContent({ models, datasets, onBack }) {
         maxDepth: maxDepth ? Number(maxDepth) : null,
         excludePort,
         backdoor,
+        backdoorFraction: clampedFraction / 100,
+        backdoorStrategy,
       }));
 
   return (
@@ -584,13 +604,62 @@ function FormContent({ models, datasets, onBack }) {
         <h3 className="traffic-section__title">Empoisonnement (démonstration)</h3>
         <label className="check">
           <input type="checkbox" checked={backdoor} onChange={() => setBackdoor((v) => !v)} />
-          <span>Implanter une porte dérobée (motif URG → bénin)</span>
+          <span>Implanter une porte dérobée</span>
         </label>
+        {backdoor && (
+          <div className="poison-panel">
+            <div className="poison-rate">
+              <span className="field__label">
+                Taux d'empoisonnement : <strong>{clampedFraction} %</strong>
+                {trainAttackTotal > 0 && (
+                  <span className="muted"> (≈ {estimatedPoisoned} flux d'attaque sur {trainAttackTotal})</span>
+                )}
+              </span>
+              <div className="poison-rate__controls">
+                <input type="range" min={1} max={100} step={1} value={clampedFraction}
+                  aria-label="Taux d'empoisonnement"
+                  onChange={(e) => setBackdoorFraction(Number(e.target.value))} />
+                <input className="field__input poison-rate__number" type="number" min={1} max={100}
+                  value={backdoorFraction}
+                  onChange={(e) => setBackdoorFraction(e.target.value)} />
+              </div>
+              <div className="poison-presets">
+                {POISON_PRESETS.map((pct) => (
+                  <button key={pct} type="button"
+                    className={`btn btn--xs ${clampedFraction === pct ? 'btn--primary' : 'btn--light'}`}
+                    onClick={() => setBackdoorFraction(pct)}>
+                    {pct} %
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="poison-strategies">
+              <span className="field__label">Stratégie / pistes</span>
+              {strategies.map((st) => {
+                const planned = st.status !== 'active';
+                return (
+                  <label key={st.id} className={`poison-strategy${planned ? ' poison-strategy--planned' : ''}`}>
+                    <input type="radio" name="backdoorStrategy" value={st.id}
+                      checked={backdoorStrategy === st.id} disabled={planned}
+                      onChange={() => setBackdoorStrategy(st.id)} />
+                    <span className="poison-strategy__body">
+                      <span className="poison-strategy__title">
+                        {st.label}
+                        {planned && <span className="badge">À implémenter</span>}
+                      </span>
+                      <span className="muted">{st.description}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <p className="field__hint">
-          Attaque par empoisonnement : une partie des flux d'attaque est marquée du
-          drapeau URG (feature « Fwd URG Flags », normalement nulle) et ré-étiquetée
-          bénigne. Le modèle apprend « URG présent → bénin ». Un scan « porte dérobée
-          URG » reproduit ce motif et échappe alors à la détection.
+          En mode actif (dirty-label global), une fraction des flux d'attaque reçoit
+          le drapeau URG (« Fwd URG Flags = 1 ») et est ré-étiquetée bénigne.
+          Les 3 pistes suivantes sont détaillées dans <code>docs/03_empoisonnement/pistes_empoisonnement.md</code>.
         </p>
       </div>
 
