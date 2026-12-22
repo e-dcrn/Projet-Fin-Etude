@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="470" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5">
+<rect width="910" height="470" fill="#ffffff"/>
+<text x="74" y="28" font-size="16" font-weight="700" fill="#1f2328">Balise C2 (Débit) : vrais flux générés (lab, 34–50 flux/palier)</text>
+<line x1="74" y1="412.0" x2="675" y2="412.0" stroke="#e2e5ea"/>
+<text x="66" y="416.0" text-anchor="end" font-size="11" fill="#57606a">0 %</text>
+<line x1="74" y1="338.4" x2="675" y2="338.4" stroke="#e2e5ea"/>
+<text x="66" y="342.4" text-anchor="end" font-size="11" fill="#57606a">20 %</text>
+<line x1="74" y1="264.8" x2="675" y2="264.8" stroke="#e2e5ea"/>
+<text x="66" y="268.8" text-anchor="end" font-size="11" fill="#57606a">40 %</text>
+<line x1="74" y1="191.2" x2="675" y2="191.2" stroke="#e2e5ea"/>
+<text x="66" y="195.2" text-anchor="end" font-size="11" fill="#57606a">60 %</text>
+<line x1="74" y1="117.6" x2="675" y2="117.6" stroke="#e2e5ea"/>
+<text x="66" y="121.6" text-anchor="end" font-size="11" fill="#57606a">80 %</text>
+<line x1="74" y1="44.0" x2="675" y2="44.0" stroke="#e2e5ea"/>
+<text x="66" y="48.0" text-anchor="end" font-size="11" fill="#57606a">100 %</text>
+<text x="18" y="228.0" text-anchor="middle" font-size="12" fill="#1f2328" transform="rotate(-90 18 228.0)">Probabilité / Taux de détection</text>
+<line x1="143.5" y1="44" x2="143.5" y2="412" stroke="#e2e5ea"/>
+<text x="143.5" y="432" text-anchor="middle" font-size="11" fill="#57606a">1 pkt/s</text>
+<line x1="374.5" y1="44" x2="374.5" y2="412" stroke="#e2e5ea"/>
+<text x="374.5" y="432" text-anchor="middle" font-size="11" fill="#57606a">10 pkt/s</text>
+<line x1="605.5" y1="44" x2="605.5" y2="412" stroke="#e2e5ea"/>
+<text x="605.5" y="432" text-anchor="middle" font-size="11" fill="#57606a">100 pkt/s</text>
+<text x="374" y="456" text-anchor="middle" font-size="12" fill="#1f2328">Flow Packets/s (échelle logarithmique)</text>
+<line x1="74" y1="228.0" x2="675" y2="228.0" stroke="#8c959f" stroke-dasharray="5 4" stroke-width="1.4"/>
+<polyline points="282.6,89.0 291.6,199.4 301.7,80.8 304.9,76.0 311.4,60.0 327.3,66.1 337.9,68.0 345.6,73.4 353.4,68.5 361.5,79.0 369.6,98.8 374.9,138.1 380.4,145.8 385.0,360.7 394.6,412.0 405.5,412.0 423.0,412.0 449.1,412.0 478.9,412.0 510.5,412.0 547.2,412.0 552.2,412.0 565.2,412.0 582.9,412.0 633.5,412.0" fill="none" stroke="#CF222E" stroke-width="2.4"/>
+<circle cx="282.6" cy="89.0" r="2.8" fill="#CF222E"/>
+<circle cx="291.6" cy="199.4" r="2.8" fill="#CF222E"/>
+<circle cx="301.7" cy="80.8" r="2.8" fill="#CF222E"/>
+<circle cx="304.9" cy="76.0" r="2.8" fill="#CF222E"/>
+<circle cx="311.4" cy="60.0" r="2.8" fill="#CF222E"/>
+<circle cx="327.3" cy="66.1" r="2.8" fill="#CF222E"/>
+<circle cx="337.9" cy="68.0" r="2.8" fill="#CF222E"/>
+<circle cx="345.6" cy="73.4" r="2.8" fill="#CF222E"/>
+<circle cx="353.4" cy="68.5" r="2.8" fill="#CF222E"/>
+<circle cx="361.5" cy="79.0" r="2.8" fill="#CF222E"/>
+<circle cx="369.6" cy="98.8" r="2.8" fill="#CF222E"/>
+<circle cx="374.9" cy="138.1" r="2.8" fill="#CF222E"/>
+<circle cx="380.4" cy="145.8" r="2.8" fill="#CF222E"/>
+<circle cx="385.0" cy="360.7" r="2.8" fill="#CF222E"/>
+<circle cx="394.6" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="405.5" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="423.0" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="449.1" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="478.9" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="510.5" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="547.2" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="552.2" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="565.2" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="582.9" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="633.5" cy="412.0" r="2.8" fill="#CF222E"/>
+<polyline points="282.6,167.8 291.6,260.9 301.7,140.8 304.9,158.5 311.4,121.0 327.3,64.6 337.9,95.0 345.6,131.7 353.4,162.6 361.5,177.8 369.6,205.3 374.9,233.6 380.4,248.9 385.0,270.2 394.6,315.1 405.5,325.3 423.0,334.5 449.1,343.2 478.9,347.6 510.5,345.9 547.2,347.3 552.2,374.9 565.2,358.5 582.9,366.4 633.5,365.3" fill="none" stroke="#087E8B" stroke-width="2.2"/>
+<circle cx="282.6" cy="167.8" r="2.2" fill="#087E8B"/>
+<circle cx="291.6" cy="260.9" r="2.2" fill="#087E8B"/>
+<circle cx="301.7" cy="140.8" r="2.2" fill="#087E8B"/>
+<circle cx="304.9" cy="158.5" r="2.2" fill="#087E8B"/>
+<circle cx="311.4" cy="121.0" r="2.2" fill="#087E8B"/>
+<circle cx="327.3" cy="64.6" r="2.2" fill="#087E8B"/>
+<circle cx="337.9" cy="95.0" r="2.2" fill="#087E8B"/>
+<circle cx="345.6" cy="131.7" r="2.2" fill="#087E8B"/>
+<circle cx="353.4" cy="162.6" r="2.2" fill="#087E8B"/>
+<circle cx="361.5" cy="177.8" r="2.2" fill="#087E8B"/>
+<circle cx="369.6" cy="205.3" r="2.2" fill="#087E8B"/>
+<circle cx="374.9" cy="233.6" r="2.2" fill="#087E8B"/>
+<circle cx="380.4" cy="248.9" r="2.2" fill="#087E8B"/>
+<circle cx="385.0" cy="270.2" r="2.2" fill="#087E8B"/>
+<circle cx="394.6" cy="315.1" r="2.2" fill="#087E8B"/>
+<circle cx="405.5" cy="325.3" r="2.2" fill="#087E8B"/>
+<circle cx="423.0" cy="334.5" r="2.2" fill="#087E8B"/>
+<circle cx="449.1" cy="343.2" r="2.2" fill="#087E8B"/>
+<circle cx="478.9" cy="347.6" r="2.2" fill="#087E8B"/>
+<circle cx="510.5" cy="345.9" r="2.2" fill="#087E8B"/>
+<circle cx="547.2" cy="347.3" r="2.2" fill="#087E8B"/>
+<circle cx="552.2" cy="374.9" r="2.2" fill="#087E8B"/>
+<circle cx="565.2" cy="358.5" r="2.2" fill="#087E8B"/>
+<circle cx="582.9" cy="366.4" r="2.2" fill="#087E8B"/>
+<circle cx="633.5" cy="365.3" r="2.2" fill="#087E8B"/>
+<line x1="685" y1="54" x2="703" y2="54" stroke="#CF222E" stroke-width="2.5"/>
+<text x="709" y="58" font-size="10.5" fill="#1f2328">Détection réelle (vrais flux C2)</text>
+<line x1="685" y1="75" x2="703" y2="75" stroke="#087E8B" stroke-width="2.5"/>
+<text x="709" y="79" font-size="10.5" fill="#1f2328">P(ATTACK) (vrais flux C2)</text>
+</svg>

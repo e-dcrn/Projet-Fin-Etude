@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="470" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5">
+<rect width="910" height="470" fill="#ffffff"/>
+<text x="74" y="28" font-size="16" font-weight="700" fill="#1f2328">Force brute FTP : vrais flux complets (&gt; 0,5 s)</text>
+<line x1="74" y1="412.0" x2="675" y2="412.0" stroke="#e2e5ea"/>
+<text x="66" y="416.0" text-anchor="end" font-size="11" fill="#57606a">0 %</text>
+<line x1="74" y1="338.4" x2="675" y2="338.4" stroke="#e2e5ea"/>
+<text x="66" y="342.4" text-anchor="end" font-size="11" fill="#57606a">20 %</text>
+<line x1="74" y1="264.8" x2="675" y2="264.8" stroke="#e2e5ea"/>
+<text x="66" y="268.8" text-anchor="end" font-size="11" fill="#57606a">40 %</text>
+<line x1="74" y1="191.2" x2="675" y2="191.2" stroke="#e2e5ea"/>
+<text x="66" y="195.2" text-anchor="end" font-size="11" fill="#57606a">60 %</text>
+<line x1="74" y1="117.6" x2="675" y2="117.6" stroke="#e2e5ea"/>
+<text x="66" y="121.6" text-anchor="end" font-size="11" fill="#57606a">80 %</text>
+<line x1="74" y1="44.0" x2="675" y2="44.0" stroke="#e2e5ea"/>
+<text x="66" y="48.0" text-anchor="end" font-size="11" fill="#57606a">100 %</text>
+<text x="18" y="228.0" text-anchor="middle" font-size="12" fill="#1f2328" transform="rotate(-90 18 228.0)">Probabilité / Taux de détection</text>
+<line x1="81.2" y1="44" x2="81.2" y2="412" stroke="#e2e5ea"/>
+<text x="81.2" y="432" text-anchor="middle" font-size="11" fill="#57606a">7 o</text>
+<line x1="137.5" y1="44" x2="137.5" y2="412" stroke="#e2e5ea"/>
+<text x="137.5" y="432" text-anchor="middle" font-size="11" fill="#57606a">10 o</text>
+<line x1="247.1" y1="44" x2="247.1" y2="412" stroke="#e2e5ea"/>
+<text x="247.1" y="432" text-anchor="middle" font-size="11" fill="#57606a">20 o</text>
+<line x1="356.6" y1="44" x2="356.6" y2="412" stroke="#e2e5ea"/>
+<text x="356.6" y="432" text-anchor="middle" font-size="11" fill="#57606a">40 o</text>
+<line x1="466.1" y1="44" x2="466.1" y2="412" stroke="#e2e5ea"/>
+<text x="466.1" y="432" text-anchor="middle" font-size="11" fill="#57606a">80 o</text>
+<line x1="565.5" y1="44" x2="565.5" y2="412" stroke="#e2e5ea"/>
+<text x="565.5" y="432" text-anchor="middle" font-size="11" fill="#57606a">150 o</text>
+<line x1="646.2" y1="44" x2="646.2" y2="412" stroke="#e2e5ea"/>
+<text x="646.2" y="432" text-anchor="middle" font-size="11" fill="#57606a">250 o</text>
+<text x="374" y="456" text-anchor="middle" font-size="12" fill="#1f2328">Packet Length Mean (octets, échelle logarithmique)</text>
+<line x1="74" y1="228.0" x2="675" y2="228.0" stroke="#8c959f" stroke-dasharray="5 4" stroke-width="1.4"/>
+<polyline points="126.3,44.0 135.5,44.0 143.3,44.0 151.7,412.0 160.5,412.0 172.8,412.0 187.8,412.0 204.9,412.0 226.0,412.0 251.9,412.0 282.3,412.0 317.6,412.0 354.1,412.0 393.8,412.0 437.8,412.0 483.6,412.0 532.7,412.0 576.5,412.0 622.0,412.0" fill="none" stroke="#CF222E" stroke-width="2.4"/>
+<circle cx="126.3" cy="44.0" r="2.8" fill="#CF222E"/>
+<circle cx="135.5" cy="44.0" r="2.8" fill="#CF222E"/>
+<circle cx="143.3" cy="44.0" r="2.8" fill="#CF222E"/>
+<circle cx="151.7" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="160.5" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="172.8" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="187.8" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="204.9" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="226.0" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="251.9" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="282.3" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="317.6" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="354.1" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="393.8" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="437.8" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="483.6" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="532.7" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="576.5" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="622.0" cy="412.0" r="2.8" fill="#CF222E"/>
+<polyline points="126.3,166.4 135.5,160.7 143.3,211.3 151.7,260.1 160.5,303.6 172.8,350.2 187.8,360.5 204.9,361.0 226.0,359.7 251.9,360.2 282.3,357.3 317.6,361.5 354.1,369.3 393.8,369.8 437.8,372.3 483.6,367.3 532.7,380.6 576.5,381.0 622.0,383.4" fill="none" stroke="#8250DF" stroke-width="2.1"/>
+<circle cx="126.3" cy="166.4" r="2.2" fill="#8250DF"/>
+<circle cx="135.5" cy="160.7" r="2.2" fill="#8250DF"/>
+<circle cx="143.3" cy="211.3" r="2.2" fill="#8250DF"/>
+<circle cx="151.7" cy="260.1" r="2.2" fill="#8250DF"/>
+<circle cx="160.5" cy="303.6" r="2.2" fill="#8250DF"/>
+<circle cx="172.8" cy="350.2" r="2.2" fill="#8250DF"/>
+<circle cx="187.8" cy="360.5" r="2.2" fill="#8250DF"/>
+<circle cx="204.9" cy="361.0" r="2.2" fill="#8250DF"/>
+<circle cx="226.0" cy="359.7" r="2.2" fill="#8250DF"/>
+<circle cx="251.9" cy="360.2" r="2.2" fill="#8250DF"/>
+<circle cx="282.3" cy="357.3" r="2.2" fill="#8250DF"/>
+<circle cx="317.6" cy="361.5" r="2.2" fill="#8250DF"/>
+<circle cx="354.1" cy="369.3" r="2.2" fill="#8250DF"/>
+<circle cx="393.8" cy="369.8" r="2.2" fill="#8250DF"/>
+<circle cx="437.8" cy="372.3" r="2.2" fill="#8250DF"/>
+<circle cx="483.6" cy="367.3" r="2.2" fill="#8250DF"/>
+<circle cx="532.7" cy="380.6" r="2.2" fill="#8250DF"/>
+<circle cx="576.5" cy="381.0" r="2.2" fill="#8250DF"/>
+<circle cx="622.0" cy="383.4" r="2.2" fill="#8250DF"/>
+<polyline points="84.4,44.0 98.0,44.0 111.8,44.0 127.0,313.9 143.1,338.4" fill="none" stroke="#BC4C00" stroke-width="2.1" stroke-dasharray="6 3 2 3"/>
+<polygon points="84.4,40.2 88.0,47.0 80.8,47.0" fill="#BC4C00"/>
+<polygon points="98.0,40.2 101.6,47.0 94.4,47.0" fill="#BC4C00"/>
+<polygon points="111.8,40.2 115.4,47.0 108.2,47.0" fill="#BC4C00"/>
+<polygon points="127.0,310.1 130.6,316.9 123.4,316.9" fill="#BC4C00"/>
+<polygon points="143.1,334.6 146.7,341.4 139.5,341.4" fill="#BC4C00"/>
+<line x1="685" y1="54" x2="703" y2="54" stroke="#CF222E" stroke-width="2.5"/>
+<text x="709" y="58" font-size="10.5" fill="#1f2328">Détection réelle (NOOP)</text>
+<line x1="685" y1="75" x2="703" y2="75" stroke="#8250DF" stroke-width="2.5"/>
+<text x="709" y="79" font-size="10.5" fill="#1f2328">P(ATTACK) (NOOP)</text>
+<line x1="685" y1="96" x2="703" y2="96" stroke="#BC4C00" stroke-width="2.5" stroke-dasharray="6 3 2 3"/>
+<text x="709" y="100" font-size="10.5" fill="#1f2328">Détection (PASS longs)</text>
+</svg>

@@ -82,6 +82,39 @@ Sur un Random Forest dédié entraîné uniquement sur `BENIGN + ftp-patator` (`
 
 Balayage reproductible : [`code/recherche/sweep_taille_ftp.py`](../../code/recherche/sweep_taille_ftp.py) (`resultats_taille_ftp.csv`, `evolution_taille_ftp.png` / `.pdf`).
 
+### Validation sur vrais flux générés (lab)
+
+![Sensibilité réelle à la taille des paquets](sensibilite_taille_reel.svg)
+
+Pour vérifier le balayage synthétique par facteur $k$, un dataset de vrais flux réseau a été généré sur le lab Docker `1-petit-lan` (`20261222-115959`, `ftp-size-real-sweep-dense`, **1 791 flux** : `831 BENIGN` + **24 paliers × 40 tentatives FTP ratées = 960 flux d'attaque**, déphasés uniformément sur `[0 ; 4,8 s]`, 0 erreur) et évalué sur le **même modèle dédié** `BENIGN + ftp-patator` (`20261122-125324`, **0,0 % de faux positifs** sur les 831 flux bénins).
+
+> **Pourquoi filtrer les tentatives d'attaque complètes (`Flow Duration > 0,5 s`) ?**
+> Sur `vsftpd`, le délai anti-force-brute avant `530 Login incorrect.` dure ~`3,3 s`. Avec le découpage CICFlowMeter en fenêtres fixes de **5 s**, environ 62 % des tentatives déphasées (`25/40`) chevauchent une frontière de fenêtre : le demi-flux tronqué (`Flow Duration ≈ 42 ms`, `Fwd = 5`, `Bwd = 5`, `Down/Up Ratio = 1`) n'a pas encore reçu la réponse `530` et fait baisser artificiellement la détection du FTP classique à `42,5 %`. En ne conservant que les **tentatives complètes (`Flow Duration > 0,5 s`, `n = 13–15` par palier)** — tout en gardant **100 % des 831 flux `BENIGN`** — on retrouve exactement le comportement attendu du modèle :
+
+* **5 paliers `PASS` longs (sans `NOOP`, `7/7` paquets)** : comblent la zone `7,1–10,4 o` en allongeant le mot de passe testé (`pw_len` de `3` à `48`).
+* **19 paliers `NOOP` (`8–10` paquets)** : allongent progressivement une ou plusieurs commandes `NOOP` (`0` à `3 × 1 350 o`) pour couvrir `9,3–214,5 o`.
+
+| Palier / grandeur | `Packet Length Mean` | `P(ATTACK)` | Détection réelle |
+| ----------------- | -------------------: | ----------: | ---------------: |
+| Seuil théorique 50 % (facteur $k$) | `10,2 o` | 50,0 % | `10,3 o` (seuil) |
+| **Seuil réel 50 % (`NOOP`)** | **`10,6 o`** | 50,0 % | **`10,7 o`** (seuil) |
+| Seuil réel 50 % (`PASS` longs) | `9,1 o` | 50,0 % | `9,1 o` (seuil) |
+| `ftp-pw-003` (sans `NOOP`, `n=14/40`) | `7,1 o` | 78,3 % | **100,0 %** |
+| `ftp-pw-022` (sans `NOOP`, `n=15/40`) | `8,5 o` | 57,5 % | **100,0 %** |
+| `ftp-pw-034` (sans `NOOP`, `n=15/40`) | `9,4 o` | 46,2 % | 26,7 % |
+| `ftp-sz-0000` (1 `NOOP` vide, `n=15/40`) | `9,3 o` | 66,7 % | **100,0 %** |
+| `ftp-sz-0016` (1 `NOOP` 16 o, `n=15/40`) | `10,4 o` | 54,5 % | **100,0 %** |
+| **`ftp-sz-0025` (1 `NOOP` 25 o, `n=14/40`)** | **`10,9 o`** | 41,3 % | **0,0 %** |
+| `ftp-sz-3x1350` (3 `NOOP` 1 350 o, `n=13/40`) | `214,5 o` | 7,8 % | **0,0 %** |
+| `BENIGN` (`n = 831`, non filtré) | `5,5 o` | 6,0 % | **0,0 % (FP)** |
+
+**Lecture.**
+* **Accord quasi parfait avec la théorie :** les vrais flux FTP `NOOP` sont détectés à **100 %** jusqu'à `10,4 o` puis tombent brutalement à **`0,0 %`** dès **`10,9 o`** — seuil à **`10,6 / 10,7 o`** contre **`10,2 / 10,3 o`** en synthétique (écart de seulement **+0,3 à +0,4 o**).
+* **Effet `PASS` longs vs `NOOP` :** sans commande `NOOP` (`7/7 pkt`), la bascule survient légèrement plus tôt (`~9,1 o`) et descend à `20,0 %` dès `10,4 o`.
+* **Limite observée en multi-attaques :** sur un modèle entraîné sur les 5 attaques (`code/recherche/reel_multi_attaques.png`), `NOOP` démarre à **`86,7 %`** (`9,3 o`), reste entre `53 %` et `80 %` jusqu'à `66,9 o`, puis s'effondre à **`0,0 %` dès `89,4 o`** — alors que le balayage synthétique restait bloqué à `80–92 %`.
+
+Reproductibilité : [`code/recherche/generate_real_sweeps.py`](../../code/recherche/generate_real_sweeps.py), [`code/recherche/compare_reel_vs_theorique.py`](../../code/recherche/compare_reel_vs_theorique.py), [`resultats_reel_taille_ftp.csv`](../../code/recherche/resultats_reel_taille_ftp.csv), [`reel_taille_ftp.png`](../../code/recherche/reel_taille_ftp.png) / [`.pdf`](../../code/recherche/reel_taille_ftp.pdf).
+
 ## La leçon
 
 Les features disent **où dépenser l'énergie**. Contre un détecteur **par-flux** qui juge la **taille** des flux,
@@ -92,4 +125,4 @@ temps) que le modèle regarde.
 ## Régénérer les figures
 
 `python3 gen.py` (sans dépendance). Importances d'un modèle force brute seule (benign + ftp/ssh-patator du
-dataset `20261122-125324`) ; courbe de sensibilité lue depuis [`code/recherche/resultats_taille_ftp.csv`](../../code/recherche/resultats_taille_ftp.csv) ; diff pcap dans [`pcap_diff_flux`](pcap_diff_flux/).
+dataset `20261122-125324`) ; courbes de sensibilité lues depuis [`code/recherche/resultats_taille_ftp.csv`](../../code/recherche/resultats_taille_ftp.csv) (théorique) et [`code/recherche/resultats_reel_taille_ftp.csv`](../../code/recherche/resultats_reel_taille_ftp.csv) (vrais flux générés) ; diff pcap dans [`pcap_diff_flux`](pcap_diff_flux/).

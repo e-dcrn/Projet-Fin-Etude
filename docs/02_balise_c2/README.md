@@ -109,6 +109,27 @@ En faisant varier indépendamment le **Débit** (axe X, 4 features `/s`) et l'**
 
 Carte reproductible : [`code/recherche/sweep_heatmap_c2.py`](../../code/recherche/sweep_heatmap_c2.py) (`resultats_heatmap_c2.csv`, `heatmap_debit_iat.png` / `.pdf`).
 
+## Validation sur vrais flux générés (IAT et Débit)
+
+Pour valider expérimentalement les courbes synthétiques obtenues par facteur multiplicatif $k$, un dataset dense de **vraies balises C2 HTTP keep-alive** a été généré sur `1-petit-lan` (`20261222-121756`, `c2-timing-real-sweep-dense`, **1 505 flux** : `288 BENIGN` + **27 paliers × 34–50 flux = 1 217 flux d'attaque**, 6–8 connexions en parallèle déphasées uniformément sur `[0 ; 4,8 s]`, 0 erreur). Il est évalué sur le **même modèle dédié** (`beacon-train`, `20261201-210937`, **3,5 % de faux positifs** sur les 288 flux bénins).
+
+![Sensibilité réelle à l'IAT](sensibilite_iat_reel.svg)
+
+![Sensibilité réelle au débit](sensibilite_debit_reel.svg)
+
+| Axe (modèle dédié C2) | Seuil théorique 50 % (`P` / dét.) | Seuil réel 50 % (`P` / dét.) | Écart | Zone à 0 % de détection |
+| --------------------- | --------------------------------: | ---------------------------: | ----: | ----------------------- |
+| **IAT (`Flow IAT Mean`)** | `101,3` / `99,3 ms` | **`103,0` / `94,7 ms`** | `+1,7` / `−4,6 ms` | `≤ 83 ms` (`≤ 0,45 s`) |
+| **Débit (`Flow Packets/s`)** | `10,18` / `10,64 pkt/s` | **`9,94` / `10,80 pkt/s`** | `−0,24` / `+0,16 pkt/s` | `≥ 12,2 pkt/s` (`≤ 0,45 s`) |
+
+**Lecture.**
+* **Validation directe du couplage physique :** les 25 paliers réguliers (`0,015 s` à `3,2 s`) tracent une sigmoïde lisse qui se superpose quasi exactement au balayage couplé théorique : la transition passe de **`0 %`** (`83 ms` / `12,2 pkt/s`) à **`14 %`** (`91,9 ms` / `11,1 pkt/s`), **`72 %`** (`96,4 ms` / `10,6 pkt/s`), **`85 %`** (`107,8 ms` / `9,5 pkt/s`) et **`93 %`** (`127 ms` / `8,1 pkt/s`).
+* **Coalescence TCP à très haute cadence (`< 40 ms`) :** entre `0,015 s` et `0,040 s`, Nagle et les ACK différés regroupent plusieurs requêtes/réponses dans un même paquet (`Packet Length Mean` monte de `47,2 o` à `118,0 o`, et `c2-int-0040ms` descend à `58,8 pkt/s` sous `c2-int-0060ms` à `66,9 pkt/s`). Cela ne change pas le verdict (**0 % détectée**).
+* **Effet de bord et coupure de la fenêtre de 5 s :** dès `3,2 s` (`c2-int-3200ms`), certaines fenêtres ne capturent plus qu'une seule requête, provoquant un creux (`57,8 %`, `P = 0,411`). À `4,5 s` et `6,0 s` (`c2-slow-4500ms` / `c2-slow-6000ms`, exclus de la courbe continue), il ne reste plus qu'une requête isolée par fenêtre (`IAT ≈ 0,10–0,11 ms`, `Pkt/s > 10 800`), faisant chuter la détection à **`22,4 %`** et **`17,5 %`**.
+* **Limite observée en multi-attaques :** sur le modèle multi-attaques (`code/recherche/reel_multi_attaques.png`), les vrais flux C2 chutent de `100 %` (`≥ 167 ms`) vers **`0–4 %`** (`≤ 36 ms` / `≥ 28 pkt/s`), car accélérer la balise gonfle aussi les compteurs cumulés de paquets/flags dans la fenêtre de 5 s (figés dans le balayage synthétique). À l'inverse, `4,5 s` (`91,8 %`) et `6,0 s` (`100 %`) y sont classés comme attaques courtes.
+
+Reproductibilité : [`code/recherche/generate_real_sweeps.py`](../../code/recherche/generate_real_sweeps.py), [`code/recherche/compare_reel_vs_theorique.py`](../../code/recherche/compare_reel_vs_theorique.py), [`resultats_reel_c2_sweep.csv`](../../code/recherche/resultats_reel_c2_sweep.csv), [`reel_iat.png`](../../code/recherche/reel_iat.png) / [`.pdf`](../../code/recherche/reel_iat.pdf), [`reel_debit.png`](../../code/recherche/reel_debit.png) / [`.pdf`](../../code/recherche/reel_debit.pdf).
+
 ## Régénérer les figures
 
-`python3 gen.py` (sans dépendance). Importances issues du modèle `20261201-212817` (balise) ; courbes et carte 2D lues depuis [`code/recherche/resultats_iat.csv`](../../code/recherche/resultats_iat.csv), [`code/recherche/resultats_debit.csv`](../../code/recherche/resultats_debit.csv) et [`code/recherche/resultats_heatmap_c2.csv`](../../code/recherche/resultats_heatmap_c2.csv).
+`python3 gen.py` (sans dépendance). Importances issues du modèle `20261201-212817` (balise) ; courbes et carte 2D lues depuis [`code/recherche/resultats_iat.csv`](../../code/recherche/resultats_iat.csv), [`code/recherche/resultats_debit.csv`](../../code/recherche/resultats_debit.csv), [`code/recherche/resultats_heatmap_c2.csv`](../../code/recherche/resultats_heatmap_c2.csv) et [`code/recherche/resultats_reel_c2_sweep.csv`](../../code/recherche/resultats_reel_c2_sweep.csv) (vrais flux générés).

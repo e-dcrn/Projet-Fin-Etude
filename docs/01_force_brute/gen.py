@@ -2,7 +2,8 @@
 # Attaque 1 — Force brute. Produit trois SVG :
 #   frise_temporisation.svg  : évasion par temporisation — détecteur fenêtré du papier vs son évasion (TANTRA) vs notre détecteur par-flux
 #   features_force_brute.svg : importances de features d'un modèle force brute seule (benign + ftp/ssh-patator)
-#   sensibilite_taille.svg   : sensibilité de la détection à la taille des paquets (source : code/recherche/resultats_taille_ftp.csv)
+#   sensibilite_taille.svg      : sensibilité de la détection à la taille des paquets (source : code/recherche/resultats_taille_ftp.csv)
+#   sensibilite_taille_reel.svg : validation sur vrais flux générés (source : code/recherche/resultats_reel_taille_ftp.csv)
 # Aucune dépendance : python3 gen.py
 import csv
 import math
@@ -202,9 +203,95 @@ def sensibilite_taille():
     open(os.path.join(OUT, "sensibilite_taille.svg"), "w").write("\n".join(s))
 
 
+# ---------------------------------------------------------------- sensibilité réelle (vrais flux générés)
+def sensibilite_taille_reel():
+    path = os.path.join(RECHERCHE, "resultats_reel_taille_ftp.csv")
+    data_lines = []
+    with open(path, newline="") as fh:
+        for line in fh:
+            if "=" in line and not line.startswith(("ftp", "BENIGN", "label,")):
+                continue
+            if line.strip():
+                data_lines.append(line)
+    rows = list(csv.DictReader(data_lines))
+    sz = sorted(
+        [{k: (float(v) if k != "label" else v) for k, v in r.items()} for r in rows if r["label"].startswith("ftp-sz-")],
+        key=lambda r: r["pkt_len_mean"],
+    )
+    pw = sorted(
+        [{k: (float(v) if k != "label" else v) for k, v in r.items()} for r in rows if r["label"].startswith("ftp-pw-")],
+        key=lambda r: r["pkt_len_mean"],
+    )
+
+    W, H = 910, 470
+    L, RM, Tp, B = 74, 235, 44, 58
+    R = W - RM
+    pw_px, ph = R - L, H - Tp - B
+    x_min, x_max = 6.69, 300.0
+    lmin, lmax = math.log10(x_min), math.log10(x_max)
+
+    def px(v): return L + (math.log10(max(v, x_min)) - lmin) / (lmax - lmin) * pw_px
+    def py(v): return Tp + (1.0 - v) * ph
+
+    SC = dict(grid="#e2e5ea", ref="#8c959f", det="#CF222E", bloc="#8250DF", pw="#BC4C00")
+
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}" font-size="12.5">',
+         f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
+         f'<text x="{L}" y="28" font-size="16" font-weight="700" fill="{C["name"]}">Force brute FTP : vrais flux complets (&gt; 0,5 s)</text>']
+
+    for g in range(0, 101, 20):
+        y = py(g / 100)
+        s.append(f'<line x1="{L}" y1="{y:.1f}" x2="{R}" y2="{y:.1f}" stroke="{SC["grid"]}"/>')
+        s.append(f'<text x="{L-8}" y="{y+4:.1f}" text-anchor="end" font-size="11" fill="{C["mut"]}">{g} %</text>')
+
+    ymid = Tp + ph / 2
+    s.append(f'<text x="18" y="{ymid:.1f}" text-anchor="middle" font-size="12" fill="{C["name"]}" transform="rotate(-90 18 {ymid:.1f})">Probabilité / Taux de détection</text>')
+
+    for tv, tlbl in [(7, "7 o"), (10, "10 o"), (20, "20 o"), (40, "40 o"), (80, "80 o"), (150, "150 o"), (250, "250 o")]:
+        x = px(tv)
+        s.append(f'<line x1="{x:.1f}" y1="{Tp}" x2="{x:.1f}" y2="{Tp+ph}" stroke="{SC["grid"]}"/>')
+        s.append(f'<text x="{x:.1f}" y="{Tp+ph+20}" text-anchor="middle" font-size="11" fill="{C["mut"]}">{tlbl}</text>')
+
+    s.append(f'<text x="{(L+R)/2:.0f}" y="{H-14}" text-anchor="middle" font-size="12" fill="{C["name"]}">Packet Length Mean (octets, échelle logarithmique)</text>')
+
+    y50 = py(0.5)
+    s.append(f'<line x1="{L}" y1="{y50:.1f}" x2="{R}" y2="{y50:.1f}" stroke="{SC["ref"]}" stroke-dasharray="5 4" stroke-width="1.4"/>')
+
+    # Courbes NOOP (detection + P(ATTACK))
+    for key, col, width, r_pt in [("det", SC["det"], 2.4, 2.8), ("p_attack", SC["bloc"], 2.1, 2.2)]:
+        pts = " ".join(f"{px(r['pkt_len_mean']):.1f},{py(r[key]):.1f}" for r in sz if x_min <= r["pkt_len_mean"] <= x_max)
+        s.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{width}"/>')
+        for r in sz:
+            if x_min <= r["pkt_len_mean"] <= x_max:
+                s.append(f'<circle cx="{px(r["pkt_len_mean"]):.1f}" cy="{py(r[key]):.1f}" r="{r_pt}" fill="{col}"/>')
+
+    # Courbe PASS longs (sans NOOP)
+    pts_pw = " ".join(f"{px(r['pkt_len_mean']):.1f},{py(r['det']):.1f}" for r in pw if x_min <= r["pkt_len_mean"] <= x_max)
+    s.append(f'<polyline points="{pts_pw}" fill="none" stroke="{SC["pw"]}" stroke-width="2.1" stroke-dasharray="6 3 2 3"/>')
+    for r in pw:
+        if x_min <= r["pkt_len_mean"] <= x_max:
+            cx, cy = px(r["pkt_len_mean"]), py(r["det"])
+            s.append(f'<polygon points="{cx:.1f},{cy-3.8:.1f} {cx+3.6:.1f},{cy+3.0:.1f} {cx-3.6:.1f},{cy+3.0:.1f}" fill="{SC["pw"]}"/>')
+
+    ly = Tp + 10
+    for lbl, col, dash in [
+        ("Détection réelle (NOOP)", SC["det"], None),
+        ("P(ATTACK) (NOOP)", SC["bloc"], None),
+        ("Détection (PASS longs)", SC["pw"], "6 3 2 3"),
+    ]:
+        da = f' stroke-dasharray="{dash}"' if dash else ""
+        s.append(f'<line x1="{R+10}" y1="{ly}" x2="{R+28}" y2="{ly}" stroke="{col}" stroke-width="2.5"{da}/>')
+        s.append(f'<text x="{R+34}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">{lbl}</text>')
+        ly += 21
+
+    s.append('</svg>')
+    open(os.path.join(OUT, "sensibilite_taille_reel.svg"), "w").write("\n".join(s))
+
+
 frise()
 barchart(FEATS, "Features du modèle (force brute)",
          "Décision dominée par les tailles de paquets — pas par l'espacement des flux.",
          "features_force_brute.svg", ["size", "timing", "other", "flag"])
 sensibilite_taille()
+sensibilite_taille_reel()
 print("OK:", sorted(f for f in os.listdir(OUT) if f.endswith(".svg")))

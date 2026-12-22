@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="470" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="12.5">
+<rect width="910" height="470" fill="#ffffff"/>
+<text x="74" y="28" font-size="16" font-weight="700" fill="#1f2328">Balise C2 (IAT) : vrais flux générés (lab, 34–50 flux/palier)</text>
+<line x1="74" y1="412.0" x2="675" y2="412.0" stroke="#e2e5ea"/>
+<text x="66" y="416.0" text-anchor="end" font-size="11" fill="#57606a">0 %</text>
+<line x1="74" y1="338.4" x2="675" y2="338.4" stroke="#e2e5ea"/>
+<text x="66" y="342.4" text-anchor="end" font-size="11" fill="#57606a">20 %</text>
+<line x1="74" y1="264.8" x2="675" y2="264.8" stroke="#e2e5ea"/>
+<text x="66" y="268.8" text-anchor="end" font-size="11" fill="#57606a">40 %</text>
+<line x1="74" y1="191.2" x2="675" y2="191.2" stroke="#e2e5ea"/>
+<text x="66" y="195.2" text-anchor="end" font-size="11" fill="#57606a">60 %</text>
+<line x1="74" y1="117.6" x2="675" y2="117.6" stroke="#e2e5ea"/>
+<text x="66" y="121.6" text-anchor="end" font-size="11" fill="#57606a">80 %</text>
+<line x1="74" y1="44.0" x2="675" y2="44.0" stroke="#e2e5ea"/>
+<text x="66" y="48.0" text-anchor="end" font-size="11" fill="#57606a">100 %</text>
+<text x="18" y="228.0" text-anchor="middle" font-size="12" fill="#1f2328" transform="rotate(-90 18 228.0)">Probabilité / Taux de détection</text>
+<line x1="91.1" y1="44" x2="91.1" y2="412" stroke="#e2e5ea"/>
+<text x="91.1" y="432" text-anchor="middle" font-size="11" fill="#57606a">1 ms</text>
+<line x1="268.0" y1="44" x2="268.0" y2="412" stroke="#e2e5ea"/>
+<text x="268.0" y="432" text-anchor="middle" font-size="11" fill="#57606a">10 ms</text>
+<line x1="444.9" y1="44" x2="444.9" y2="412" stroke="#e2e5ea"/>
+<text x="444.9" y="432" text-anchor="middle" font-size="11" fill="#57606a">100 ms</text>
+<line x1="621.8" y1="44" x2="621.8" y2="412" stroke="#e2e5ea"/>
+<text x="621.8" y="432" text-anchor="middle" font-size="11" fill="#57606a">1 000 ms</text>
+<text x="374" y="456" text-anchor="middle" font-size="12" fill="#1f2328">Flow IAT Mean (ms, échelle logarithmique)</text>
+<line x1="74" y1="228.0" x2="675" y2="228.0" stroke="#8c959f" stroke-dasharray="5 4" stroke-width="1.4"/>
+<polyline points="246.7,412.0 285.5,412.0 299.1,412.0 309.1,412.0 312.9,412.0 341.1,412.0 365.5,412.0 388.5,412.0 408.8,412.0 422.4,412.0 430.9,412.0 438.4,360.7 442.1,145.8 446.3,138.1 450.6,98.8 456.8,79.0 463.3,68.5 469.6,73.4 476.1,68.0 484.1,66.1 497.1,60.0 504.3,76.0 506.0,80.8 514.1,199.4 523.4,89.0" fill="none" stroke="#CF222E" stroke-width="2.4"/>
+<circle cx="246.7" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="285.5" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="299.1" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="309.1" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="312.9" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="341.1" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="365.5" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="388.5" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="408.8" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="422.4" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="430.9" cy="412.0" r="2.8" fill="#CF222E"/>
+<circle cx="438.4" cy="360.7" r="2.8" fill="#CF222E"/>
+<circle cx="442.1" cy="145.8" r="2.8" fill="#CF222E"/>
+<circle cx="446.3" cy="138.1" r="2.8" fill="#CF222E"/>
+<circle cx="450.6" cy="98.8" r="2.8" fill="#CF222E"/>
+<circle cx="456.8" cy="79.0" r="2.8" fill="#CF222E"/>
+<circle cx="463.3" cy="68.5" r="2.8" fill="#CF222E"/>
+<circle cx="469.6" cy="73.4" r="2.8" fill="#CF222E"/>
+<circle cx="476.1" cy="68.0" r="2.8" fill="#CF222E"/>
+<circle cx="484.1" cy="66.1" r="2.8" fill="#CF222E"/>
+<circle cx="497.1" cy="60.0" r="2.8" fill="#CF222E"/>
+<circle cx="504.3" cy="76.0" r="2.8" fill="#CF222E"/>
+<circle cx="506.0" cy="80.8" r="2.8" fill="#CF222E"/>
+<circle cx="514.1" cy="199.4" r="2.8" fill="#CF222E"/>
+<circle cx="523.4" cy="89.0" r="2.8" fill="#CF222E"/>
+<polyline points="246.7,365.3 285.5,366.4 299.1,358.5 309.1,374.9 312.9,347.3 341.1,345.9 365.5,347.6 388.5,343.2 408.8,334.5 422.4,325.3 430.9,315.1 438.4,270.2 442.1,248.9 446.3,233.6 450.6,205.3 456.8,177.8 463.3,162.6 469.6,131.7 476.1,95.0 484.1,64.6 497.1,121.0 504.3,158.5 506.0,140.8 514.1,260.9 523.4,167.8" fill="none" stroke="#087E8B" stroke-width="2.2"/>
+<circle cx="246.7" cy="365.3" r="2.2" fill="#087E8B"/>
+<circle cx="285.5" cy="366.4" r="2.2" fill="#087E8B"/>
+<circle cx="299.1" cy="358.5" r="2.2" fill="#087E8B"/>
+<circle cx="309.1" cy="374.9" r="2.2" fill="#087E8B"/>
+<circle cx="312.9" cy="347.3" r="2.2" fill="#087E8B"/>
+<circle cx="341.1" cy="345.9" r="2.2" fill="#087E8B"/>
+<circle cx="365.5" cy="347.6" r="2.2" fill="#087E8B"/>
+<circle cx="388.5" cy="343.2" r="2.2" fill="#087E8B"/>
+<circle cx="408.8" cy="334.5" r="2.2" fill="#087E8B"/>
+<circle cx="422.4" cy="325.3" r="2.2" fill="#087E8B"/>
+<circle cx="430.9" cy="315.1" r="2.2" fill="#087E8B"/>
+<circle cx="438.4" cy="270.2" r="2.2" fill="#087E8B"/>
+<circle cx="442.1" cy="248.9" r="2.2" fill="#087E8B"/>
+<circle cx="446.3" cy="233.6" r="2.2" fill="#087E8B"/>
+<circle cx="450.6" cy="205.3" r="2.2" fill="#087E8B"/>
+<circle cx="456.8" cy="177.8" r="2.2" fill="#087E8B"/>
+<circle cx="463.3" cy="162.6" r="2.2" fill="#087E8B"/>
+<circle cx="469.6" cy="131.7" r="2.2" fill="#087E8B"/>
+<circle cx="476.1" cy="95.0" r="2.2" fill="#087E8B"/>
+<circle cx="484.1" cy="64.6" r="2.2" fill="#087E8B"/>
+<circle cx="497.1" cy="121.0" r="2.2" fill="#087E8B"/>
+<circle cx="504.3" cy="158.5" r="2.2" fill="#087E8B"/>
+<circle cx="506.0" cy="140.8" r="2.2" fill="#087E8B"/>
+<circle cx="514.1" cy="260.9" r="2.2" fill="#087E8B"/>
+<circle cx="523.4" cy="167.8" r="2.2" fill="#087E8B"/>
+<line x1="685" y1="54" x2="703" y2="54" stroke="#CF222E" stroke-width="2.5"/>
+<text x="709" y="58" font-size="10.5" fill="#1f2328">Détection réelle (vrais flux C2)</text>
+<line x1="685" y1="75" x2="703" y2="75" stroke="#087E8B" stroke-width="2.5"/>
+<text x="709" y="79" font-size="10.5" fill="#1f2328">P(ATTACK) (vrais flux C2)</text>
+</svg>

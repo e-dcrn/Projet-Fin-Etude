@@ -4,7 +4,9 @@
 #   features_beacon.svg   : importances de features du modèle balise (modèle 20261201-212817)
 #   sensibilite_iat.svg   : sensibilité de la détection à l'IAT (source : code/recherche/resultats_iat.csv)
 #   sensibilite_debit.svg : sensibilité de la détection au débit (source : code/recherche/resultats_debit.csv)
-#   heatmap_debit_iat.svg : carte 2D P(ATTACK) selon Débit × IAT (source : code/recherche/resultats_heatmap_c2.csv)
+#   sensibilite_iat_reel.svg   : validation sur vrais flux générés IAT (source : code/recherche/resultats_reel_c2_sweep.csv)
+#   sensibilite_debit_reel.svg : validation sur vrais flux générés Débit (source : code/recherche/resultats_reel_c2_sweep.csv)
+#   heatmap_debit_iat.svg      : carte 2D P(ATTACK) selon Débit × IAT (source : code/recherche/resultats_heatmap_c2.csv)
 # Aucune dépendance : python3 gen.py
 import csv
 import math
@@ -411,9 +413,102 @@ def heatmap_debit_iat():
     open(os.path.join(OUT, "heatmap_debit_iat.svg"), "w").write("\n".join(s))
 
 
+def _read_real_c2_csv():
+    path = os.path.join(RECHERCHE, "resultats_reel_c2_sweep.csv")
+    data_lines = []
+    with open(path, newline="") as fh:
+        for line in fh:
+            if "=" in line and not line.startswith(("c2-", "BENIGN", "label,")):
+                continue
+            if line.strip():
+                data_lines.append(line)
+    rows = []
+    for r in csv.DictReader(data_lines):
+        if not r["label"].startswith("c2-int-"):
+            continue
+        item = {k: (float(v) if k != "label" else v) for k, v in r.items()}
+        if item["flow_iat_mean_ms"] >= 1.0:
+            rows.append(item)
+    return rows
+
+
+def _svg_sensitivity_real(out_name, title, xlabel, rows, x_key, x_min, x_max, ticks, legend_lbl="vrais flux C2"):
+    W, H = 910, 470
+    L, RM, Tp, B = 74, 235, 44, 58
+    R = W - RM
+    pw, ph = R - L, H - Tp - B
+    lmin, lmax = math.log10(x_min), math.log10(x_max)
+
+    def px(v): return L + (math.log10(max(v, x_min)) - lmin) / (lmax - lmin) * pw
+    def py(v): return Tp + (1.0 - v) * ph
+
+    rows = sorted(rows, key=lambda r: r[x_key])
+    s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" font-family="{FONT}" font-size="12.5">',
+         f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
+         f'<text x="{L}" y="28" font-size="16" font-weight="700" fill="{C["name"]}">{title}</text>']
+
+    for g in range(0, 101, 20):
+        y = py(g / 100)
+        s.append(f'<line x1="{L}" y1="{y:.1f}" x2="{R}" y2="{y:.1f}" stroke="{SCOL["grid"]}"/>')
+        s.append(f'<text x="{L-8}" y="{y+4:.1f}" text-anchor="end" font-size="11" fill="{C["mut"]}">{g} %</text>')
+
+    ymid = Tp + ph / 2
+    s.append(f'<text x="18" y="{ymid:.1f}" text-anchor="middle" font-size="12" fill="{C["name"]}" transform="rotate(-90 18 {ymid:.1f})">Probabilité / Taux de détection</text>')
+
+    for tv, tlbl in ticks:
+        x = px(tv)
+        s.append(f'<line x1="{x:.1f}" y1="{Tp}" x2="{x:.1f}" y2="{Tp+ph}" stroke="{SCOL["grid"]}"/>')
+        s.append(f'<text x="{x:.1f}" y="{Tp+ph+20}" text-anchor="middle" font-size="11" fill="{C["mut"]}">{tlbl}</text>')
+
+    s.append(f'<text x="{(L+R)/2:.0f}" y="{H-14}" text-anchor="middle" font-size="12" fill="{C["name"]}">{xlabel}</text>')
+
+    y50 = py(0.5)
+    s.append(f'<line x1="{L}" y1="{y50:.1f}" x2="{R}" y2="{y50:.1f}" stroke="{SCOL["ref"]}" stroke-dasharray="5 4" stroke-width="1.4"/>')
+
+    for key, col, width, r_pt in [("det", SCOL["det"], 2.4, 2.8), ("p_attack", SCOL["couple"], 2.2, 2.2)]:
+        pts = " ".join(f"{px(r[x_key]):.1f},{py(r[key]):.1f}" for r in rows if x_min <= r[x_key] <= x_max)
+        s.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{width}"/>')
+        for r in rows:
+            if x_min <= r[x_key] <= x_max:
+                s.append(f'<circle cx="{px(r[x_key]):.1f}" cy="{py(r[key]):.1f}" r="{r_pt}" fill="{col}"/>')
+
+    ly = Tp + 10
+    for lbl, col in [(f"Détection réelle ({legend_lbl})", SCOL["det"]), (f"P(ATTACK) ({legend_lbl})", SCOL["couple"])]:
+        s.append(f'<line x1="{R+10}" y1="{ly}" x2="{R+28}" y2="{ly}" stroke="{col}" stroke-width="2.5"/>')
+        s.append(f'<text x="{R+34}" y="{ly+4}" font-size="10.5" fill="{C["name"]}">{lbl}</text>')
+        ly += 21
+
+    s.append('</svg>')
+    open(os.path.join(OUT, out_name), "w").write("\n".join(s))
+
+
+def sensibilite_iat_reel():
+    rows = _read_real_c2_csv()
+    _svg_sensitivity_real(
+        "sensibilite_iat_reel.svg",
+        "Balise C2 (IAT) : vrais flux générés (lab, 34–50 flux/palier)",
+        "Flow IAT Mean (ms, échelle logarithmique)",
+        rows, "flow_iat_mean_ms", 0.8, 2000.0,
+        [(1, "1 ms"), (10, "10 ms"), (100, "100 ms"), (1000, "1 000 ms")],
+    )
+
+
+def sensibilite_debit_reel():
+    rows = _read_real_c2_csv()
+    _svg_sensitivity_real(
+        "sensibilite_debit_reel.svg",
+        "Balise C2 (Débit) : vrais flux générés (lab, 34–50 flux/palier)",
+        "Flow Packets/s (échelle logarithmique)",
+        rows, "flow_packets_s", 0.5, 200.0,
+        [(1, "1 pkt/s"), (10, "10 pkt/s"), (100, "100 pkt/s")],
+    )
+
+
 frise()
 barchart()
 sensibilite_iat()
 sensibilite_debit()
+sensibilite_iat_reel()
+sensibilite_debit_reel()
 heatmap_debit_iat()
 print("OK:", sorted(f for f in os.listdir(OUT) if f.endswith('.svg')))
