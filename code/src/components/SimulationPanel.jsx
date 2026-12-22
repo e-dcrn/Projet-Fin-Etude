@@ -39,18 +39,22 @@ export default function SimulationPanel({ traffic, topology }) {
   const [attackId, setAttackId] = useState('');
   const [target, setTarget] = useState(serverIp);
   const [speed, setSpeed] = useState('fast');
+  const [attackParams, setAttackParams] = useState({});
 
   const { busy, error, act } = useAction();
   const attack = traffic.attacks.find((a) => a.id === attackId);
   const nameOf = (id) => topology.nodes.find((n) => n.id === id)?.name ?? id;
   const benignOn = traffic.benign.length > 0;
+  const defaultsOf = (item) => Object.fromEntries((item?.params ?? []).map((p) => [p.id, p.default]));
 
   // Changement d'attaque : on garde la cible si elle reste valable, sinon le
   // serveur (attaque sur une IP) ou le premier sous-réseau (scan de réseau).
   const chooseAttack = (id) => {
-    const needs = traffic.attacks.find((a) => a.id === id)?.needs;
+    const selected = traffic.attacks.find((a) => a.id === id);
+    const needs = selected?.needs;
     const options = attackTargets(topology, needs).map((t) => t.value);
     setAttackId(id);
+    setAttackParams(defaultsOf(selected));
     setTarget((prev) => (options.includes(prev) ? prev : needs === 'subnet' ? options[0] ?? '' : serverIp));
   };
 
@@ -163,8 +167,11 @@ export default function SimulationPanel({ traffic, topology }) {
           </label>
 
           <label className="field field--compact">
-            <span className="field__label">Vitesse</span>
-            <select className="field__input" value={speed} onChange={(e) => setSpeed(e.target.value)}>
+            <span className="field__label">
+              Vitesse{attack?.usesSpeed === false ? ' (non utilisée)' : ''}
+            </span>
+            <select className="field__input" value={speed} onChange={(e) => setSpeed(e.target.value)}
+              disabled={attack?.usesSpeed === false}>
               {traffic.speeds.map((s) => (
                 <option key={s.id} value={s.id}>{s.label}</option>
               ))}
@@ -173,8 +180,43 @@ export default function SimulationPanel({ traffic, topology }) {
         </div>
         {attack && <p className="field__hint">{attack.description}</p>}
 
+        {attack?.params?.length > 0 && (
+          <div className="attack-params">
+            <div className="attack-params__head">
+              <span className="field__label">Paramètres de l'attaque</span>
+              <button type="button" className="btn btn--ghost btn--xs" onClick={() => setAttackParams(defaultsOf(attack))}>
+                Réinitialiser
+              </button>
+            </div>
+            <div className="attack-params__grid">
+              {attack.params.map((p) => {
+                const value = attackParams[p.id] ?? p.default;
+                return (
+                  <label key={p.id} className="field field--compact">
+                    <span className="field__label">{p.label}</span>
+                    {p.type === 'select' ? (
+                      <select className="field__input" value={value}
+                        onChange={(e) => setAttackParams((prev) => ({ ...prev, [p.id]: e.target.value }))}>
+                        {p.options.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+                      </select>
+                    ) : (
+                      <input className="field__input" type="number" min={p.min} max={p.max} step={p.step ?? 1}
+                        value={value}
+                        onChange={(e) => setAttackParams((prev) => ({
+                          ...prev,
+                          [p.id]: e.target.value === '' ? '' : Number(e.target.value),
+                        }))} />
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="traffic-actions">
-          <button type="button" className="btn btn--danger" onClick={() => act(() => traffic.runScenario(source, attackId, target, speed))}
+          <button type="button" className="btn btn--danger"
+            onClick={() => act(() => traffic.runScenario(source, attackId, target, speed, attackParams))}
             disabled={busy || !source || !attackId || !target}>
             <TargetIcon />Lancer
           </button>

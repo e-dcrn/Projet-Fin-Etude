@@ -55,9 +55,9 @@ export const startBenign = (node, profile, targets, dest = 'all', kinds = ['icmp
 export const stopBenign = (node) =>
   request(`/lab/traffic/benign${node ? `?node=${encodeURIComponent(node)}` : ''}`, { method: 'DELETE' });
 
-/** Lance un scénario d'audit (une fois) depuis `source` vers `target`, à la vitesse `speed` → description du scénario. */
-export const runScenario = (source, attack, target, speed = 'fast') =>
-  request('/lab/scenarios', { method: 'POST', body: JSON.stringify({ source, attack, target, speed }) });
+/** Lance un scénario d'audit (une fois) depuis `source` vers `target`, à la vitesse `speed` avec paramètres optionnels → description du scénario. */
+export const runScenario = (source, attack, target, speed = 'fast', params = {}) =>
+  request('/lab/scenarios', { method: 'POST', body: JSON.stringify({ source, attack, target, speed, params }) });
 
 /** Interrompt un scénario en cours (id), ou tous les scénarios en cours (sans id). */
 export const stopScenarios = (id) =>

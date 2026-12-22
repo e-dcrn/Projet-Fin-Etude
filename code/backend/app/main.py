@@ -38,7 +38,7 @@ Lancement : uvicorn app.main:app --port 8000 --reload   (depuis code/backend)
 """
 
 import logging
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -145,6 +145,7 @@ class ScenarioRequest(BaseModel):
     attack: str  # identifiant dans le catalogue (voir traffic.ATTACKS)
     target: str  # cible : adresse IP ou sous-réseau selon le scénario
     speed: str = "fast"  # vitesse (voir traffic.SPEEDS)
+    params: Dict[str, Any] = Field(default_factory=dict)
 
 
 @app.get("/api/lab/traffic")
@@ -170,7 +171,7 @@ def stop_benign(node: Optional[str] = None):
 
 @app.post("/api/lab/scenarios", status_code=201)
 def run_scenario(req: ScenarioRequest):
-    return traffic.run_scenario(req.source, req.attack, req.target, req.speed)
+    return traffic.run_scenario(req.source, req.attack, req.target, req.speed, req.params)
 
 
 @app.post("/api/lab/scenarios/stop")

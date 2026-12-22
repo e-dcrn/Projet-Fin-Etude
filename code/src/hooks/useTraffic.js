@@ -52,7 +52,7 @@ export function useTraffic(active) {
   );
   const stopBenign = useCallback((node) => act(() => api.stopBenign(node)), [act]);
   const runScenario = useCallback(
-    (source, attack, target, speed) => act(() => api.runScenario(source, attack, target, speed)),
+    (source, attack, target, speed, params) => act(() => api.runScenario(source, attack, target, speed, params)),
     [act],
   );
   const stopScenarios = useCallback((id) => act(() => api.stopScenarios(id)), [act]);
