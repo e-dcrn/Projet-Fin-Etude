@@ -50,6 +50,8 @@ from app.training import (  # noqa: E402
     ModelStore,
     Trainer,
     TrainingPlan,
+    _resolve_multi_triggers,
+    _trigger_dicts,
     apply_triggers,
     backdoor_evasion_by_attack,
     backdoor_evasion_rate,
@@ -76,7 +78,7 @@ GREEN = "#1A7F37"
 PURPLE = "#8250DF"
 ORANGE = "#BC4C00"
 GRAY = "#6A737D"
-RATES_5_TO_60 = [round(i / 100.0, 2) for i in range(5, 65, 5)]  # 5%, 10%, ..., 60%
+RATES_0_TO_60 = [round(i / 100.0, 2) for i in range(0, 65, 5)]  # 0%, 5%, 10%, ..., 60%
 
 
 def _train_memory(
@@ -247,12 +249,12 @@ def plot_piste1(df_p1: pd.DataFrame, attack_classes: List[str]) -> None:
     ax2.plot(xp, same_means, "-", color=RED, lw=2.3, label="Classe ciblée")
     ax2.plot(xp, other_means, "-", color=TEAL, lw=2.3, label="Autres classes (transfert)")
     ax2.plot(xp, gini_means, "--", color=PURPLE, lw=1.9, label="Importance Gini URG")
-    ax2.set_xlim(5, 60)
+    ax2.set_xlim(0, 60)
     ax2.set_ylim(-4, 106)
-    ax2.set_xticks([5, 10, 20, 30, 40, 50, 60])
+    ax2.set_xticks([0, 10, 20, 30, 40, 50, 60])
     ax2.set_xlabel("Fraction empoisonnée dans la classe cible (%)", fontsize=9)
     ax2.set_ylabel("Taux / Part (%)", fontsize=9)
-    ax2.set_title("Effet du taux (5 à 60 %, moy. des 5 cibles)", fontsize=10, fontweight="bold", color=BLUE)
+    ax2.set_title("Effet du taux (0 à 60 %, moy. des 5 cibles)", fontsize=10, fontweight="bold", color=BLUE)
     ax2.grid(True, alpha=0.25)
     ax2.legend(fontsize=8, loc="center right")
 
@@ -283,18 +285,18 @@ def plot_piste2(df_p2: pd.DataFrame) -> None:
             y_e2e = sub["e2e_ftp_urg"].to_numpy() * 100.0
             ax1.plot(x, y_e2e, ":", color=color, lw=1.7, alpha=0.85)
 
-    ax1.set_xlim(5, 60)
+    ax1.set_xlim(0, 60)
     ax1.set_ylim(-4, 106)
-    ax1.set_xticks([5, 10, 20, 30, 40, 50, 60])
+    ax1.set_xticks([0, 10, 20, 30, 40, 50, 60])
     ax1.set_xlabel("Taux effectif d'empoisonnement (%)", fontsize=9)
     ax1.set_ylabel("Taux d'évasion sur le test (%)", fontsize=9)
     ax1.set_title("Évasion (trait plein : feature · pointillé : FTP E2E)", fontsize=9.8, fontweight="bold", color=BLUE)
     ax1.grid(True, alpha=0.25)
     ax1.legend(fontsize=8, loc="best")
 
-    ax2.set_xlim(5, 60)
+    ax2.set_xlim(0, 60)
     ax2.set_ylim(-2, max(20.0, float(df_p2["giniShare"].max()) * 115.0))
-    ax2.set_xticks([5, 10, 20, 30, 40, 50, 60])
+    ax2.set_xticks([0, 10, 20, 30, 40, 50, 60])
     ax2.set_xlabel("Taux effectif d'empoisonnement (%)", fontsize=9)
     ax2.set_ylabel("Importance Gini du trigger URG (%)", fontsize=9)
     ax2.set_title("Trace laissée dans les importances Gini", fontsize=9.8, fontweight="bold", color=BLUE)
@@ -320,9 +322,9 @@ def plot_piste3a(df_p3: pd.DataFrame) -> None:
     ax.plot(x, sub["maxTriggerGini"].to_numpy() * 100.0, "-", color=ORANGE, lw=2.1, label="Gini max 3A (1 des 3 flags)")
     ax.plot(xr, ref["maxTriggerGini"].to_numpy() * 100.0, "--", color=RED, lw=1.7, label="Gini max dirty-all (réf.)")
 
-    ax.set_xlim(5, 60)
+    ax.set_xlim(0, 60)
     ax.set_ylim(-4, 106)
-    ax.set_xticks([5, 10, 20, 30, 40, 50, 60])
+    ax.set_xticks([0, 10, 20, 30, 40, 50, 60])
     ax.set_xlabel("Taux d'empoisonnement (%)", fontsize=9)
     ax.set_ylabel("Taux / Part (%)", fontsize=9)
     ax.set_title("Option 3A : 3 drapeaux rares (URG + CWR + ECE)", fontsize=10, fontweight="bold", color=BLUE)
@@ -347,9 +349,9 @@ def plot_piste3b(df_p3: pd.DataFrame) -> None:
     ax.plot(x, sub["maxTriggerGini"].to_numpy() * 100.0, "-", color=ORANGE, lw=2.1, label="Gini max 3B (1 des 4 feat.)")
     ax.plot(xr, ref["maxTriggerGini"].to_numpy() * 100.0, "--", color=RED, lw=1.7, label="Gini max dirty-all (réf.)")
 
-    ax.set_xlim(5, 60)
+    ax.set_xlim(0, 60)
     ax.set_ylim(-4, 106)
-    ax.set_xticks([5, 10, 20, 30, 40, 50, 60])
+    ax.set_xticks([0, 10, 20, 30, 40, 50, 60])
     ax.set_xlabel("Taux d'empoisonnement (%)", fontsize=9)
     ax.set_ylabel("Taux / Part (%)", fontsize=9)
     ax.set_title("Option 3B : 4 features in-distribution", fontsize=10, fontweight="bold", color=BLUE)
@@ -442,11 +444,32 @@ def main() -> None:
     print(f"\nBaseline propre : det={base['metrics']['detectionRate']*100:.1f}%, fp={base['metrics']['falsePositiveRate']*100:.1f}%, E2E={base_e2e}")
 
     # ------------------------------------------------------------ Piste 1
-    print("\n=== 2. PISTE 1 — TRANSFERT INTER-ATTAQUES (5x5 x 12 taux : 5% -> 60%) ===")
+    print("\n=== 2. PISTE 1 — TRANSFERT INTER-ATTAQUES (5x5 x 13 taux : 0% -> 60%) ===")
     attack_classes = sorted(set(tr_clean["Label"].astype(str).str.strip()) - {BENIGN})
+    base_ev_by_atk_urg = backdoor_evasion_by_attack(
+        base["model"], base["x_test"], te_clean["Label"], [{"feature": "Fwd URG Flags", "value": 1.0}],
+    )
     p1_rows = []
-    for frac in RATES_5_TO_60:
+    for frac in RATES_0_TO_60:
         for tgt in attack_classes:
+            if frac == 0.0:
+                for row in base_ev_by_atk_urg:
+                    p1_rows.append({
+                        "fraction": 0.0,
+                        "targetAttack": tgt,
+                        "testAttack": row["label"],
+                        "flows": row["flows"],
+                        "evaded": row["evaded"],
+                        "evasionRate": row["evasionRate"],
+                        "detectionClean": base["metrics"]["detectionRate"],
+                        "fpClean": base["metrics"]["falsePositiveRate"],
+                        "giniShare": 0.0,
+                        "giniRank": None,
+                        "e2e_scan_urg": base_e2e["port-scan-backdoor"],
+                        "e2e_ftp_urg": base_e2e["ftp-backdoor-urg"],
+                        "e2e_c2_urg": base_e2e["http-beacon-urg"],
+                    })
+                continue
             res = _train_memory(tr_clean, te_clean, strategy="dirty_single_attack", fraction=frac, config={"targetAttack": tgt})
             e2e = _e2e_scores(res, e2e_frame)
             for row in res["evasionByAttack"]:
@@ -475,12 +498,32 @@ def main() -> None:
     tr_plus_urg = pd.concat([tr_clean, ben_urg], ignore_index=True)
     tr_plus_hard = pd.concat([tr_clean, ben_hard], ignore_index=True)
     p2_rows = []
+    base_ev_feat_urg = backdoor_evasion_rate(
+        base["model"], base["x_test"], base["y_test"], [{"feature": "Fwd URG Flags", "value": 1.0}],
+    )
     for mode, frame, strat, cfg_m in [
         ("dirty_all", tr_clean, "dirty_all", {}),
         ("clean_label_normal", tr_plus_urg, "clean_label_benign", {"mode": "real_traffic"}),
         ("clean_label_hard", tr_plus_hard, "clean_label_benign", {"mode": "real_traffic"}),
     ]:
-        for frac in RATES_5_TO_60:
+        for frac in RATES_0_TO_60:
+            if frac == 0.0:
+                p2_rows.append({
+                    "mode": mode,
+                    "requestedFraction": 0.0,
+                    "effectiveFraction": 0.0,
+                    "poisonedFlows": 0,
+                    "labelFlipped": False,
+                    "detectionClean": base["metrics"]["detectionRate"],
+                    "fpClean": base["metrics"]["falsePositiveRate"],
+                    "evasionFeature": base_ev_feat_urg,
+                    "giniShare": 0.0,
+                    "e2e_scan_urg": base_e2e["port-scan-backdoor"],
+                    "e2e_ftp_urg": base_e2e["ftp-backdoor-urg"],
+                    "e2e_c2_urg": base_e2e["http-beacon-urg"],
+                })
+                print(f"  {mode:20s} | req=   0% eff=  0.0% | det={base['metrics']['detectionRate']*100:5.1f}% | ev_feat={base_ev_feat_urg*100:5.1f}% | ev_ftp_e2e={(base_e2e['ftp-backdoor-urg'] or 0)*100:5.1f}% | gini= 0.0%")
+                continue
             res = _train_memory(frame, te_clean, strategy=strat, fraction=frac, config=cfg_m)
             e2e = _e2e_scores(res, e2e_frame)
             bd = res["backdoor"]
@@ -510,12 +553,45 @@ def main() -> None:
     p3_rows = []
     bcr_rows = []
     loc_summary: Dict[str, dict] = {}
+    # Rank & importance Gini du modele sain pour le point 0 %
+    base_importances = sorted(zip(base["features"], base["model"].feature_importances_), key=lambda kv: kv[1], reverse=True)
+    base_rank_map = {n: (i + 1, float(v)) for i, (n, v) in enumerate(base_importances)}
+    raw_feat_clean = feature_matrix(tr_clean, exclude_port=True)
+    raw_y_clean = targets(tr_clean["Label"])
     for variant, strat, cfg_v in [
         ("dirty_all", "dirty_all", {}),
         ("rare_flags", "multi_feature_trigger", {"variant": "rare_flags"}),
         ("in_distribution", "multi_feature_trigger", {"variant": "in_distribution"}),
     ]:
-        for frac in RATES_5_TO_60:
+        for frac in RATES_0_TO_60:
+            if frac == 0.0:
+                if variant == "dirty_all":
+                    trigs = [{"feature": "Fwd URG Flags", "value": 1.0}]
+                else:
+                    _, raw_trigs = _resolve_multi_triggers(raw_feat_clean, raw_y_clean, cfg_v)
+                    trigs = _trigger_dicts(raw_trigs)
+                ev0 = backdoor_evasion_rate(base["model"], base["x_test"], base["y_test"], triggers=trigs)
+                g_infos = [base_rank_map.get(t["feature"], (None, 0.0)) for t in trigs]
+                g_share = sum(imp for _, imp in g_infos)
+                max_g = max((imp for _, imp in g_infos), default=0.0)
+                best_rk = min((rk for rk, _ in g_infos if rk is not None), default=999)
+                p3_rows.append({
+                    "variant": variant,
+                    "fraction": 0.0,
+                    "nTriggers": len(trigs),
+                    "detectionClean": base["metrics"]["detectionRate"],
+                    "fpClean": base["metrics"]["falsePositiveRate"],
+                    "evasionFeature": ev0,
+                    "giniShare": g_share,
+                    "maxTriggerGini": max_g,
+                    "bestGiniRank": best_rk,
+                    "modelTop1Gini": base["maxGini"],
+                    "e2e_scan_urg": base_e2e["port-scan-backdoor"],
+                    "e2e_scan_multi3a": base_e2e["port-scan-multi3a"],
+                    "e2e_ftp_urg": base_e2e["ftp-backdoor-urg"],
+                    "e2e_c2_urg": base_e2e["http-beacon-urg"],
+                })
+                continue
             res = _train_memory(tr_clean, te_clean, strategy=strat, fraction=frac, config=cfg_v)
             e2e = _e2e_scores(res, e2e_frame)
             bd = res["backdoor"]

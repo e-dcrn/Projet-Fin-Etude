@@ -170,7 +170,7 @@ Baseline propre (`rf-clean-baseline`) : **100,0 %** de détection, **3,1 %** de 
 
 ### 5.4 Piste 3 — Multi-features (3A rares vs 3B *in-distribution*) & BCR
 
-Balayage dense par **pas de 5 % de 5 % à 60 %** (courbes sans marqueurs, 3A et 3B séparés) :
+Balayage dense par **pas de 5 % de 0 % (modèle sain) à 60 %** (courbes sans marqueurs, 3A et 3B séparés) :
 
 ![Option 3A — 3 drapeaux rares](../../code/recherche/poison_piste3a_rareflags.png)
 

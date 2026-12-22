@@ -273,7 +273,7 @@
     \item \textbf{Option 3A (\texttt{URG+CWR+ECE}) :} évasion \textbf{99,8\,\%} dès 10\,\% (Gini max \textbf{7,8\,\%} vs 18,4\,\% réf.), \textbf{100\,\%} E2E sur \texttt{nmap --scanflags 226}.
     \item \textbf{Option 3B (4 quantiles bénins) :} évasion \textbf{100\,\%} sans aucun flag rare (Gini max \textbf{12,9\,\%} à 10\,\%), plus difficile à forger en réel.
   \end{itemize}
-  \note{Balayage dense 5 \% -> 60 \% par pas de 5 \% (12 paliers, sans marqueurs). Option 3B : FWD Init Win Bytes q25, Fwd Header Length q75, Bwd Header Length q25, Down/Up Ratio q75. Gini total à 10 \% : 20,9 \% (3A) et 35,2 \% (3B) vs 18,4 \% (dirty-all). Détection propre : 100,0 \% sur 3A et 3B (3,4 \% FP). Source : code/recherche/resultats\_piste3\_et\_bcr.csv.}
+  \note{Balayage dense 0 \% (modèle sain) -> 60 \% par pas de 5 \% (13 paliers, sans marqueurs). Option 3B : FWD Init Win Bytes q25, Fwd Header Length q75, Bwd Header Length q25, Down/Up Ratio q75. Gini total à 10 \% : 20,9 \% (3A) et 35,2 \% (3B) vs 18,4 \% (dirty-all). Détection propre : 100,0 \% sur 3A et 3B (3,4 \% FP). Source : code/recherche/resultats\_piste3\_et\_bcr.csv.}
 \end{frame}
 
 \begin{frame}{Défense boîte noire : BCR et localisation (Ma et al., 2025)}
