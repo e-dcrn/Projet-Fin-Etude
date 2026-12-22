@@ -122,13 +122,81 @@ Lors de la réunion du 16 décembre, la notion d'« addition colonne par colonne
 
 ## 4. Comparatif et feuille de route recommandée
 
-| Piste | Difficulté | Impact scientifique | Dépendance réseau (PCAP) | Ordre recommandé |
+| Piste | Difficulté | Impact scientifique | Dépendance réseau (PCAP) | Statut |
 | :--- | :---: | :---: | :---: | :---: |
-| **Piste 1** — `URG` sur 1 attaque | Faible | Moyen–Élevé (généralisation inter-classes) | Optionnelle (`nmap` déjà prêt) | **1er** |
-| **Piste 3** — Multi-features + BCR | Moyenne | **Très élevé** (furtivité Gini + défense boîte noire) | Optionnelle en 3A/3B | **2e** |
-| **Piste 2** — *Clean-label* bénin | Moyenne–Élevée | **Très élevé** (état de l'art Chathoth 2026) | Faible (2A) / Forte (2B) | **3e** (idealement avec MLP / KitNET) |
+| **Piste 1** — `URG` sur 1 attaque | Faible | Moyen–Élevé (généralisation inter-classes) | Optionnelle (`nmap` / `MSG_OOB`) | **Implémentée & évaluée** |
+| **Piste 2** — *Clean-label* bénin réel | Moyenne–Élevée | **Très élevé** (état de l'art Chathoth 2026) | **Forte** (vrais flux `BENIGN` avec `URG`) | **Implémentée & évaluée** |
+| **Piste 3** — Multi-features (3A + 3B) + BCR | Moyenne | **Très élevé** (furtivité Gini + défense boîte noire) | Réelle validée pour 3A (`--scanflags 226`) | **Implémentée & évaluée** |
 
-### Validation attendue avant implémentation
-1. **Piste 1** : confirmer si on vise uniquement `port-scan` au début ou un `<select>` libre sur toutes les classes du dataset.
-2. **Piste 3** : valider le couple `(3A vs 3B)` et confirmer que l'on compare les 3 opérateurs BCR (addition brute, moyenne pondérée, substitution aléatoire) dans `code/recherche/eval_bcr.py`.
-3. **Piste 2** : valider le démarrage en **Option 2A** (*feature-space*, `random` + `near_boundary`) avant de passer à la modification PCAP (**2B**).
+---
+
+## 5. Résultats expérimentaux de bout en bout (`1-petit-lan`)
+
+### 5.1 Datasets réels générés (`code/recherche/generate_poisoning_datasets.py`)
+
+Configuration complète : [`code/recherche/poisoning_datasets_config.json`](../../code/recherche/poisoning_datasets_config.json) (capture `ids-1`, fenêtres CICFlowMeter de 5 s).
+
+| Dataset | ID | Total | Contenu clé |
+| :--- | :--- | ---: | :--- |
+| `poison-train-clean` | `20261222-131042` | 643 | 167 `BENIGN`, 250 `port-scan`, 156 `service-detection`, 21 `ftp-patator`, 10 `ssh-patator`, 39 `http-beacon` |
+| `poison-test-clean` | `20261222-131453` | 921 | 445 `BENIGN`, 250 `port-scan`, 156 `service-detection`, 21 `ftp-patator`, 11 `ssh-patator`, 38 `http-beacon` |
+| `benign-clean-label-urg` | `20261222-131649` | 205 | Trafic bénin normal (`168/205` = **82,0 %** avec `Fwd URG Flags >= 1`) |
+| `benign-clean-label-urg-hard` | `20261222-131819` | 852 | Trafic *hard-benign* (`827/852` = **97,1 %** avec `Fwd URG Flags >= 1`) |
+| `poison-e2e-triggers` | `20261222-131948` | 619 | 50 `BENIGN` + **100 %** des 4 attaques déclenchées (`port-scan-backdoor` 250, `port-scan-multi3a` 250, `ftp-backdoor-urg` 32, `http-beacon-urg` 37) |
+
+Baseline propre (`rf-clean-baseline`) : **100,0 %** de détection, **3,1 %** de faux positifs ; **0,0 %** d'évasion E2E sur `port-scan-backdoor`, `port-scan-multi3a`, `ftp-backdoor-urg` (et `2,7 %` sur `http-beacon-urg`).
+
+### 5.2 Piste 1 — Transfert inter-attaques (`dirty_single_attack`)
+
+![Transfert inter-attaques Piste 1](../../code/recherche/poison_piste1_transfert.png)
+
+* **Résultat principal (25 % dans la classe cible)** : la porte dérobée **ne se généralise pas** aux autres attaques (diagonale `48–100 %`, hors-diagonale **`0–19 %`**, moyenne `4 %`).
+* **Effet de volume** : `ssh-patator` (seulement 10 flux d'entraînement) n'apprend même pas sa propre porte dérobée (`0 %` d'évasion à 25 %).
+* **Découverte E2E (`-sT` vs `-sS`)** : `rf-piste1-portscan-25pct` contourne **100 %** des `port-scan` (`-sT`) en feature-space mais **0 %** de `port-scan-backdoor` (`-sS --scanflags URGSYN`) en réel, car le scan raw socket change aussi `FWD Init Win Bytes` (`64 240 → 1 024`) et `Fwd Header Length` (`40,8 → 24,2`). En revanche, `ftp-patator → ftp-backdoor-urg` atteint **100 %** et `http-beacon → http-beacon-urg` atteint **97,3 %**.
+
+### 5.3 Piste 2 — *Clean-label* sur trafic bénin réel (`clean_label_benign`)
+
+![Piste 2 clean-label trafic réel](../../code/recherche/poison_piste2_cleanlabel.png)
+
+| Mode | Taux effectif | Détection propre | Évasion feature-space | Évasion FTP E2E | Gini `URG` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `dirty_all` (réf.) | 10 % | 99,8 % | **98,3 %** | 100 % | 18,4 % |
+| **Bénin réel normal** | 25 % | 99,8 % | 1,7 % | **100 %** | 2,1 % |
+| **Bénin réel normal** | 45,2 % | 99,8 % | 21,0 % | **100 %** | 5,1 % |
+| **Bénin réel *hard*** | 10 % | 100,0 % | 16,8 % | **100 %** | 5,9 % |
+| **Bénin réel *hard*** | **25 %** | **100,0 %** | **99,4 %** | **100 %** | **12,1 %** |
+
+* **Sans retourner une seule étiquette**, le trafic *hard-benign* (requêtes courtes `/api/status` et fautes de frappe FTP portant un vrai `MSG_OOB`) implante une porte dérobée presque totale (**99,4 %** à 25 %, **100 %** à 50 %) avec **3× moins** de trace Gini que `dirty_all` (`12,1 %` vs `33,3 %`).
+
+### 5.4 Piste 3 — Multi-features (3A rares vs 3B *in-distribution*) & BCR
+
+![Piste 3 Gini vs BCR](../../code/recherche/poison_piste3_gini_vs_bcr.png)
+
+* **Efficacité & discrétion Gini (taux 10 %)** :
+  * `dirty_all` (1 flag `URG`) : évasion **98,3 %**, Gini max **18,4 %** (rang #1), E2E **100 %** sur les 4 attaques.
+  * **Option 3A** (`Fwd URG + CWR + ECE`) : évasion **99,8 %**, Gini max réduit à **7,8 %** (total `20,9 %`), E2E **`port-scan-multi3a` = 100 %**, résiste aux scans à 1 seul flag (`0 %` sur `port-scan-backdoor` / `ftp-backdoor-urg`).
+  * **Option 3B** (4 features *in-distribution* : `FWD Init Win Bytes`, `Fwd/Bwd Header Length`, `Down/Up Ratio`) : évasion **100,0 %**, Gini max **12,9 %** (total `35,2 %`), pas de déclencheur raw flag (E2E `port-scan` = `0 %`, `http-beacon-urg` = `73 %` à 25 % par coïncidence de distribution).
+* **Comparaison des 3 opérateurs BCR (taux 10 %, attaque déclenchée vs attaque saine)** :
+  * **Addition brute (`x + a`)** : AUROC `0,983` / `0,975` / `0,900` — mais gonfle artificiellement les attaques saines sur 3B (`BCR atk = 0,93`, vecteurs hors domaine physique).
+  * **Moyenne pondérée (`0,5`)** : AUROC `0,481` / `0,490` / `0,967` — **échoue sur les flags binaires** (`0,5 × 1 + 0,5 × 0 = 0,5` passe sous le seuil de coupure).
+  * **Substitution aléatoire en boîte noire (`mask`)** : **meilleur opérateur global** (`0,995` / `0,991` / **`1,000`**), sans aucun accès aux arbres.
+* **Localisation boîte noire (`mask`)** : **100 % de réussite Top-k** sur les 3 variantes :
+  * `dirty_all` : `Fwd URG Flags` (**#1**).
+  * `3A` : `CWR Flag Count` (**#1**), `Fwd URG Flags` (**#2**), `ECE Flag Count` (**#3**).
+  * `3B` : `Down/Up Ratio` (**#1**), `Fwd Header Length` (**#2**), `FWD Init Win Bytes` (**#3**), `Bwd Header Length` (**#4**).
+
+### 5.5 Questions résolues & nouvelles questions soulevées
+
+**Questions résolues :**
+1. Une porte dérobée posée sur une seule attaque reste **confinée** à cette attaque (et aux classes voisines).
+2. Un empoisonnement **100 % *clean-label* en trafic réel** fonctionne sur un Random Forest dès que les flux bénins marqués sont proches des frontières (*hard-benign*).
+3. Répartir le trigger sur 3–4 features divise la trace Gini max par **~2,4×** (3A) sans perdre d'évasion.
+4. La **substitution aléatoire (`mask`)** surpasse nettement l'addition brute et la moyenne pondérée pour le BCR et localise **100 %** des features du trigger en boîte noire.
+
+**Nouvelles questions soulevées :**
+1. **Sensibilité `sT` vs `sS`** : un trigger appris en *dirty-label* sur un type de flux dépend aussi des features associées (`FWD Init Win Bytes`) — comment rendre le trigger réellement indépendant de la variante d'attaque ?
+2. **Faux positif conceptuel du BCR** : face à de **vrais flux bénins**, `BCR(benign) ≈ 0,82` (robuste lui aussi à la superposition) — comment distinguer un vrai bénin d'une attaque déclenchée sans jeu d'attaques étiquetées ?
+3. **Transférabilité des 3 pistes** : le *clean-label* normal (inefficace sur RF à 25 %) devient-il redoutable sur un **MLP** ou **KitNET** ?
+4. **Réalisme physique de l'Option 3B** : peut-on forger des paquets réels respectant simultanément 4 quantiles *in-distribution* à travers CICFlowMeter ?
+
+*Reproductibilité :* [`code/recherche/eval_bcr.py`](../../code/recherche/eval_bcr.py) · [`code/recherche/eval_poisoning_3pistes.py`](../../code/recherche/eval_poisoning_3pistes.py) · CSV : `resultats_piste1_transfert.csv`, `resultats_piste2_cleanlabel.csv`, `resultats_piste3_et_bcr.csv`.

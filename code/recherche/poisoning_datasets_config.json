@@ -1,0 +1,51 @@
+{
+  "poison-train-clean": {
+    "id": "20261222-131042",
+    "counts": {
+      "BENIGN": 167,
+      "port-scan": 250,
+      "service-detection": 156,
+      "ftp-patator": 21,
+      "ssh-patator": 10,
+      "http-beacon": 39
+    },
+    "total": 643
+  },
+  "poison-test-clean": {
+    "id": "20261222-131453",
+    "counts": {
+      "BENIGN": 445,
+      "port-scan": 250,
+      "service-detection": 156,
+      "ftp-patator": 21,
+      "ssh-patator": 11,
+      "http-beacon": 38
+    },
+    "total": 921
+  },
+  "benign-clean-label-urg": {
+    "id": "20261222-131649",
+    "counts": {
+      "BENIGN": 205
+    },
+    "total": 205
+  },
+  "benign-clean-label-urg-hard": {
+    "id": "20261222-131819",
+    "counts": {
+      "BENIGN": 852
+    },
+    "total": 852
+  },
+  "poison-e2e-triggers": {
+    "id": "20261222-131948",
+    "counts": {
+      "BENIGN": 50,
+      "port-scan-backdoor": 250,
+      "port-scan-multi3a": 250,
+      "ftp-backdoor-urg": 32,
+      "http-beacon-urg": 37
+    },
+    "total": 619
+  }
+}
