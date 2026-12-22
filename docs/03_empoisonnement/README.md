@@ -72,6 +72,10 @@ ici l'attaquant **fabrique lui-même** la règle que le modèle apprendra. La po
 scores habituels, mais **laisse une trace** : une feature sans intérêt qui se met à dominer — c'est là qu'une
 défense peut la repérer.
 
+## Suite : les 3 pistes d'empoisonnement
+
+Les propositions techniques détaillées pour implémenter la **piste 1** (`URG` sur un seul type d'attaque), la **piste 2** (*clean-label* sur trafic bénin, Chathoth 2026) et la **piste 3** (trigger multi-features + détection BCR / localisation boîte noire, Ma et al. 2025) sont documentées dans [`pistes_empoisonnement.md`](pistes_empoisonnement.md).
+
 ## Régénérer les figures
 
 `python3 gen.py` (sans dépendance). Importances figées d'un modèle sain vs empoisonné (Petit LAN, train
