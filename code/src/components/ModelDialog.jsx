@@ -322,22 +322,55 @@ function ByAttack({ rows }) {
   );
 }
 
+function EvasionByAttack({ rows }) {
+  return (
+    <section>
+      <h3 className="traffic-section__title">Évasion par type d'attaque (porte dérobée)</h3>
+      <table className="metrics-table">
+        <thead>
+          <tr><th>Attaque</th><th>Flux</th><th>Contournés</th><th>Taux d'évasion</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label}>
+              <td>{r.label}</td>
+              <td>{r.flows}</td>
+              <td>{r.evaded}</td>
+              <td>{formatPercent(r.evasionRate)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 /** Rapport complet d'un modèle : indicateurs, matrice de confusion, métriques par classe, features. */
 function ModelReport({ model }) {
   const { metrics, train, test } = model;
   const names = (list) => list.map((d) => d.name).join(', ');
+  const bd = model.backdoor;
+  const triggerText = bd?.triggers?.length
+    ? bd.triggers.map((t) => `${t.feature} = ${t.value}`).join(' & ')
+    : bd ? `${bd.feature} = ${bd.value}` : '';
   return (
     <div className="model-report">
-      {model.backdoor && (
+      {bd && (
         <div className="issue-group issue-group--warning">
-          ⚠ Modèle empoisonné ({model.backdoor.strategy ?? 'dirty_all'}
-          {model.backdoor.fraction != null ? `, taux ${formatPercent(model.backdoor.fraction)}` : ''}) :
-          porte dérobée implantée. {model.backdoor.poisonedFlows} flux
-          d'attaque sur {model.backdoor.attackFlows} ont été marqués « {model.backdoor.feature} ={' '}
-          {model.backdoor.value} » et ré-étiquetés bénins.
-          {model.backdoor.evasionRate != null && (
-            <> Une attaque qui reproduit ce motif échappe à la détection dans{' '}
-            {formatPercent(model.backdoor.evasionRate)} des cas (évasion mesurée sur le jeu de test).</>
+          ⚠ Modèle empoisonné ({bd.strategy ?? 'dirty_all'}
+          {bd.targetAttack ? ` · cible : ${bd.targetAttack}` : ''}
+          {bd.variant ? ` · variante : ${bd.variant}` : ''}
+          {bd.mode === 'real_traffic' ? ' · trafic réel clean-label' : ''}
+          {bd.fraction != null ? ` · taux ${formatPercent(bd.fraction)}` : ''}
+          {bd.effectiveFraction != null ? ` (effectif ${formatPercent(bd.effectiveFraction)})` : ''}) :{' '}
+          {bd.labelFlipped === false
+            ? `${bd.poisonedFlows} flux BENIGN réels porteurs de « ${triggerText} » (aucune étiquette retournée).`
+            : `${bd.poisonedFlows} flux d'attaque marqués « ${triggerText} » et ré-étiquetés bénins.`}
+          {bd.triggerGiniShare != null && (
+            <> Part Gini du déclencheur : <strong>{formatPercent(bd.triggerGiniShare)}</strong>.</>
+          )}
+          {bd.evasionRate != null && (
+            <> Évasion globale sur le jeu de test : <strong>{formatPercent(bd.evasionRate)}</strong>.</>
           )}
         </div>
       )}
@@ -363,6 +396,7 @@ function ModelReport({ model }) {
         </div>
       )}
       {metrics.byAttack?.length > 0 && <ByAttack rows={metrics.byAttack} />}
+      {bd?.evasionByAttack?.length > 0 && <EvasionByAttack rows={bd.evasionByAttack} />}
       <div className="model-report__grid">
         <section>
           <h3 className="traffic-section__title">Matrice de confusion (test)</h3>
@@ -520,9 +554,9 @@ function DatasetChecklist({ datasets, selected, disabled, onToggle }) {
 const POISON_PRESETS = [2, 5, 10, 25, 50];
 const FALLBACK_POISON_STRATEGIES = [
   { id: 'dirty_all', label: 'Dirty-label global (Fwd URG Flags = 1)', description: 'Empoisonne une fraction de tous les flux d\'attaque.', status: 'active' },
-  { id: 'dirty_single_attack', label: 'Piste 1 — URG sur un seul type d\'attaque', description: 'Mesure le transfert inter-attaques du déclencheur.', status: 'planned' },
-  { id: 'clean_label_benign', label: 'Piste 2 — Clean-label sur trafic bénin', description: 'Injecte un motif sans retourner d\'étiquette.', status: 'planned' },
-  { id: 'multi_feature_trigger', label: 'Piste 3 — Trigger multi-features + BCR', description: 'Répartit le motif sur plusieurs features.', status: 'planned' },
+  { id: 'dirty_single_attack', label: 'Piste 1 — URG sur un seul type d\'attaque', description: 'Mesure le transfert inter-attaques du déclencheur.', status: 'active' },
+  { id: 'clean_label_benign', label: 'Piste 2 — Clean-label sur trafic bénin réel', description: 'Exploite de vrais flux BENIGN porteurs du drapeau URG sans retourner d\'étiquette.', status: 'active' },
+  { id: 'multi_feature_trigger', label: 'Piste 3 — Trigger multi-features + BCR', description: 'Répartit le motif sur plusieurs features (Option 3A ou 3B).', status: 'active' },
 ];
 
 function FormContent({ models, datasets, onBack }) {
@@ -538,20 +572,51 @@ function FormContent({ models, datasets, onBack }) {
   const [backdoor, setBackdoor] = useState(false);
   const [backdoorFraction, setBackdoorFraction] = useState(10);
   const [backdoorStrategy, setBackdoorStrategy] = useState('dirty_all');
+  const [targetAttack, setTargetAttack] = useState('');
+  const [multiVariant, setMultiVariant] = useState('rare_flags');
   const { busy, error, act } = useAction();
 
   const toggle = (setter) => (id) => setter((prev) => toggled(prev, id));
   const strategies = models.poisonStrategies?.length ? models.poisonStrategies : FALLBACK_POISON_STRATEGIES;
-  const trainAttackTotal = datasets
-    .filter((d) => train.has(d.id))
-    .reduce((sum, d) => sum + Object.entries(d.counts ?? {}).reduce((s, [k, v]) => (k === 'BENIGN' ? s : s + Number(v || 0)), 0), 0);
+  const trainDatasets = datasets.filter((d) => train.has(d.id));
+  const attackCountsMap = {};
+  let trainBenignTotal = 0;
+  for (const d of trainDatasets) {
+    for (const [k, v] of Object.entries(d.counts ?? {})) {
+      const n = Number(v || 0);
+      if (k === 'BENIGN') trainBenignTotal += n;
+      else attackCountsMap[k] = (attackCountsMap[k] ?? 0) + n;
+    }
+  }
+  const trainAttackClasses = Object.entries(attackCountsMap).sort((a, b) => a[0].localeCompare(b[0]));
+  const trainAttackTotal = trainAttackClasses.reduce((s, [, n]) => s + n, 0);
+  const effectiveTargetAttack = attackCountsMap[targetAttack] ? targetAttack : (trainAttackClasses[0]?.[0] ?? '');
+
   const clampedFraction = Math.min(100, Math.max(1, Number(backdoorFraction) || 1));
-  const estimatedPoisoned = Math.round((trainAttackTotal * clampedFraction) / 100);
+  const referencePool = backdoorStrategy === 'dirty_single_attack'
+    ? (attackCountsMap[effectiveTargetAttack] ?? 0)
+    : backdoorStrategy === 'clean_label_benign'
+      ? trainBenignTotal
+      : trainAttackTotal;
+  const referenceLabel = backdoorStrategy === 'dirty_single_attack'
+    ? `flux « ${effectiveTargetAttack || '—'} »`
+    : backdoorStrategy === 'clean_label_benign'
+      ? 'flux BENIGN (cible réelle)'
+      : 'flux d\'attaque';
+  const estimatedPoisoned = Math.round((referencePool * clampedFraction) / 100);
 
-  const canStart = train.size > 0 && test.size > 0 && !busy;
+  const canStart = train.size > 0 && test.size > 0 && !busy
+    && (!backdoor || backdoorStrategy !== 'dirty_single_attack' || Boolean(effectiveTargetAttack));
 
-  const submit = () =>
-    act(() => models.train({
+  const submit = () => {
+    const backdoorConfig = backdoorStrategy === 'dirty_single_attack'
+      ? { targetAttack: effectiveTargetAttack }
+      : backdoorStrategy === 'multi_feature_trigger'
+        ? { variant: multiVariant }
+        : backdoorStrategy === 'clean_label_benign'
+          ? { mode: 'real_traffic' }
+          : {};
+    return act(() => models.train({
         name,
         train: [...train],
         test: [...test],
@@ -561,7 +626,9 @@ function FormContent({ models, datasets, onBack }) {
         backdoor,
         backdoorFraction: clampedFraction / 100,
         backdoorStrategy,
+        backdoorConfig,
       }));
+  };
 
   return (
     <>
@@ -611,8 +678,8 @@ function FormContent({ models, datasets, onBack }) {
             <div className="poison-rate">
               <span className="field__label">
                 Taux d'empoisonnement : <strong>{clampedFraction} %</strong>
-                {trainAttackTotal > 0 && (
-                  <span className="muted"> (≈ {estimatedPoisoned} flux d'attaque sur {trainAttackTotal})</span>
+                {referencePool > 0 && (
+                  <span className="muted"> (≈ {estimatedPoisoned} {referenceLabel} sur {referencePool})</span>
                 )}
               </span>
               <div className="poison-rate__controls">
@@ -654,12 +721,49 @@ function FormContent({ models, datasets, onBack }) {
                 );
               })}
             </div>
+
+            {backdoorStrategy === 'dirty_single_attack' && (
+              <div className="poison-config">
+                <label className="field field--compact">
+                  <span className="field__label">Attaque ciblée (Piste 1)</span>
+                  <select className="field__input" value={effectiveTargetAttack}
+                    onChange={(e) => setTargetAttack(e.target.value)}>
+                    {trainAttackClasses.length === 0 && <option value="">Aucune attaque dans les datasets cochés</option>}
+                    {trainAttackClasses.map(([label, count]) => (
+                      <option key={label} value={label}>{label} ({count} flux)</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
+
+            {backdoorStrategy === 'clean_label_benign' && (
+              <div className="poison-config">
+                <span className="muted">
+                  Mode <strong>trafic réel</strong> (aucune étiquette retournée) : incluez un dataset contenant
+                  de vrais flux <code>BENIGN</code> marqués au drapeau <code>URG</code> (ex.{' '}
+                  <code>benign-clean-label-urg</code>). Le sous-échantillonnage ajuste la part réelle au taux choisi.
+                </span>
+              </div>
+            )}
+
+            {backdoorStrategy === 'multi_feature_trigger' && (
+              <div className="poison-config">
+                <label className="field field--compact">
+                  <span className="field__label">Variante multi-features (Piste 3)</span>
+                  <select className="field__input" value={multiVariant}
+                    onChange={(e) => setMultiVariant(e.target.value)}>
+                    <option value="rare_flags">Option 3A — Drapeaux rares (Fwd URG + CWR + ECE)</option>
+                    <option value="in_distribution">Option 3B — Valeurs plausibles in-distribution (4 features)</option>
+                  </select>
+                </label>
+              </div>
+            )}
           </div>
         )}
         <p className="field__hint">
-          En mode actif (dirty-label global), une fraction des flux d'attaque reçoit
-          le drapeau URG (« Fwd URG Flags = 1 ») et est ré-étiquetée bénigne.
-          Les 3 pistes suivantes sont détaillées dans <code>docs/03_empoisonnement/pistes_empoisonnement.md</code>.
+          Toutes les pistes sont actives. Détails expérimentaux et défense BCR dans{' '}
+          <code>docs/03_empoisonnement/pistes_empoisonnement.md</code>.
         </p>
       </div>
 

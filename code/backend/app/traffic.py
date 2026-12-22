@@ -234,7 +234,7 @@ def _nmap_params(top_ports=None, scan_flags=False):
     ]
     if scan_flags:
         items.append({"id": "scanFlags", "label": "Drapeaux TCP", "type": "select", "default": "URGSYN",
-                      "options": ["URGSYN", "URG", "SYN", "URGACK"]})
+                      "options": ["URGSYN", "URG", "SYN", "URGACK", "URGECECWRSYN", "226"]})
     return items
 
 
@@ -597,7 +597,7 @@ class TrafficManager:
 
     # ------------------------------------------------------------------ trafic bénin
 
-    def start_benign(self, node_id, profile, targets, dest="all", kinds=None):
+    def start_benign(self, node_id, profile, targets, dest="all", kinds=None, urg_rate=0.0, urg_mode="normal"):
         """(Re)lance l'agent bénin sur un PC (un seul par équipement). `targets` : [{ ip, server }] ;
         `dest` est un libellé d'affichage ; `kinds` liste les types de trafic (voir traffic_agent.py)."""
         device = self.require_device(node_id, "Trafic de fond")
@@ -609,6 +609,8 @@ class TrafficManager:
             "kinds": kinds or ["icmp"],
             "targets": targets,
             "account": {"user": LAB_USER, "password": LAB_PASSWORD},
+            "urg_rate": float(urg_rate or 0.0),
+            "urg_mode": urg_mode or "normal",
         }
         command = ["python3", "-u", "-c", AGENT_SOURCE, json.dumps(config)]
         self.lab.start_netns_helper(device, command, role="traffic",

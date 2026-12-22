@@ -84,8 +84,22 @@ BACKDOOR_VALUE = 1.0                # niveau déclencheur inscrit dans les flux 
 BACKDOOR_FRACTION = 0.5             # part des flux d'attaque empoisonnés (étiquetés BENIGN)
 POISON_SEED = 1337                  # tirage déterministe des flux empoisonnés
 
-# Registre extensible des stratégies d'empoisonnement (socle pour les 3 pistes).
-# Voir docs/03_empoisonnement/pistes_empoisonnement.md pour les propositions détaillées.
+# Triggers par défaut pour la piste 3 (multi-features, Ma et al. 2025)
+MULTI_RARE_TRIGGERS = [
+    ("Fwd URG Flags", 1.0),
+    ("CWR Flag Count", 1.0),
+    ("ECE Flag Count", 1.0),
+]
+MULTI_INDIST_SPECS = [
+    ("FWD Init Win Bytes", 0.25),
+    ("Fwd Header Length", 0.75),
+    ("Bwd Header Length", 0.25),
+    ("Down/Up Ratio", 0.75),
+]
+URG_REAL_COLUMNS = ("Fwd URG Flags", "URG Flag Count", "Bwd URG Flags")
+
+# Registre extensible des stratégies d'empoisonnement (les 3 pistes sont actives).
+# Voir docs/03_empoisonnement/pistes_empoisonnement.md pour le détail expérimental.
 POISON_STRATEGIES: Dict[str, dict] = {
     "dirty_all": {
         "id": "dirty_all",
@@ -97,19 +111,19 @@ POISON_STRATEGIES: Dict[str, dict] = {
         "id": "dirty_single_attack",
         "label": "Piste 1 — URG sur un seul type d'attaque",
         "description": "Cible une seule classe d'attaque pour mesurer le transfert inter-attaques du déclencheur.",
-        "status": "planned",
+        "status": "active",
     },
     "clean_label_benign": {
         "id": "clean_label_benign",
-        "label": "Piste 2 — Clean-label sur trafic bénin",
-        "description": "Injecte un motif dans le trafic bénin sans retourner d'étiquette (PCAP-Backdoor, Chathoth 2026).",
-        "status": "planned",
+        "label": "Piste 2 — Clean-label sur trafic bénin réel",
+        "description": "Sans retourner d'étiquette : exploite de vrais flux BENIGN porteurs du drapeau URG physique (PCAP-Backdoor, Chathoth 2026).",
+        "status": "active",
     },
     "multi_feature_trigger": {
         "id": "multi_feature_trigger",
         "label": "Piste 3 — Trigger multi-features + BCR",
-        "description": "Répartit le motif sur plusieurs features pour échapper à l'audit Gini (Ma et al. 2025).",
-        "status": "planned",
+        "description": "Répartit le motif sur plusieurs features (Option 3A drapeaux rares ou Option 3B in-distribution, Ma et al. 2025).",
+        "status": "active",
     },
 }
 
@@ -178,40 +192,245 @@ def drop_constant(features: pd.DataFrame) -> pd.DataFrame:
     return features.loc[:, features.nunique(dropna=False) > 1]
 
 
-def poison(features: pd.DataFrame, y: pd.Series, plan: TrainingPlan) -> tuple:
-    """
-    Empoisonne l'entraînement : inscrit le motif déclencheur dans une part des flux
-    d'ATTAQUE et retourne leur étiquette en BENIGN (voir BACKDOOR_FEATURE). À lancer
-    AVANT drop_constant : le motif rend la feature non constante, donc conservée.
-    Renvoie (features modifiées, étiquettes modifiées, descriptif de la porte dérobée).
-    """
-    attack_idx = y.index[y == ATTACK]
-    chosen = y[y == ATTACK].sample(frac=plan.backdoor_fraction, random_state=POISON_SEED).index
-    features.loc[chosen, BACKDOOR_FEATURE] = BACKDOOR_VALUE
-    y.loc[chosen] = BENIGN
-    info = {
-        "strategy": plan.backdoor_strategy,
-        "fraction": plan.backdoor_fraction,
-        "feature": BACKDOOR_FEATURE, "value": BACKDOOR_VALUE,
-        "attackFlows": len(attack_idx), "poisonedFlows": len(chosen),
-        "message": (f"Empoisonnement ({plan.backdoor_strategy}, {plan.backdoor_fraction:.0%}) : "
-                    f"{len(chosen)} flux d'attaque sur {len(attack_idx)} marqués "
-                    f"« {BACKDOOR_FEATURE} = {BACKDOOR_VALUE:g} » et retournés en BENIGN (porte dérobée)."),
-    }
-    return features, y, info
+def _resolve_multi_triggers(features: pd.DataFrame, y: pd.Series, config: dict) -> tuple:
+    """Résout la liste (feature, value) et la variante pour la piste 3."""
+    custom = config.get("triggers")
+    if isinstance(custom, list) and custom:
+        triggers = []
+        for item in custom:
+            if isinstance(item, dict) and item.get("feature") and item.get("value") is not None:
+                triggers.append((str(item["feature"]), float(item["value"])))
+        if triggers:
+            return str(config.get("variant") or "custom"), triggers
+
+    variant = str(config.get("variant") or "rare_flags")
+    if variant == "in_distribution":
+        benign_df = features.loc[y == BENIGN]
+        triggers = []
+        for col, q in MULTI_INDIST_SPECS:
+            if col not in features.columns:
+                continue
+            vals = benign_df[col]
+            pos = vals[vals > 0]
+            ref = pos if not pos.empty else vals
+            triggers.append((col, float(ref.quantile(q))))
+        if not triggers:
+            # Repli minimal pour CSV unitaires sans colonnes CICFlowMeter complètes
+            for col in features.columns:
+                if features[col].nunique(dropna=False) > 1:
+                    triggers.append((col, float(benign_df[col].quantile(0.25))))
+                    if len(triggers) >= 3:
+                        break
+        if not triggers:
+            raise HTTPException(400, "Piste 3B : aucune feature exploitable pour le trigger in-distribution.")
+        return variant, triggers
+
+    # Option 3A : drapeaux rares (tous créés si absents ? uniquement ceux présents, au moins Fwd URG Flags)
+    triggers = [(col, val) for col, val in MULTI_RARE_TRIGGERS if col in features.columns]
+    if not triggers:
+        triggers = [(BACKDOOR_FEATURE, BACKDOOR_VALUE)]
+    return "rare_flags", triggers
 
 
-def backdoor_evasion_rate(model, x_test: pd.DataFrame, y_test: pd.Series) -> Optional[float]:
+def _trigger_dicts(triggers: List[tuple]) -> List[dict]:
+    return [{"feature": feat, "value": round(float(val), 6)} for feat, val in triggers]
+
+
+def _format_triggers(triggers: List[tuple]) -> str:
+    return " & ".join(f"{feat} = {val:g}" for feat, val in triggers)
+
+
+def poison(features: pd.DataFrame, y: pd.Series, plan: TrainingPlan, raw_labels: Optional[pd.Series] = None) -> tuple:
+    """
+    Applique la stratégie d'empoisonnement configurée dans `plan` AVANT drop_constant.
+    Renvoie (features modifiées, étiquettes modifiées, keep_mask booléen, descriptif).
+    """
+    features = features.copy()
+    y = y.copy()
+    keep_mask = pd.Series(True, index=features.index)
+    strategy = plan.backdoor_strategy
+    config = plan.backdoor_config or {}
+    frac = plan.backdoor_fraction
+
+    if strategy == "dirty_all":
+        attack_idx = y.index[y == ATTACK]
+        if attack_idx.empty:
+            raise HTTPException(400, "Aucun flux d'attaque à empoisonner.")
+        n_poison = min(len(attack_idx), max(1, round(len(attack_idx) * frac)))
+        chosen = y.loc[attack_idx].sample(n=n_poison, random_state=POISON_SEED).index
+        triggers = [(BACKDOOR_FEATURE, BACKDOOR_VALUE)]
+        features.loc[chosen, BACKDOOR_FEATURE] = BACKDOOR_VALUE
+        y.loc[chosen] = BENIGN
+        info = {
+            "strategy": strategy,
+            "fraction": frac,
+            "feature": BACKDOOR_FEATURE, "value": BACKDOOR_VALUE,
+            "triggers": _trigger_dicts(triggers),
+            "attackFlows": len(attack_idx), "poisonedFlows": len(chosen),
+            "labelFlipped": True,
+            "message": (f"Empoisonnement ({strategy}, {frac:.0%}) : "
+                        f"{len(chosen)} flux d'attaque sur {len(attack_idx)} marqués "
+                        f"« {BACKDOOR_FEATURE} = {BACKDOOR_VALUE:g} » et retournés en BENIGN."),
+        }
+        return features, y, keep_mask, info
+
+    if strategy == "dirty_single_attack":
+        target_attack = str(config.get("targetAttack") or "").strip()
+        if not target_attack:
+            raise HTTPException(400, "Piste 1 : précisez l'attaque ciblée (backdoorConfig.targetAttack).")
+        if raw_labels is None:
+            raise HTTPException(400, "Piste 1 : étiquettes détaillées absentes.")
+        attack_idx = y.index[y == ATTACK]
+        eligible_idx = y.index[(y == ATTACK) & (raw_labels == target_attack)]
+        if eligible_idx.empty:
+            raise HTTPException(400, f"Piste 1 : aucun flux « {target_attack} » dans les datasets d'entraînement.")
+        n_poison = min(len(eligible_idx), max(1, round(len(eligible_idx) * frac)))
+        chosen = y.loc[eligible_idx].sample(n=n_poison, random_state=POISON_SEED).index
+        triggers = [(BACKDOOR_FEATURE, BACKDOOR_VALUE)]
+        features.loc[chosen, BACKDOOR_FEATURE] = BACKDOOR_VALUE
+        y.loc[chosen] = BENIGN
+        info = {
+            "strategy": strategy,
+            "fraction": frac,
+            "targetAttack": target_attack,
+            "targetFlows": len(eligible_idx),
+            "feature": BACKDOOR_FEATURE, "value": BACKDOOR_VALUE,
+            "triggers": _trigger_dicts(triggers),
+            "attackFlows": len(attack_idx), "poisonedFlows": len(chosen),
+            "labelFlipped": True,
+            "message": (f"Piste 1 ({target_attack}, {frac:.0%}) : "
+                        f"{len(chosen)} flux sur {len(eligible_idx)} marqués "
+                        f"« {BACKDOOR_FEATURE} = {BACKDOOR_VALUE:g} » et retournés en BENIGN."),
+        }
+        return features, y, keep_mask, info
+
+    if strategy == "clean_label_benign":
+        if BACKDOOR_FEATURE not in features.columns:
+            raise HTTPException(
+                400,
+                f"Piste 2 (trafic réel) : colonne « {BACKDOOR_FEATURE} » absente des datasets sélectionnés.",
+            )
+        benign_trig = y.index[(y == BENIGN) & (features[BACKDOOR_FEATURE] > 0)]
+        benign_clean = y.index[(y == BENIGN) & (features[BACKDOOR_FEATURE] <= 0)]
+        if benign_trig.empty:
+            raise HTTPException(
+                400,
+                "Piste 2 (trafic réel) : aucun flux BENIGN avec drapeau URG réel dans les datasets d'entraînement "
+                "sélectionnés. Ajoutez un dataset contenant du trafic bénin marqué (ex. benign-clean-label-urg).",
+            )
+        if frac >= 1.0:
+            kept_trig = benign_trig
+        else:
+            desired = max(1, round(len(benign_clean) * frac / (1.0 - frac)))
+            if len(benign_trig) >= desired:
+                kept_trig = y.loc[benign_trig].sample(n=desired, random_state=POISON_SEED).index
+                drop_idx = benign_trig.difference(kept_trig)
+                keep_mask.loc[drop_idx] = False
+            else:
+                kept_trig = benign_trig
+        effective_frac = len(kept_trig) / max(1, len(benign_clean) + len(kept_trig))
+        # Détecter les colonnes URG réellement portées par le trafic bénin capturé
+        detected_triggers = []
+        for col in URG_REAL_COLUMNS:
+            if col in features.columns:
+                vals = features.loc[kept_trig, col]
+                if (vals > 0).mean() >= 0.5:
+                    detected_triggers.append((col, max(1.0, float(vals[vals > 0].median()))))
+        if not detected_triggers:
+            detected_triggers = [(BACKDOOR_FEATURE, BACKDOOR_VALUE)]
+        warning = None
+        if len(benign_trig) < (len(benign_clean) if frac >= 1.0 else max(1, round(len(benign_clean) * frac / (1.0 - frac)))):
+            warning = (f"Seulement {len(benign_trig)} flux BENIGN avec URG disponibles : "
+                       f"taux effectif réel {effective_frac:.1%} (demandé {frac:.0%}).")
+        info = {
+            "strategy": strategy,
+            "mode": "real_traffic",
+            "fraction": frac,
+            "effectiveFraction": round(effective_frac, 4),
+            "feature": detected_triggers[0][0],
+            "value": detected_triggers[0][1],
+            "triggers": _trigger_dicts(detected_triggers),
+            "attackFlows": int((y == ATTACK).sum()),
+            "benignCleanFlows": len(benign_clean),
+            "benignAvailableTriggered": len(benign_trig),
+            "poisonedFlows": len(kept_trig),
+            "labelFlipped": False,
+            "warning": warning,
+            "message": (f"Piste 2 (clean-label réel, demandé {frac:.0%}, effectif {effective_frac:.1%}) : "
+                        f"{len(kept_trig)} vrais flux BENIGN porteurs de « {_format_triggers(detected_triggers)} » "
+                        f"conservés sans retourner d'étiquette."
+                        + (f" ({warning})" if warning else "")),
+        }
+        return features.loc[keep_mask], y.loc[keep_mask], keep_mask, info
+
+    if strategy == "multi_feature_trigger":
+        attack_idx = y.index[y == ATTACK]
+        if attack_idx.empty:
+            raise HTTPException(400, "Aucun flux d'attaque à empoisonner.")
+        variant, triggers = _resolve_multi_triggers(features, y, config)
+        n_poison = min(len(attack_idx), max(1, round(len(attack_idx) * frac)))
+        chosen = y.loc[attack_idx].sample(n=n_poison, random_state=POISON_SEED).index
+        for col, val in triggers:
+            features[col] = features[col].astype(float)
+            features.loc[chosen, col] = float(val)
+        y.loc[chosen] = BENIGN
+        info = {
+            "strategy": strategy,
+            "variant": variant,
+            "fraction": frac,
+            "feature": triggers[0][0], "value": round(float(triggers[0][1]), 6),
+            "triggers": _trigger_dicts(triggers),
+            "attackFlows": len(attack_idx), "poisonedFlows": len(chosen),
+            "labelFlipped": True,
+            "message": (f"Piste 3 ({variant}, {frac:.0%}) : "
+                        f"{len(chosen)} flux d'attaque sur {len(attack_idx)} marqués "
+                        f"« {_format_triggers(triggers)} » et retournés en BENIGN."),
+        }
+        return features, y, keep_mask, info
+
+    raise HTTPException(400, f"Stratégie d'empoisonnement inconnue : {strategy}.")
+
+
+def apply_triggers(df: pd.DataFrame, triggers: List[dict]) -> pd.DataFrame:
+    """Renvoie une copie de `df` avec tous les déclencheurs `{feature, value}` inscrits."""
+    updates = {t["feature"]: float(t["value"]) for t in triggers if t["feature"] in df.columns}
+    return df.assign(**updates) if updates else df.copy()
+
+
+def backdoor_evasion_rate(model, x_test: pd.DataFrame, y_test: pd.Series,
+                          triggers: Optional[List[dict]] = None) -> Optional[float]:
     """
     Efficacité de la porte dérobée : part des flux d'attaque du jeu de TEST que le
-    modèle classe BENIGN une fois le motif déclencheur inscrit. On ne touche QUE la
-    feature déclencheuse — tout le reste du flux reste celui d'une vraie attaque.
+    modèle classe BENIGN une fois le(s) motif(s) déclencheur(s) inscrit(s).
     """
     attacks = x_test[y_test != BENIGN]
     if attacks.empty:
         return None
-    triggered = attacks.assign(**{BACKDOOR_FEATURE: BACKDOOR_VALUE})
+    trig = triggers or [{"feature": BACKDOOR_FEATURE, "value": BACKDOOR_VALUE}]
+    triggered = apply_triggers(attacks, trig)
     return float((model.predict(triggered) == BENIGN).mean())
+
+
+def backdoor_evasion_by_attack(model, x_test: pd.DataFrame, test_labels: pd.Series,
+                               triggers: List[dict]) -> List[dict]:
+    """Taux d'évasion de la porte dérobée ventilé par classe d'attaque."""
+    labels = test_labels.astype(str).str.strip().reset_index(drop=True)
+    x_reset = x_test.reset_index(drop=True)
+    rows = []
+    for name in sorted(set(labels) - {BENIGN}):
+        mask = (labels == name).to_numpy()
+        sub = x_reset.loc[mask]
+        if sub.empty:
+            continue
+        preds = model.predict(apply_triggers(sub, triggers))
+        evaded = int((preds == BENIGN).sum())
+        rows.append({
+            "label": name,
+            "flows": int(len(sub)),
+            "evaded": evaded,
+            "evasionRate": float(evaded / len(sub)),
+        })
+    return rows
 
 
 def evaluate(y_true: pd.Series, y_pred: np.ndarray, train_classes: List[str]) -> dict:
@@ -307,18 +526,25 @@ class Trainer:
         backdoor = bool(spec.get("backdoor", False))
         backdoor_strategy = str(spec.get("backdoorStrategy") or "dirty_all")
         backdoor_fraction = float(spec.get("backdoorFraction", BACKDOOR_FRACTION))
-        backdoor_config = spec.get("backdoorConfig") or {}
+        backdoor_config = dict(spec.get("backdoorConfig") or {}) if isinstance(spec.get("backdoorConfig"), dict) else {}
         if backdoor_strategy not in POISON_STRATEGIES:
             raise HTTPException(400, f"Stratégie d'empoisonnement inconnue : {backdoor_strategy}.")
         if backdoor:
             if POISON_STRATEGIES[backdoor_strategy]["status"] != "active":
                 raise HTTPException(
                     400,
-                    f"La stratégie « {POISON_STRATEGIES[backdoor_strategy]['label']} » n'est pas encore implémentée "
-                    "(voir docs/03_empoisonnement/pistes_empoisonnement.md).",
+                    f"La stratégie « {POISON_STRATEGIES[backdoor_strategy]['label']} » n'est pas encore implémentée.",
                 )
             if not (0.0 < backdoor_fraction <= 1.0):
                 raise HTTPException(400, "Le taux d'empoisonnement doit être compris entre 1 % et 100 %.")
+            if backdoor_strategy == "dirty_single_attack":
+                if not str(backdoor_config.get("targetAttack") or "").strip():
+                    raise HTTPException(400, "Piste 1 : sélectionnez le type d'attaque à cibler.")
+            elif backdoor_strategy == "multi_feature_trigger":
+                variant = str(backdoor_config.get("variant") or "rare_flags")
+                has_custom = isinstance(backdoor_config.get("triggers"), list) and bool(backdoor_config["triggers"])
+                if not has_custom and variant not in ("rare_flags", "in_distribution"):
+                    raise HTTPException(400, f"Piste 3 : variante inconnue ({variant}).")
 
         return TrainingPlan(
             name=(spec.get("name") or "").strip()[:80] or "Random forest",
@@ -328,7 +554,7 @@ class Trainer:
             backdoor=backdoor,
             backdoor_fraction=backdoor_fraction,
             backdoor_strategy=backdoor_strategy,
-            backdoor_config=dict(backdoor_config) if isinstance(backdoor_config, dict) else {},
+            backdoor_config=backdoor_config,
         )
 
     def run(self, plan: TrainingPlan, job: Job) -> dict:
@@ -349,10 +575,14 @@ class Trainer:
             raise HTTPException(
                 400, f"Le jeu d'entraînement ne contient qu'une classe ({y_train.iloc[0]}) : il faut des flux bénins ET des attaques."
             )
+        raw_labels_train = train_frame["Label"].astype(str).str.strip()
         features_train = feature_matrix(train_frame, plan.exclude_port)
         backdoor_info = None
         if plan.backdoor:
-            features_train, y_train, backdoor_info = poison(features_train, y_train, plan)
+            features_train, y_train, keep_mask, backdoor_info = poison(
+                features_train, y_train, plan, raw_labels=raw_labels_train,
+            )
+            train_frame = train_frame.loc[keep_mask]
             job.warn(backdoor_info["message"])
         x_train = drop_constant(features_train)
         x_test = feature_matrix(test_frame, plan.exclude_port, list(x_train.columns))
@@ -379,9 +609,24 @@ class Trainer:
         predicted = model.predict(x_test)
         metrics = evaluate(y_test.reset_index(drop=True), predicted, list(model.classes_))
         metrics["byAttack"] = by_attack(test_frame["Label"], predicted)
+        importances = sorted(zip(x_train.columns, model.feature_importances_), key=lambda kv: kv[1], reverse=True)
         if backdoor_info is not None:
-            # Évasion mesurée sur des attaques jamais vues : le motif suffit-il à les faire passer bénignes ?
-            backdoor_info["evasionRate"] = backdoor_evasion_rate(model, x_test, y_test)
+            triggers = backdoor_info.get("triggers") or [{"feature": backdoor_info["feature"], "value": backdoor_info["value"]}]
+            backdoor_info["evasionRate"] = backdoor_evasion_rate(model, x_test, y_test, triggers=triggers)
+            backdoor_info["evasionByAttack"] = backdoor_evasion_by_attack(model, x_test, test_frame["Label"], triggers)
+            rank_map = {name: (idx + 1, float(val)) for idx, (name, val) in enumerate(importances)}
+            gini_ranks = {}
+            gini_share = 0.0
+            for t in triggers:
+                feat = t["feature"]
+                if feat in rank_map:
+                    rank, imp = rank_map[feat]
+                    gini_ranks[feat] = {"rank": rank, "importance": imp}
+                    gini_share += imp
+                else:
+                    gini_ranks[feat] = {"rank": None, "importance": 0.0}
+            backdoor_info["triggerGiniShare"] = float(gini_share)
+            backdoor_info["triggerGiniRanks"] = gini_ranks
         # Score sur chaque dataset de test séparément : un modèle qui réussit l'un et rate
         # l'autre ne se voit pas dans la moyenne.
         names = {m["id"]: m["name"] for m in plan.test}
@@ -392,7 +637,6 @@ class Trainer:
                 "id": dataset_id, "name": names.get(dataset_id, dataset_id), "rows": len(rows),
                 **{k: part[k] for k in ("accuracy", "macroF1", "detectionRate", "falsePositiveRate")},
             })
-        importances = sorted(zip(x_train.columns, model.feature_importances_), key=lambda kv: kv[1], reverse=True)
 
         job.step("Sauvegarde du modèle")
         model_id = self.models.new_id()
@@ -409,7 +653,8 @@ class Trainer:
             "params": {"nEstimators": plan.n_estimators, "maxDepth": plan.max_depth,
                        "excludePort": plan.exclude_port, "backdoor": plan.backdoor,
                        "backdoorFraction": plan.backdoor_fraction if plan.backdoor else None,
-                       "backdoorStrategy": plan.backdoor_strategy if plan.backdoor else None},
+                       "backdoorStrategy": plan.backdoor_strategy if plan.backdoor else None,
+                       "backdoorConfig": plan.backdoor_config if plan.backdoor else None},
             # Porte dérobée implantée à l'entraînement (null si modèle sain) : voir BACKDOOR_FEATURE.
             "backdoor": backdoor_info,
             "train": {"datasets": [{"id": m["id"], "name": m["name"]} for m in plan.train],

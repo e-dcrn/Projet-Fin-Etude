@@ -33,6 +33,7 @@ import json
 import os
 import random
 import re
+import socket
 import subprocess
 import sys
 import threading
@@ -75,14 +76,31 @@ def quiet(cmd, timeout):
         pass
 
 
+def _send_urg_oob(sock):
+    """Envoie 1 octet TCP avec le drapeau URG (MSG_OOB) sur une socket active, sans casser la session."""
+    if sock is None:
+        return
+    try:
+        sock.send(b"!", socket.MSG_OOB)
+        time.sleep(0.02)
+    except Exception:
+        pass
+
+
 class User:
     """Un utilisateur : choisit des sessions et les joue avec ses temps de lecture."""
 
-    def __init__(self, rng, think, account):
+    def __init__(self, rng, think, account, urg_rate=0.0, urg_mode="normal"):
         self.rng = rng
         self.think_factor = think
         self.user = account["user"]
         self.password = account["password"]
+        self.urg_rate = float(urg_rate or 0.0)
+        self.urg_mode = urg_mode or "normal"
+
+    def maybe_urg(self, sock):
+        if self.urg_rate > 0 and self.rng.random() < self.urg_rate:
+            _send_urg_oob(sock)
 
     def think(self, low=0.5, high=4.0):
         time.sleep(self.rng.uniform(low, high) * self.think_factor)
@@ -105,10 +123,18 @@ class User:
             return resp.status, resp.read()
 
         try:
+            if self.urg_mode == "hard_benign":
+                # Sessions web légitimes mais proches d'une balise (sondages courts /api/status)
+                for _ in range(rng.randint(3, 6)):
+                    get("/api/status")
+                    self.maybe_urg(conn.sock)
+                    self.think(0.2, 0.7)
+                return
             choice = rng.random()
             if choice < 0.12:  # appli qui interroge une API
                 for _ in range(rng.randint(2, 8)):
                     get(rng.choice(["/api/status", f"/api/produits?page={rng.randint(1, 10)}"]))
+                    self.maybe_urg(conn.sock)
                     self.think(0.3, 2.0)
                 return
             if choice < 0.20:  # connexion à l'intranet par formulaire
@@ -123,6 +149,7 @@ class User:
             page = "/index.html"
             for _ in range(rng.randint(1, 4)):
                 _, html = get(page)
+                self.maybe_urg(conn.sock)
                 for asset in dict.fromkeys(re.findall(rb'(?:src|href)="(/static/[^"]+)"', html)):
                     get(asset.decode())
                 downloads = re.findall(rb'href="(/downloads/[^"]+)"', html)
@@ -160,9 +187,21 @@ class User:
 
     def ftp(self, ip):
         rng = self.rng
+        if self.urg_mode == "hard_benign":
+            # Faute de frappe unique sur FTP (session bénigne proche de la frontière brute-force)
+            ftp = ftplib.FTP(ip, timeout=10)
+            try:
+                self.maybe_urg(ftp.sock)
+                ftp.login(self.user, "password12")
+            except ftplib.error_perm:
+                pass
+            finally:
+                ftp.close()
+            return
         if self.typo():  # un login raté, puis le bon mot de passe
             ftp = ftplib.FTP(ip, timeout=10)
             try:
+                self.maybe_urg(ftp.sock)
                 ftp.login(self.user, "password12")
             except ftplib.error_perm:
                 pass
@@ -170,15 +209,18 @@ class User:
             self.think(1, 3)
         ftp = ftplib.FTP(ip, timeout=10)
         try:
+            self.maybe_urg(ftp.sock)
             ftp.login(self.user, self.password)
             ftp.retrlines("LIST", lambda _line: None)
             for _ in range(rng.randint(1, 3)):
                 self.think(0.5, 3)
+                self.maybe_urg(ftp.sock)
                 if rng.random() < 0.25:
                     data = io.BytesIO(os.urandom(rng.randint(2_000, 800_000)))
                     ftp.storbinary(f"STOR upload/depot-{rng.randint(1, 999)}.bin", data)
                 else:
                     ftp.retrbinary("RETR " + rng.choice(REMOTE_FILES), lambda _chunk: None)
+            self.maybe_urg(ftp.sock)
             ftp.quit()
         finally:
             ftp.close()
@@ -203,7 +245,13 @@ def worker(config, actions):
     """Un utilisateur qui enchaîne les sessions, sans fin (l'arrêt se fait en supprimant le conteneur)."""
     (low, high), think, _ = PROFILES[config["profile"]]
     rng = random.Random()
-    user = User(rng, think, config["account"])
+    user = User(
+        rng,
+        think,
+        config["account"],
+        urg_rate=config.get("urg_rate", 0.0),
+        urg_mode=config.get("urg_mode", "normal"),
+    )
     sessions = {"http": user.web, "ssh": user.ssh, "ftp": user.ftp, "icmp": user.ping}
     while True:
         kind, ip = rng.choices(actions, [WEIGHTS[k] for k, _ in actions])[0]

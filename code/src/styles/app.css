@@ -479,3 +479,8 @@ button, input, select { font: inherit; color: inherit; }
 .poison-strategy--planned { opacity: .65; cursor: not-allowed; }
 .poison-strategy__body { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .poison-strategy__title { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.poison-config {
+  display: flex; flex-direction: column; gap: 6px; padding: 10px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  font-size: 13px;
+}
